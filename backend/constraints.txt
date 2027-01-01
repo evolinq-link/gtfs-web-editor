@@ -76,7 +76,7 @@ uvloop==0.22.1
 vine==5.1.0
 watchfiles==1.2.0
 wcwidth==0.8.4
-websockets==17.1
+websockets==17.4
 
 # --- 開発・CI ---
 ast_serialize==0.11.2
