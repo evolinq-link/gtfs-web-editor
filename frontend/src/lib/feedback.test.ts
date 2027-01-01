@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { FEEDBACK_FORM_URL, feedbackFormUrl, feedbackIssueUrl } from "./feedback";
+import {
+  FEEDBACK_FORM_URL,
+  FEEDBACK_ISSUE_URL,
+  feedbackFormUrl,
+  feedbackIssueUrl,
+} from "./feedback";
 
 describe("feedbackFormUrl", () => {
   it("未設定なら専用フォームにフォールバックする", () => {
@@ -26,15 +31,15 @@ describe("feedbackFormUrl", () => {
 });
 
 describe("feedbackIssueUrl", () => {
-  it("未設定・空・不正な URL は null にする", () => {
-    expect(feedbackIssueUrl(undefined)).toBeNull();
-    expect(feedbackIssueUrl("   ")).toBeNull();
-    expect(feedbackIssueUrl("javascript:alert(1)")).toBeNull();
+  it("未設定・空・不正な URL は既定の Issue 作成ページにフォールバックする", () => {
+    expect(feedbackIssueUrl(undefined)).toBe(FEEDBACK_ISSUE_URL);
+    expect(feedbackIssueUrl("   ")).toBe(FEEDBACK_ISSUE_URL);
+    expect(feedbackIssueUrl("javascript:alert(1)")).toBe(FEEDBACK_ISSUE_URL);
   });
 
   it("設定した URL をそのまま返す", () => {
     expect(
-      feedbackIssueUrl("https://github.com/evolinq-link/gtfs-web-editor/issues/new"),
-    ).toBe("https://github.com/evolinq-link/gtfs-web-editor/issues/new");
+      feedbackIssueUrl("https://github.com/example/repo/issues/new"),
+    ).toBe("https://github.com/example/repo/issues/new");
   });
 });

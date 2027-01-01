@@ -70,7 +70,7 @@ describe("アカウントメニューの会社リンク", () => {
 });
 
 describe("不具合・要望の登録メニュー", () => {
-  it("メインナビから EvoLiNQ サイトのフォームを開ける", () => {
+  it("メインナビから EvoLiNQ サイトのフォームと GitHub Issue を開ける", () => {
     renderAppShell();
     openFeedbackMenu();
 
@@ -79,7 +79,13 @@ describe("不具合・要望の登録メニュー", () => {
     expect(formLink.getAttribute("href")).toContain("utm_content=feedback-menu");
     expect(formLink).toHaveAttribute("target", "_blank");
     expect(formLink).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.queryByRole("link", { name: /GitHub Issue/ })).not.toBeInTheDocument();
+
+    const issueLink = screen.getByRole("link", { name: /GitHub Issue/ });
+    expect(issueLink).toHaveAttribute(
+      "href",
+      "https://github.com/evolinq-link/gtfs-web-editor/issues/new/choose",
+    );
+    expect(issueLink).toHaveAttribute("target", "_blank");
   });
 
   it("専用フォームの URL を環境変数で差し替えられる", () => {
@@ -91,10 +97,10 @@ describe("不具合・要望の登録メニュー", () => {
     expect(formLink.getAttribute("href")).toContain("https://evolinq.link/gtfs-feedback");
   });
 
-  it("GitHub Issue の URL を設定したときだけ表示する", () => {
+  it("GitHub Issue の URL を環境変数で差し替えられる", () => {
     vi.stubEnv(
       "VITE_FEEDBACK_ISSUE_URL",
-      "https://github.com/evolinq-link/gtfs-web-editor/issues/new",
+      "https://github.com/example/repo/issues/new",
     );
     renderAppShell();
     openFeedbackMenu();
@@ -102,26 +108,13 @@ describe("不具合・要望の登録メニュー", () => {
     const issueLink = screen.getByRole("link", { name: /GitHub Issue/ });
     expect(issueLink).toHaveAttribute(
       "href",
-      "https://github.com/evolinq-link/gtfs-web-editor/issues/new",
+      "https://github.com/example/repo/issues/new",
     );
     expect(issueLink).toHaveAttribute("target", "_blank");
   });
 
-  it("会社リンク非表示ではフォームを隠し、両方なければメニューを出さない", () => {
+  it("会社リンク非表示ではフォームを隠すが GitHub Issue は残る", () => {
     vi.stubEnv("VITE_SHOW_COMPANY_LINKS", "false");
-    renderAppShell();
-
-    expect(
-      screen.queryByRole("button", { name: "不具合・要望の登録" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("会社リンク非表示でも GitHub Issue は表示する", () => {
-    vi.stubEnv("VITE_SHOW_COMPANY_LINKS", "false");
-    vi.stubEnv(
-      "VITE_FEEDBACK_ISSUE_URL",
-      "https://github.com/evolinq-link/gtfs-web-editor/issues/new",
-    );
     renderAppShell();
     openFeedbackMenu();
 

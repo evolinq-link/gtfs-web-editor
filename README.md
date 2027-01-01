@@ -158,7 +158,7 @@ development と test ではサンプル値のまま起動できる（CI は `.en
 | バックアップ失敗の検知 | `BACKUP_MAX_AGE_HOURS`（本番は 26 を推奨） | `0` で無効（`/api/health` の `backup` が `not_configured`） |
 | 経路探索 | `ROUTING_ENGINE=graphhopper`（API キーは各利用者が画面で登録） | 経路生成のボタンだけ無効。手動の形状編集は使える |
 | 運営会社へのリンク | `VITE_SHOW_COMPANY_LINKS=false` | 既定は `true`（表示）。`false` でクレジット・会社サイトへのリンク・トップページの会社案内を隠す。著作権と第三者ライセンスの表示は残る |
-| 不具合・要望の登録 | `VITE_FEEDBACK_FORM_URL`（EvoLiNQ サイトの専用フォーム URL）/ `VITE_FEEDBACK_ISSUE_URL`（GitHub Issue の新規作成 URL） | フォームは既定で専用フォーム（`https://www.evolinq.link/gtfs-feedback`）を使う。GitHub Issue は非表示。`VITE_SHOW_COMPANY_LINKS=false` のときフォームも非表示 |
+| 不具合・要望の登録 | `VITE_FEEDBACK_FORM_URL`（EvoLiNQ サイトの専用フォーム URL）/ `VITE_FEEDBACK_ISSUE_URL`（GitHub Issue の作成ページ URL） | フォームは既定で専用フォーム（`https://www.evolinq.link/gtfs-feedback`）、GitHub Issue は既定でリポジトリの Issue 作成ページ（`https://github.com/evolinq-link/gtfs-web-editor/issues/new/choose`）を使う。`VITE_SHOW_COMPANY_LINKS=false` のときフォームだけ非表示 |
 
 **`.env` に足しただけでは効かない変数がある。** backend 系のコンテナへ渡す変数は `docker-compose.yml` の `x-backend-env` に列挙したものだけである。新しい設定を足すときは両方に書く。
 

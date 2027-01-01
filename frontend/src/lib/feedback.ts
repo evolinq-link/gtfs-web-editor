@@ -3,6 +3,10 @@ import { companyUrl, isCompanyLinksEnabled } from "./company";
 /** EvoLiNQ サイト側の不具合・要望フォーム。 */
 export const FEEDBACK_FORM_URL = "https://www.evolinq.link/gtfs-feedback";
 
+/** GitHub Issue の作成ページ（テンプレート選択）。 */
+export const FEEDBACK_ISSUE_URL =
+  "https://github.com/evolinq-link/gtfs-web-editor/issues/new/choose";
+
 function parseHttpUrl(value: string | undefined): URL | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
@@ -33,11 +37,11 @@ export function feedbackFormUrl(
 /**
  * GitHub Issue の新規作成 URL。
  *
- * リポジトリは後から設定する前提なので、未設定・不正な値なら null を返し、
- * メニューには表示しない。
+ * 既定はこのリポジトリの Issue 作成ページ（テンプレート選択）。
+ * `VITE_FEEDBACK_ISSUE_URL` が設定されていればその URL を使う。
  */
 export function feedbackIssueUrl(
   value: string | undefined = import.meta.env.VITE_FEEDBACK_ISSUE_URL,
-): string | null {
-  return parseHttpUrl(value)?.toString() ?? null;
+): string {
+  return parseHttpUrl(value)?.toString() ?? FEEDBACK_ISSUE_URL;
 }
