@@ -23,6 +23,45 @@ _COLUMN_CODES: dict[Requirement, Code] = {
     Requirement.RECOMMENDED: Code.MISSING_RECOMMENDED_COLUMN,
 }
 
+# GTFS-JP 4.0 の Flex 拡張ファイル。固定乗降場を持たないデマンド型交通のみの
+# フィードでは stops.txt が不要（8.2）になる。
+_FLEX_FILES = frozenset(
+    {
+        "location_groups.txt",
+        "location_group_stops.txt",
+        "booking_rules.txt",
+        "locations.geojson",
+    }
+)
+
+
+def _is_jp4_flex_only_without_stops(ctx: ValidationContext) -> bool:
+    """GTFS-JP 4.0 の「固定乗降場を持たないデマンド型交通のみ」に該当するか。
+
+    stops の行が無く、Flex ファイルが含まれることを判定材料にする。stop_id を
+    参照する stop_times が残っていれば `UNRESOLVED_STOP_ID` が別途 ERROR になる。
+    """
+    if ctx.spec.profile != "gtfs_jp_4":
+        return False
+    if ctx.table_has_rows("stops"):
+        return False
+    return bool(_FLEX_FILES & ctx.present_files)
+
+
+def _required_file_exempt(ctx: ValidationContext, filename: str) -> bool:
+    """GTFS-JP 4.0 の条件付必須の例外で、必須ファイルの欠落を許すか。"""
+    if ctx.spec.profile != "gtfs_jp_4":
+        return False
+    if filename == "stops.txt":
+        return _is_jp4_flex_only_without_stops(ctx)
+    if filename == "fare_attributes.txt":
+        # fare_rules があるのに fare_attributes が無いのは「複雑な運賃のみ」では
+        # なく単なる欠落なので、例外にしない。
+        if "fare_rules.txt" in ctx.present_files or ctx.table_has_rows("fare_rules"):
+            return False
+        return ctx.fare_attributes_exempt
+    return False
+
 
 def check_required_files(ctx: ValidationContext) -> None:
     """必須・推奨ファイルの欠落。"""
@@ -31,6 +70,8 @@ def check_required_files(ctx: ValidationContext) -> None:
         if code is None:
             continue
         if file_spec.filename in ctx.present_files:
+            continue
+        if _required_file_exempt(ctx, file_spec.filename):
             continue
 
         severity = REQUIREMENT_SEVERITY[file_spec.requirement]
@@ -122,9 +163,10 @@ def check_empty_files(ctx: ValidationContext) -> None:
         if file_spec is not None and ctx.table_has_rows(file_spec.table):
             continue
         label = f"（{file_spec.label}）" if file_spec else ""
+        required_exempt = file_spec is not None and _required_file_exempt(ctx, file_spec.filename)
         severity = (
             Severity.ERROR
-            if file_spec and file_spec.requirement is Requirement.REQUIRED
+            if file_spec and file_spec.requirement is Requirement.REQUIRED and not required_exempt
             else Severity.WARNING
         )
         ctx.collector.add(

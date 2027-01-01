@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import zipfile
 from datetime import date
 from pathlib import Path
 
@@ -87,6 +88,66 @@ def import_and_validate(
 
 def codes_of(collector: IssueCollector) -> set[str]:
     return {issue.code for issue in collector.issues}
+
+
+def _custom_fixture_zip(
+    tmp_path: Path,
+    *,
+    remove: set[str] | None = None,
+    replace: dict[str, str] | None = None,
+    add: dict[str, str] | None = None,
+) -> Path:
+    base = build_zip("mini_feed_jp4", tmp_path / "base.zip")
+    custom = tmp_path / "custom.zip"
+    with (
+        zipfile.ZipFile(base) as source,
+        zipfile.ZipFile(custom, "w", zipfile.ZIP_DEFLATED) as target,
+    ):
+        for name in source.namelist():
+            if remove and name in remove:
+                continue
+            content = (replace or {}).get(name)
+            target.writestr(name, content if content is not None else source.read(name))
+        for name, content in (add or {}).items():
+            target.writestr(name, content)
+    return custom
+
+
+def _validate_zip(
+    session: Session,
+    dataset: Dataset,
+    zip_path: Path,
+    *,
+    profile: str = "gtfs_jp_4",
+    fare_attributes_exempt: bool = False,
+) -> IssueCollector:
+    collector = IssueCollector()
+    with SafeZipArchive(zip_path) as archive:
+        result = GtfsImporter(
+            session,
+            dataset_id=dataset.id,
+            archive=archive,
+            collector=collector,
+            profile=profile,
+        ).run()
+        present = frozenset({*result.file_metas, *result.unknown_files})
+    import_service.apply_import_result(session, dataset, result)
+    dataset.fare_attributes_exempt = fare_attributes_exempt
+    session.flush()
+    run_validation(
+        ValidationContext(
+            session=session,
+            dataset_id=dataset.id,
+            spec=get_spec(profile),
+            collector=collector,
+            present_files=present,
+            file_metas=result.file_metas,
+            row_counts=result.row_counts,
+            gtfs_jp_version=result.version.version,
+            fare_attributes_exempt=fare_attributes_exempt,
+        )
+    )
+    return collector
 
 
 # =============================================================================
@@ -827,3 +888,108 @@ def test_jp3_profile_does_not_apply_jp4_only_requirements(
 
     assert not {"feed_version", "feed_end_date"} & missing_columns("gtfs_jp_3")
     assert {"feed_version", "feed_end_date"} <= missing_columns("gtfs_jp_4")
+
+
+# =============================================================================
+# 条件付必須の例外（GTFS-JP 4.0 8.2）
+# =============================================================================
+def test_stops_file_is_optional_for_flex_only_feed(
+    db_session: Session, dataset: Dataset, tmp_path: Path
+) -> None:
+    """固定乗降場を持たないデマンド型交通のみなら stops.txt は必須にしない。"""
+    stop_times = (
+        "\r\n".join(
+            [
+                "trip_id,location_group_id,start_pickup_drop_off_window,"
+                "end_pickup_drop_off_window,stop_sequence",
+                "T1,LG1,07:00:00,08:00:00,1",
+                "T1,LG1,08:00:00,09:00:00,2",
+                "T2,LG1,24:50:00,25:00:00,1",
+                "T2,LG1,25:00:00,25:30:00,2",
+            ]
+        )
+        + "\r\n"
+    )
+    zip_path = _custom_fixture_zip(
+        tmp_path,
+        remove={"stops.txt"},
+        replace={"stop_times.txt": stop_times},
+        add={"locations.geojson": '{"type":"FeatureCollection","features":[]}'},
+    )
+
+    collector = _validate_zip(db_session, dataset, zip_path)
+
+    missing = [
+        issue
+        for issue in collector.issues
+        if issue.code == Code.MISSING_REQUIRED_FILE and issue.filename == "stops.txt"
+    ]
+    assert missing == []
+
+
+def test_stops_file_is_required_without_flex_files(
+    db_session: Session, dataset: Dataset, tmp_path: Path
+) -> None:
+    """Flex ファイルが無ければ、stops.txt の欠落は従来どおり ERROR。"""
+    zip_path = _custom_fixture_zip(tmp_path, remove={"stops.txt"})
+
+    collector = _validate_zip(db_session, dataset, zip_path)
+
+    missing = [
+        issue
+        for issue in collector.issues
+        if issue.code == Code.MISSING_REQUIRED_FILE and issue.filename == "stops.txt"
+    ]
+    assert len(missing) == 1
+    assert missing[0].severity is Severity.ERROR
+
+
+def test_fare_attributes_file_can_be_exempted_for_complex_fares(
+    db_session: Session, dataset: Dataset, tmp_path: Path
+) -> None:
+    """複雑な運賃のみの申告があるときだけ fare_attributes.txt の欠落を許す。"""
+    zip_path = _custom_fixture_zip(tmp_path, remove={"fare_attributes.txt"})
+
+    strict = _validate_zip(db_session, dataset, zip_path, fare_attributes_exempt=False)
+    strict_missing = [
+        issue
+        for issue in strict.issues
+        if issue.code == Code.MISSING_REQUIRED_FILE and issue.filename == "fare_attributes.txt"
+    ]
+    assert len(strict_missing) == 1
+    assert strict_missing[0].severity is Severity.ERROR
+
+    # フラグを付けると ERROR が消える（同じデータ・同じプロファイル）
+    dataset.fare_attributes_exempt = True
+    db_session.flush()
+    relaxed = IssueCollector()
+    ctx = validation_service.build_context(db_session, dataset, profile="gtfs_jp_4")
+    ctx.collector = relaxed
+    run_validation(ctx)
+    relaxed_missing = [
+        issue
+        for issue in relaxed.issues
+        if issue.code == Code.MISSING_REQUIRED_FILE and issue.filename == "fare_attributes.txt"
+    ]
+    assert relaxed_missing == []
+
+
+def test_fare_attributes_exemption_does_not_apply_when_fare_rules_exist(
+    db_session: Session, dataset: Dataset, tmp_path: Path
+) -> None:
+    """fare_rules.txt があるなら fare_attributes.txt の欠落は例外にしない。"""
+    zip_path = _custom_fixture_zip(
+        tmp_path,
+        remove={"fare_attributes.txt"},
+        add={"fare_rules.txt": "fare_id,route_id\r\nF1,R1\r\n"},
+    )
+
+    collector = _validate_zip(db_session, dataset, zip_path, fare_attributes_exempt=True)
+
+    missing = [
+        issue
+        for issue in collector.issues
+        if issue.code == Code.MISSING_REQUIRED_FILE and issue.filename == "fare_attributes.txt"
+    ]
+    assert len(missing) == 1
+    assert missing[0].severity is Severity.ERROR

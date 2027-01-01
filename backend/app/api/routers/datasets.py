@@ -214,6 +214,7 @@ def update_spec(
         gtfs_jp_version=payload.gtfs_jp_version,
         validation_profile=payload.validation_profile,
         export_target_spec=payload.export_target_spec,
+        fare_attributes_exempt=payload.fare_attributes_exempt,
     )
     return DatasetSpecResponse(
         dataset=_read_with_permissions(db, dataset, user=auth.user),
@@ -342,6 +343,9 @@ def copy_dataset(
         "**ERROR があっても出力する。** 「壊れているが手元で直したい」を塞がない"
         "ためで、件数は成果物の `error_count` に残る。`export.block_on_error` を"
         "有効にした環境では 409 になり、admin だけが `ignore_errors` で解除できる。 "
+        "成果物の `compliance_status` は、検証済みで ERROR 0 かつ未検証ファイルなしなら "
+        "`compliant`、ERROR があれば `errors`、検証省略や Tier D ファイル同梱なら "
+        "`unverified`、`as_imported` なら `not_applicable` を返す。 "
         "**202 を返し、Job で書き出す。** 10 万行なら 3 秒で終わるが、100 万行級では"
         "HTTP の待ち時間に収まらない。完了後 `jobs.result.export_id` から成果物を引く。"
     ),
@@ -391,7 +395,10 @@ def create_export(
     "/{dataset_id}/exports",
     response_model=list[ExportRead],
     summary="Export の履歴",
-    description="**何を・いつ・どの版で出したかを残す。** 提出物との突き合わせに使う。",
+    description=(
+        "**何を・いつ・どの版で出したかを残す。** 提出物との突き合わせに使う。"
+        "`compliance_status` と `compliant` で準拠判定を確認できる。"
+    ),
 )
 def list_exports(dataset: RequireDatasetAccess, db: DbSession) -> list[ExportRead]:
     return [ExportRead.model_validate(item) for item in export_service.list_exports(db, dataset.id)]

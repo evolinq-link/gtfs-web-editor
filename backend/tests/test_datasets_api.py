@@ -161,6 +161,24 @@ def test_create_dataset_requires_existing_project(admin: TestClient) -> None:
     assert response.status_code == 404
 
 
+def test_update_spec_settings_fare_attributes_exempt(
+    admin: TestClient, db_session: Session, project: Project, tmp_path: Path
+) -> None:
+    """複雑な運賃のみの申告は spec 設定で更新でき、再検証を促す。"""
+    dataset = imported_dataset(db_session, project, tmp_path)
+    assert dataset.fare_attributes_exempt is False
+
+    response = admin.patch(
+        f"/api/datasets/{dataset.id}/spec",
+        json={"version": dataset.version, "fare_attributes_exempt": True},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["dataset"]["fare_attributes_exempt"] is True
+    assert body["revalidation_recommended"] is True
+
+
 def test_editor_cannot_create_dataset(
     db_client: TestClient, db_session: Session, project: Project
 ) -> None:

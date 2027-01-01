@@ -90,6 +90,7 @@ def build_context(
         file_metas=file_metas,
         row_counts=row_counts if row_counts is not None else dict(dataset.row_counts),
         gtfs_jp_version=dataset.gtfs_jp_version,
+        fare_attributes_exempt=dataset.fare_attributes_exempt,
     )
 
 

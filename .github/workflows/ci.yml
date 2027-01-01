@@ -69,6 +69,12 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
 
+      # 外部 GTFS Validator（MobilityData）は Java 17 で動かす。
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Install
         run: pip install --constraint constraints.txt --editable ".[dev]"
 
@@ -106,6 +112,19 @@ jobs:
 
       - name: pytest
         run: pytest --cov=app --cov-report=term-missing
+
+      - name: 外部 GTFS Validator を用意
+        run: |
+          set -euo pipefail
+          version="9.0.1"
+          jar="$RUNNER_TEMP/gtfs-validator-${version}-cli.jar"
+          curl -fsSL -o "$jar" "https://github.com/MobilityData/gtfs-validator/releases/download/v${version}/gtfs-validator-${version}-cli.jar"
+          echo "59616efa88ea0abe83feb00bc961f925e7ac6ea5629bf5e0ca8a1cc6cc4e2ccb  $jar" | sha256sum -c -
+
+      - name: 外部 GTFS Validator（Export の準拠確認）
+        env:
+          GTFS_VALIDATOR_JAR: ${{ runner.temp }}/gtfs-validator-9.0.1-cli.jar
+        run: pytest -q --no-cov tests/test_export.py -k mobilitydata
 
       - name: 運用スクリプト（バックアップ・デプロイ）
         working-directory: .

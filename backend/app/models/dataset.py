@@ -124,6 +124,11 @@ class Dataset(Base, TimestampMixin, VersionMixin, ActorMixin):
     gtfs_jp_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     validation_profile: Mapped[str | None] = mapped_column(String(20), nullable=True)
     export_target_spec: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # GTFS-JP 4.0 の fare_attributes.txt は「本仕様では表現できない複雑な運賃のみ」
+    # の場合だけ作成不要（8.2）。データから自動判定できないため、利用者が明示する。
+    fare_attributes_exempt: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     # Tier D のファイルを含むか。Export 時の警告と FLEX_NOT_VALIDATED の根拠。
     has_passthrough_extensions: Mapped[bool] = mapped_column(

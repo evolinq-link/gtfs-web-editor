@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_serializer
 
 from app.api.schemas.project import (
     ActorRef,
@@ -22,6 +22,7 @@ DatasetStatus = Literal[
 GtfsJpVersion = Literal["jp_1", "jp_2", "jp_3", "jp_4", "international", "unknown"]
 ValidationProfile = Literal["gtfs_jp_4", "gtfs_jp_3", "international"]
 ExportTargetSpec = Literal["gtfs_jp_4", "gtfs_jp_3", "as_imported", "international"]
+ExportComplianceStatus = Literal["compliant", "errors", "unverified", "not_applicable"]
 # 現行 / 改正前 / 改正後（任意。挙動には影響しない表示専用のラベル）
 RevisionRole = Literal["current", "pre_revision", "post_revision"]
 
@@ -59,6 +60,9 @@ class DatasetRead(BaseModel):
     gtfs_jp_version: GtfsJpVersion | None
     validation_profile: ValidationProfile | None
     export_target_spec: ExportTargetSpec | None
+    fare_attributes_exempt: bool = Field(
+        description="複雑な運賃のみのため GTFS-JP 4.0 で fare_attributes.txt を必須としない"
+    )
 
     original_filename: str | None
     original_file_size: int | None
@@ -109,6 +113,13 @@ class DatasetSpecUpdate(BaseModel):
     gtfs_jp_version: GtfsJpVersion | None = None
     validation_profile: ValidationProfile | None = None
     export_target_spec: ExportTargetSpec | None = None
+    fare_attributes_exempt: bool | None = Field(
+        default=None,
+        description=(
+            "GTFS-JP 4.0 で「本仕様では表現できない複雑な運賃のみ」に該当する場合 true。"
+            "true のとき fare_attributes.txt が無くても MISSING_REQUIRED_FILE にしない"
+        ),
+    )
 
 
 class DatasetSpecResponse(BaseModel):
@@ -361,3 +372,35 @@ class ExportRead(BaseModel):
     )
     created_at: datetime
     created_by: int | None = None
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description=(
+            "出力先仕様に対する準拠状態。`compliant`: 検証済みで ERROR 0 かつ未検証ファイルなし / "
+            "`errors`: 検証 ERROR あり / `unverified`: 検証省略・Tier D ファイル同梱などで未検証 / "
+            "`not_applicable`: `as_imported`（準拠判定の対象外）"
+        )
+    )
+    @property
+    def compliance_status(self) -> ExportComplianceStatus:
+        if self.status in ("running", "failed"):
+            return "unverified"
+        if self.validation_run_id is None:
+            return "unverified"
+        if self.error_count > 0:
+            return "errors"
+        if self.target_spec == "as_imported":
+            return "not_applicable"
+        if self.passthrough_files or self.target_spec not in (
+            "gtfs_jp_4",
+            "gtfs_jp_3",
+            "international",
+        ):
+            return "unverified"
+        return "compliant"
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description='`compliance_status == "compliant"` のとき true'
+    )
+    @property
+    def compliant(self) -> bool:
+        return self.compliance_status == "compliant"

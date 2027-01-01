@@ -220,7 +220,7 @@ export function LoginPage() {
           </span>
           <h1 className="text-lg font-semibold tracking-tight">{PRODUCT_TITLE}</h1>
           <p className="mt-1 text-xs text-slate-500">
-            公共交通運行情報標準データ仕様（GTFS-JP）第 4.0 版 対応
+            公共交通運行情報標準データ仕様（GTFS-JP）第 4.0 版（GTFS Static）対応
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             ベータ版です。機能や画面は予告なく変更される場合があります。

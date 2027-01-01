@@ -160,6 +160,7 @@ export function useUpdateDatasetSpec(datasetId: number) {
       gtfs_jp_version?: string | null;
       validation_profile?: ValidationProfile | null;
       export_target_spec?: string | null;
+      fare_attributes_exempt?: boolean | null;
     }) =>
       api.patch<{ dataset: Dataset; revalidation_recommended: boolean }>(
         `/api/datasets/${datasetId}/spec`,

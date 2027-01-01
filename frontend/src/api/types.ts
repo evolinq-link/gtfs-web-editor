@@ -228,6 +228,11 @@ export interface Dataset {
   gtfs_jp_version: GtfsJpVersion | null;
   validation_profile: ValidationProfile | null;
   export_target_spec: ExportTargetSpec | null;
+  /**
+   * GTFS-JP 4.0 では「本仕様では表現できない複雑な運賃のみ」の場合に
+   * `fare_attributes.txt` を省略できる。その申告。
+   */
+  fare_attributes_exempt: boolean;
   original_filename: string | null;
   original_file_size: number | null;
   has_passthrough_extensions: boolean;

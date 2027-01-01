@@ -87,8 +87,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="GTFS WEB Editor (Beta) API",
         description=(
-            "GTFS Static / Realtime を管理・閲覧・編集する API。"
-            "準拠仕様: 公共交通運行情報標準データ仕様（GTFS-JP）第4.0版。"
+            "GTFS Static を管理・閲覧・編集する API。"
+            "準拠仕様: 公共交通運行情報標準データ仕様（GTFS-JP）第4.0版の "
+            "GTFS Static 基本17ファイル（Fares V2 / Flex は原本保持のみ、"
+            "GTFS Realtime は未対応、GBFS は対象外）。"
         ),
         version=settings.app_version,
         openapi_url="/api/openapi.json",

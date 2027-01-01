@@ -32,6 +32,7 @@ import { useJob } from "../imports/useImport";
  */
 
 type Depth = "gtfs_jp_4" | "gtfs_jp_3" | "as_imported" | "international";
+type ComplianceStatus = "compliant" | "errors" | "unverified" | "not_applicable";
 
 interface ExportRow {
   id: number;
@@ -43,11 +44,37 @@ interface ExportRow {
   sha256: string | null;
   file_counts: Record<string, number>;
   passthrough_files: string[];
+  validation_run_id: number | null;
   error_count: number;
+  compliance_status: ComplianceStatus;
+  compliant: boolean;
   created_at: string;
 }
 
 const SPECS: Depth[] = ["gtfs_jp_4", "gtfs_jp_3", "international", "as_imported"];
+
+const COMPLIANCE_BADGE: Record<ComplianceStatus, string> = {
+  compliant:
+    "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+  errors:
+    "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200",
+  unverified:
+    "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100",
+  not_applicable:
+    "border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+};
+
+const COMPLIANCE_BOX: Record<ComplianceStatus, string> = {
+  compliant:
+    "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950",
+  errors: "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950",
+  unverified: "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950",
+  not_applicable: "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900",
+};
+
+function complianceLabelKey(status: ComplianceStatus): MessageKey {
+  return `export.compliance_${status}` as MessageKey;
+}
 
 /** 実行中とみなす Job の状態。 */
 const RUNNING = new Set(["queued", "running"]);
@@ -192,6 +219,10 @@ export function ExportPage() {
           </span>
         </label>
 
+        <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+          {t("export.scopeNotice")}
+        </p>
+
         {/* **止めないことを先に言う。** 黙って出すと「検査に通った」と誤解される */}
         <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
           {t("export.errorsNotice")}
@@ -225,8 +256,17 @@ export function ExportPage() {
         )}
 
         {latest && (
-          <div className="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-800 dark:bg-emerald-950">
-            <p className="font-medium">{t("export.result")}</p>
+          <div
+            className={`rounded border px-3 py-2 text-sm ${COMPLIANCE_BOX[latest.compliance_status]}`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-medium">{t("export.result")}</p>
+              <span
+                className={`rounded border px-1.5 text-xs ${COMPLIANCE_BADGE[latest.compliance_status]}`}
+              >
+                {t(complianceLabelKey(latest.compliance_status))}
+              </span>
+            </div>
             <p className="text-xs">
               {latest.filename} · {formatSize(latest.byte_size)} ·{" "}
               {t("export.files", { count: Object.keys(latest.file_counts).length })}
@@ -268,6 +308,11 @@ export function ExportPage() {
               <span className="font-mono text-xs">{item.filename}</span>
               <span className="rounded bg-slate-100 px-1.5 text-xs dark:bg-slate-800">
                 {item.target_spec}
+              </span>
+              <span
+                className={`rounded border px-1.5 text-[11px] ${COMPLIANCE_BADGE[item.compliance_status]}`}
+              >
+                {t(complianceLabelKey(item.compliance_status))}
               </span>
               <span className="text-xs text-slate-500">
                 {new Date(item.created_at).toLocaleString(locale)}

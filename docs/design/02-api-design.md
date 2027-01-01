@@ -572,7 +572,7 @@ Error: `401 INVALID_CREDENTIALS` / `401 ACCOUNT_LOCKED` / `401 ACCOUNT_INACTIVE`
 { "...": "更新後の dataset", "revalidation_recommended": true }
 ```
 
-`validation_profile` を変えても**自動で再 Validation はしない。** プロファイル変更は数百万行の再検査を意味するため、`revalidation_recommended: true` を返して利用者に実行判断を委ねる。旧版 → 第4.0版の移行作業（設計書 A-5-6）はこのフラグを見て「再検証」ボタンを出す流れになる。
+`validation_profile` を変えても**自動で再 Validation はしない。** プロファイル変更は数百万行の再検証を意味するため、`revalidation_recommended: true` を返して利用者に実行判断を委ねる。旧版 → 第4.0版の移行作業（設計書 A-5-6）はこのフラグを見て「再検証」ボタンを出す流れになる。複雑な運賃のみのため `fare_attributes.txt` を必須としない `fare_attributes_exempt` も同じエンドポイントで変更でき、変更時は再検証を促す。
 
 `gtfs_jp_version` の手動上書きも同エンドポイントで受ける（自動判定は推定であるため / 設計書 G-1）。
 
@@ -657,6 +657,8 @@ SSRF 検証は**同期的に URL の形式・ホスト・DNS 解決結果を検�
 3 秒で終わる規模なら同期でも成立するが、100 万行級では HTTP の待ち時間に収まらない。**待ち方（進捗・キャンセル）を取り込みと同じ作法にする**ほうが画面も一貫するので、Job に寄せた。完了後 `jobs.result.export_id` から成果物を引く。
 
 `ignore_errors` は **admin のみ**。editor が指定すれば `403`（禁止した環境で editor が自分で解除できては設定に意味が無い）。`export.block_on_error` が有効で ERROR があると `409 GTFS_VALIDATION_ERROR` になり、admin だけが `ignore_errors` で越えられる。
+
+Export 応答（履歴・詳細）には `error_count` に加えて `compliance_status` と `compliant` を返す。`compliant` は `target_spec in (gtfs_jp_4, gtfs_jp_3, international)`・検証実行あり・ERROR 0・Tier D ファイル同梱なしのときだけ true。ERROR があれば `errors`、検証省略や Tier D ファイル同梱なら `unverified`、`as_imported` は `not_applicable` とする。
 
 **GET .../download** は `StreamingResponse`。`Content-Disposition: attachment; filename="..."`、`Content-Length` と `X-Checksum-SHA256` を付ける。成果物が消えていれば `404 NOT_FOUND`。
 

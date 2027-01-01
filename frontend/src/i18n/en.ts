@@ -109,7 +109,7 @@ export const en: Messages = {
     targetSpec: "Target version",
     spec_gtfs_jp_4: "GTFS-JP 4.0",
     spec_gtfs_jp_4_detail:
-      "For submission. Legacy-only files (agency_jp and friends) are left out",
+      "For submission. Legacy-only files (agency_jp and friends) are left out; the basic 17 GTFS Static files are validated and editable.",
     spec_gtfs_jp_3: "GTFS-JP 3rd edition",
     spec_gtfs_jp_3_detail:
       "For consumers still on the older edition. Legacy files are included",
@@ -118,19 +118,25 @@ export const en: Messages = {
     spec_as_imported: "As imported",
     spec_as_imported_detail:
       "Same file set as the original (useful for diffing)",
+    scopeNotice:
+      "Scope: the 17 basic GTFS Static files of GTFS-JP 4.0. Fares V2, Flex, and unknown files are passed through from the original and marked unverified. GTFS Realtime is not supported.",
     skipValidation: "Skip validation before export",
     skipValidationHint:
       "Only for repeated exports of large feeds. By default we validate first",
     run: "Export",
     running: "Exporting…",
     errorsNotice:
-      "We export even when there are errors (the count is kept in the history), so you can fix a broken feed locally.",
+      "Outputs with validation errors are not compliant (the count is kept in history). They are still allowed by default so you can fix a broken feed locally.",
     result: "Export complete",
     download: "Download",
     history: "Export history",
     noHistory: "Nothing exported yet.",
     files: "{count} files",
     errorCount: "{count} errors",
+    compliance_compliant: "Compliant (verified)",
+    compliance_errors: "Not compliant (errors)",
+    compliance_unverified: "Not verified",
+    compliance_not_applicable: "Not a compliance target",
     deleted: "The file has been deleted",
     deleteFile: "Delete file",
     checksum: "SHA-256",

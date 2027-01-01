@@ -14,8 +14,13 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+import os
 import re
+import shutil
+import subprocess
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -470,6 +475,9 @@ def test_export_and_download(
     assert body["status"] == "ready"
     assert body["sha256"]
     assert body["file_counts"]["stops.txt"] > 0
+    assert body["error_count"] == 0
+    assert body["compliance_status"] == "compliant"
+    assert body["compliant"] is True
 
     download = client.get(f"/api/datasets/{dataset.id}/exports/{body['id']}/download")
     assert download.status_code == 200
@@ -558,6 +566,84 @@ def test_invalid_target_spec_is_422(
     response = client.post(f"/api/datasets/{dataset.id}/exports", json={"target_spec": "gtfs_jp_9"})
 
     assert response.status_code == 422
+
+
+def test_export_with_validation_errors_is_not_compliant(
+    client: TestClient, db_session: Session, project: Project, tmp_path: Path
+) -> None:
+    """ERROR が残る出力は準拠扱いにしない。"""
+    dataset = import_feed(db_session, project, "mini_feed_broken", tmp_path)
+
+    body = run_export(client, db_session, dataset)
+
+    assert body["error_count"] > 0
+    assert body["compliance_status"] == "errors"
+    assert body["compliant"] is False
+
+
+def test_export_without_validation_is_unverified(
+    client: TestClient, db_session: Session, project: Project, tmp_path: Path
+) -> None:
+    """検証を省いた出力は「未検証」であり準拠とは言わない。"""
+    dataset = import_feed(db_session, project, "mini_feed_jp4", tmp_path)
+
+    body = run_export(client, db_session, dataset, skip_validation=True)
+
+    assert body["validation_run_id"] is None
+    assert body["compliance_status"] == "unverified"
+    assert body["compliant"] is False
+
+
+def test_export_with_passthrough_files_is_unverified(
+    client: TestClient, db_session: Session, project: Project, tmp_path: Path
+) -> None:
+    """Tier D ファイルを原本から同梱した出力は検証対象外として未検証にする。"""
+    from app.api.schemas.dataset import ExportRead
+
+    body = ExportRead(
+        id=1,
+        dataset_id=1,
+        target_spec="gtfs_jp_4",
+        status="ready",
+        filename="passthrough.zip",
+        byte_size=None,
+        sha256=None,
+        file_counts={},
+        passthrough_files=["locations.geojson"],
+        validation_run_id=1,
+        error_count=0,
+        created_at=datetime.now(UTC),
+    )
+
+    assert body.compliance_status == "unverified"
+    assert body.compliant is False
+
+
+def test_as_imported_export_is_not_a_compliance_target(
+    client: TestClient, db_session: Session, project: Project, tmp_path: Path
+) -> None:
+    """取り込んだ構成のままの出力は、特定の仕様への準拠判定対象にしない。"""
+    dataset = import_feed(db_session, project, "mini_feed_jp4", tmp_path)
+
+    body = run_export(client, db_session, dataset, target_spec="as_imported")
+
+    assert body["error_count"] == 0
+    assert body["compliance_status"] == "not_applicable"
+    assert body["compliant"] is False
+
+
+def test_export_validates_against_the_target_spec(
+    client: TestClient, db_session: Session, project: Project, tmp_path: Path
+) -> None:
+    """Dataset の検証プロファイルではなく、出力先の仕様で検証する。"""
+    dataset = import_feed(db_session, project, "mini_feed_international", tmp_path)
+    assert dataset.validation_profile == "international"
+
+    body = run_export(client, db_session, dataset, target_spec="gtfs_jp_4")
+
+    assert body["error_count"] > 0
+    assert body["compliance_status"] == "errors"
+    assert body["compliant"] is False
 
 
 def test_viewer_cannot_export(
@@ -746,3 +832,47 @@ def test_renaming_a_service_id_follows_everywhere(
     assert before not in trips_csv
     if dates:
         assert before not in dates
+
+
+# =============================================================================
+# 外部 GTFS Validator（MobilityData）
+# =============================================================================
+@pytest.mark.skipif(
+    not os.environ.get("GTFS_VALIDATOR_JAR"),
+    reason="GTFS_VALIDATOR_JAR 未設定（CI の外部 Validator ジョブで実行）",
+)
+@pytest.mark.parametrize("fixture", ["mini_feed_jp4", "mini_feed_jp3"])
+def test_jp4_export_passes_mobilitydata_validator(
+    db_session: Session, project: Project, tmp_path: Path, fixture: str
+) -> None:
+    """Export した GTFS-JP 4.0 ZIP を独立した外部 Validator で確かめる。"""
+    jar = Path(os.environ["GTFS_VALIDATOR_JAR"])
+    assert jar.is_file(), f"Validator の jar がありません: {jar}"
+    java = shutil.which("java")
+    assert java is not None, "java が見つかりません"
+
+    dataset = import_feed(db_session, project, fixture, tmp_path)
+    exported = tmp_path / f"{fixture}-jp4.zip"
+    export_to_zip(db_session, dataset, exported, target_spec="gtfs_jp_4", profile="gtfs_jp_4")
+    out_dir = tmp_path / f"validator-{fixture}"
+
+    completed = subprocess.run(  # noqa: S603 - jar は CI が固定 URL から取得したもの
+        [java, "-jar", str(jar), "-i", str(exported), "-o", str(out_dir)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    report_path = out_dir / "report.json"
+    assert report_path.is_file(), (
+        f"Validator のレポートが出ませんでした: rc={completed.returncode}\n"
+        f"stdout={completed.stdout[-2000:]}\nstderr={completed.stderr[-2000:]}"
+    )
+    system_path = out_dir / "system_errors.json"
+    if system_path.is_file():
+        system_errors = json.loads(system_path.read_text(encoding="utf-8"))
+        assert system_errors.get("notices", []) == [], system_errors
+
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    errors = [notice for notice in report.get("notices", []) if notice.get("severity") == "ERROR"]
+    assert errors == [], json.dumps(errors, ensure_ascii=False)

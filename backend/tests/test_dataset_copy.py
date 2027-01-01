@@ -240,6 +240,18 @@ def test_original_zip_and_validation_are_not_inherited(
     assert new["gtfs_jp_version"] == "jp_3"
 
 
+def test_fare_attributes_exemption_is_inherited(
+    client: TestClient, db_session: Session, dataset: Dataset
+) -> None:
+    """複雑な運賃のみの申告も仕様設定として複製する。"""
+    dataset.fare_attributes_exempt = True
+    db_session.flush()
+
+    body = copy(client, dataset, "複雑運賃の複製", "agency")
+
+    assert body["dataset"]["fare_attributes_exempt"] is True
+
+
 def test_duplicate_name_is_conflict(client: TestClient, dataset: Dataset) -> None:
     """同じ Project 内で名前は重複できない。"""
     copy(client, dataset, "同じ名前", "agency")

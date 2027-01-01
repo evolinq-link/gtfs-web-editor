@@ -1,10 +1,18 @@
 # gtfs-server
 
-GTFS Static / Realtime データをブラウザから管理・閲覧・編集・検証・エクスポートする Web システム。
+GTFS データ（現在のリリースは GTFS Static）をブラウザから管理・閲覧・編集・検証・エクスポートする Web システム。
 
 **現在のリリースは「GTFS Static の編集ツール」**（作成・取り込み・編集・検証・出力）。GTFS Realtime（M9）は次の段階で対応する（[設計書 J-2](docs/design/01-architecture-and-database.md)）。
 
 **準拠仕様**: 公共交通運行情報標準データ仕様（GTFS-JP）第 4.0 版（令和8年3月19日・国土交通省総合政策局）+ GTFS 国際標準。GTFS-JP 初版〜第3版のデータも取り込める。
+
+### GTFS-JP 第4.0版の対応範囲
+
+- **GTFS Static（基本17ファイル）**: 基本15ファイル + Pathways 2ファイルを正規化して、閲覧・編集・検証・Export できます。GTFS-JP 旧版4ファイル（`agency_jp` など）も Import と旧版出力に対応します。
+- **Fares V2（11ファイル）と Flex（4ファイル + `stop_times` の Flex 列）**: 仕様上は任意です。本システムでは原本 ZIP からそのまま出力する Tier D 扱いで、正規化・編集・参照整合性の検証は行いません。含まれる Dataset の Export は「未検証」になります。
+- **GTFS Realtime（第2部）**: 未対応です（M9）。
+- **GBFS（第3部）**: 対象外です。
+- **出力の準拠判定**: Validation ERROR が残る出力は準拠ではありません。既定では壊れたフィードを手元で直せるよう出力を許可しますが、Export の履歴・API に `compliance_status`（`compliant` / `errors` / `unverified` / `not_applicable`）と `compliant` を返します。ERROR での出力を禁止する環境は `EXPORT_BLOCK_ON_ERROR=true` を設定します。
 
 ---
 
@@ -98,7 +106,8 @@ Milestone の詳細と受入条件は [docs/design/01-architecture-and-database.
 | **stop_times 100万行の取り込み** | **48.9 秒**（20,440 行/秒）。受入条件 60 秒以内を満たす |
 | 攻撃 ZIP（Slip 4 種 / Bomb 3 種 / NUL / 非 ZIP） | すべて拒否 |
 | SSRF（loopback / 私設 / link-local / CGNAT / metadata / IPv4-mapped / 複数 A / 非 http） | すべて拒否 |
-| GTFS-JP 固有ルール（設計書 A-5-5・第4.0版の値の規則） | 20 コードすべてにテストあり。区分（ファイル §8.2・列 参考3(2) の 29 項目）は第4.0版と、第3版の区分は国交省の v3 差分資料の表と一致。版ごとに区分を持つ（第3版のデータを第4.0版の基準で検査しない） |
+| GTFS-JP 固有ルール（設計書 A-5-5・第4.0版の値の規則） | 20 コードすべてにテストあり。区分（ファイル §8.2・列 参考3(2) の 29 項目）は第4.0版と、第3版の区分は国交省の v3 差分資料の表と一致。版ごとに区分を持つ（第3版のデータを第4.0版の基準で検査しない）。条件付必須の例外（Flex のみの `stops.txt`・複雑な運賃のみの `fare_attributes.txt`）も扱う |
+| 外部 GTFS Validator（MobilityData v9.0.1） | CI で `mini_feed_jp4` と `mini_feed_jp3` を GTFS-JP 4.0 形式に Export した ZIP を検証し、ERROR 0 を確認する |
 | 本番構成のビルドと `caddy validate` | 成功 |
 | セッション Cookie | `gtfs_session` は HttpOnly、`gtfs_csrf` は JS から読める（設計通り） |
 | 権限フラグ | admin 11/11、editor 6/11、viewer 0/11 |
@@ -639,6 +648,8 @@ curl http://127.0.0.1:8000/api/datasets/1/validation/rules -b cookies.txt
 
 プロファイルは `gtfs_jp_4` / `gtfs_jp_3` / `international` の 3 つ。**国際標準プロファイルでは JP 固有ルールを適用しない**（適用すると国際標準のフィードが JP 固有 ERROR で埋もれる）。
 
+`gtfs_jp_4` では、GTFS-JP 第4.0版の条件付必須の例外として、固定乗降場を持たないデマンド型交通（Flex ファイルがあり `stops` が無い）では `stops.txt` を必須にせず、Dataset の設定にある「複雑な運賃のみ」を選んだ場合は `fare_attributes.txt` を必須にしません。逆に、Fares V2・Flex・未知ファイルの内容そのものは検証しない（`FLEX_NOT_VALIDATED` / `PASSTHROUGH_FILE_PRESENT`）ため、それらを含む出力は準拠判定が「未検証」になります。
+
 ---
 
 ## 取り込んだデータを見る
@@ -707,6 +718,8 @@ curl http://127.0.0.1:8000/api/datasets/1/validation/rules -b cookies.txt
 
 **ERROR があっても出力する。** 「壊れているが手元で直したい」を塞がないためで、
 件数は履歴に残る。出力前に検査を実行し（省略可）、結果の `error_count` に出す。
+このときの検査は出力先の版に合わせたプロファイル（`gtfs_jp_4` / `gtfs_jp_3` / `international`）で行い、`as_imported` だけは Dataset のプロファイルを使う。
+**ERROR がある出力は準拠出力ではない。** 履歴・API は `compliance_status`（`compliant` / `errors` / `unverified` / `not_applicable`）と `compliant` を返し、`skip_validation` や Tier D ファイルの同梱で検証していない出力は `unverified` になる。
 禁止したい組織は `EXPORT_BLOCK_ON_ERROR=true` にすると 409 で止まり、**admin だけが**
 `ignore_errors` で越えられる。
 

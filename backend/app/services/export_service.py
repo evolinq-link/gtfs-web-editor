@@ -66,6 +66,19 @@ def resolve_target_spec(dataset: Dataset, requested: str | None) -> str:
     return target
 
 
+def resolve_export_profile(dataset: Dataset, target_spec: str) -> str:
+    """出力先仕様に合わせた検証・出力プロファイル。
+
+    出力先が gtfs_jp_4 / gtfs_jp_3 / international のときは、Dataset の
+    検証プロファイルではなく出力先のプロファイルで検証する。そうしないと
+    第3版プロファイルで検証した第4.0版出力を「準拠」と誤って表示する。
+    `as_imported` は特定仕様への変換ではないので Dataset のプロファイルを使う。
+    """
+    if target_spec in ("gtfs_jp_4", "gtfs_jp_3", "international"):
+        return target_spec
+    return validation_service.resolve_profile(dataset)
+
+
 def check_passthrough_available(session: Session, dataset: Dataset) -> None:
     """原本 ZIP が要るのに無い場合は先に断る（API 設計 5-3）。"""
     if not dataset.has_passthrough_extensions:
@@ -111,11 +124,7 @@ def create_export(
 
     resolved = resolve_target_spec(dataset, target_spec)
     check_passthrough_available(session, dataset)
-    profile = (
-        "international"
-        if resolved == "international"
-        else validation_service.resolve_profile(dataset)
-    )
+    profile = resolve_export_profile(dataset, resolved)
 
     # **出力の前に検査する**（設計書 G-3）。ERROR があっても止めないが、
     # 「何件あるものを出したか」を履歴に残す
@@ -277,5 +286,6 @@ __all__ = [
     "get_export",
     "list_exports",
     "open_export_file",
+    "resolve_export_profile",
     "resolve_target_spec",
 ]

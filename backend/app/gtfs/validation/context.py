@@ -27,6 +27,8 @@ class ValidationContext:
     row_counts: dict[str, int] = field(default_factory=dict)
     # 取り込み元の仕様版（設計書 A-5-0）
     gtfs_jp_version: str | None = None
+    # GTFS-JP 4.0 の「表現できない複雑な運賃のみ」の申告（fare_attributes 不要）
+    fare_attributes_exempt: bool = False
 
     def has_rows(self, table: str) -> bool:
         return self.row_counts.get(table, 0) > 0

@@ -14,6 +14,8 @@ Phase 5（実装計画）は 01 の J 章（Milestone 一覧）+ 03 の 22 章�
 
 **公共交通運行情報標準データ仕様（GTFS-JP）第 4.0 版**（令和8年3月19日・国土交通省総合政策局）+ GTFS 国際標準。
 
+現在のリリースの対応範囲は **GTFS Static の基本17ファイル**（基本15 + Pathways 2）と旧版 JP 4ファイルの Import です。Fares V2・Flex は原本保持のみ、GTFS Realtime は未対応（M9）、GBFS は対象外です。最新の範囲は [README](../../README.md) を正とします。
+
 手元データは版が混在するため、Parser は全版の和集合を受け入れ、**版依存の分岐は Validation と Export の 2 箇所のみ**に閉じる（01 の A-5-6）。
 
 ## 確定済みの設計判断
@@ -25,7 +27,7 @@ Phase 5（実装計画）は 01 の J 章（Milestone 一覧）+ 03 の 22 章�
 | 編集対象 | Import した Dataset を直接編集 | 01 E-7, E-8 |
 | 経路探索 | `RoutingAdapter` で engine 非依存。既定は Valhalla（bus costing） | 01 H-1 |
 | Flex 拡張 | Tier D（原本保持のみ）。専用テーブルを作らない | 01 D-13 |
-| Fares V2 | 手元データに実在すれば Tier C。J-4 の調査で決める | 01 D-13, J-4 |
+| Fares V2 | 今回は Tier D（原本保持のみ）。正規化・編集は実需が出たら Tier C へ昇格 | 01 D-13, J-4 |
 | リソース指定 | 内部 PK。GTFS 文字列 ID はパスに使わない | 02 1-1 |
 | 認証 | HttpOnly Cookie セッション + CSRF トークン | 01 I-1, 02 1-4 |
 | 保存モデル | 明示保存が基本。表は行単位、Shape は編集セッション、読み仮名のみ即時保存 | 03 1-2, 1-3, 1-4 |

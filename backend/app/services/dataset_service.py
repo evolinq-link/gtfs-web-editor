@@ -266,6 +266,7 @@ def update_spec_settings(
     gtfs_jp_version: str | None = None,
     validation_profile: str | None = None,
     export_target_spec: str | None = None,
+    fare_attributes_exempt: bool | None = None,
 ) -> tuple[Dataset, bool]:
     """版・プロファイル・Export 対象を変える（設計書 A-5-6）。
 
@@ -293,6 +294,7 @@ def update_spec_settings(
         )
 
     previous_profile = dataset.validation_profile
+    previous_fare_attributes_exempt = dataset.fare_attributes_exempt
 
     if gtfs_jp_version is not None:
         dataset.gtfs_jp_version = gtfs_jp_version
@@ -302,11 +304,16 @@ def update_spec_settings(
         dataset.validation_profile = validation_profile
     if export_target_spec is not None:
         dataset.export_target_spec = export_target_spec
+    if fare_attributes_exempt is not None:
+        dataset.fare_attributes_exempt = fare_attributes_exempt
 
     dataset.updated_by = actor.id
     session.flush()
 
-    revalidation_recommended = dataset.validation_profile != previous_profile
+    revalidation_recommended = (
+        dataset.validation_profile != previous_profile
+        or dataset.fare_attributes_exempt != previous_fare_attributes_exempt
+    )
 
     audit_service.record(
         session,
@@ -316,11 +323,15 @@ def update_spec_settings(
         entity_type="datasets",
         entity_id=dataset.id,
         summary="仕様の版・検証プロファイル・出力対象を変更",
-        before={"validation_profile": previous_profile},
+        before={
+            "validation_profile": previous_profile,
+            "fare_attributes_exempt": previous_fare_attributes_exempt,
+        },
         after={
             "gtfs_jp_version": dataset.gtfs_jp_version,
             "validation_profile": dataset.validation_profile,
             "export_target_spec": dataset.export_target_spec,
+            "fare_attributes_exempt": dataset.fare_attributes_exempt,
         },
     )
 

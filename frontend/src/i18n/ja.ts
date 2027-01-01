@@ -120,7 +120,7 @@ export const ja = {
     targetSpec: "出力する版",
     spec_gtfs_jp_4: "GTFS-JP 第4.0版",
     spec_gtfs_jp_4_detail:
-      "提出用。旧版だけのファイル（agency_jp など）は出力しません",
+      "提出用。旧版だけのファイル（agency_jp など）は出力しません（検証・編集できるのは GTFS Static の基本17ファイルです）",
     spec_gtfs_jp_3: "GTFS-JP 第3版",
     spec_gtfs_jp_3_detail:
       "旧版のまま運用している連携先へ渡す場合。旧版のファイルも出力します",
@@ -129,19 +129,25 @@ export const ja = {
     spec_as_imported: "取り込んだ構成のまま",
     spec_as_imported_detail:
       "原本と同じファイル構成で出力します（差分の確認向け）",
+    scopeNotice:
+      "対応範囲は GTFS-JP 第4.0版の GTFS Static 基本17ファイルです。Fares V2・Flex・未知ファイルは原本からそのまま出力し、準拠判定は「未検証」になります。GTFS Realtime は未対応です。",
     skipValidation: "出力前の検査を省く",
     skipValidationHint:
       "大きなフィードを続けて出すときだけ。既定では検査してから出力します",
     run: "出力する",
     running: "出力中…",
     errorsNotice:
-      "ERROR があっても出力します（件数は履歴に残ります）。壊れた状態を手元で直せるようにするためです。",
+      "ERROR がある出力は準拠出力ではありません（件数は履歴に残ります）。壊れた状態を手元で直せるようにするため、既定では出力します。",
     result: "出力しました",
     download: "ダウンロード",
     history: "出力の履歴",
     noHistory: "まだ出力していません。",
     files: "{count} ファイル",
     errorCount: "ERROR {count} 件",
+    compliance_compliant: "準拠（検証済み）",
+    compliance_errors: "非準拠（ERROR あり）",
+    compliance_unverified: "未検証",
+    compliance_not_applicable: "準拠判定の対象外",
     deleted: "成果物は削除されています",
     deleteFile: "成果物を削除",
     checksum: "SHA-256",

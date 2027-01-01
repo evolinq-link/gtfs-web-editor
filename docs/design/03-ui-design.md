@@ -986,7 +986,9 @@ URL 取り込みでは入力時点で SSRF 検証が同期的に走る（02 の 
 
 | 項目 | 設計 |
 |---|---|
+| 対応範囲 | GTFS-JP 第4.0版の基本17ファイルが検証・編集対象。Fares V2・Flex・未知ファイルは原本パススルーで「未検証」、GTFS Realtime は未対応と画面に明記する |
 | ERROR がある場合 | 既定では出力可（`block_on_error = false`）だが、**ボタンのラベルを「ERROR を無視して出力」に変える。** 押した自覚を残す |
+| 準拠状態 | 結果と履歴に `compliance_status`（準拠（検証済み）/ 非準拠（ERROR あり）/ 未検証 / 準拠判定の対象外）を表示する |
 | `block_on_error = true` の環境 | ボタンを無効化し、admin にのみ `ignore_errors` を出す（02 の 5-3） |
 | 原本 ZIP 削除済み + Tier D | 出力できないファイルを列挙して警告（`PASSTHROUGH_UNAVAILABLE`） |
 | 完了 | Job 完了トーストからダウンロード。履歴からも再取得可 |

@@ -28,7 +28,7 @@ const FEATURES: Feature[] = [
   {
     title: "テーブル閲覧・編集",
     description:
-      "すべての GTFS テーブルを表形式で閲覧・編集できます。絞り込み・並び替え・検索は URL に残るので、ブラウザの戻る・進むでも同じ条件に戻れます。",
+      "主要な GTFS テーブルを表形式で閲覧・編集できます。絞り込み・並び替え・検索は URL に残るので、ブラウザの戻る・進むでも同じ条件に戻れます。",
     image: "/manual/images/table-stops.png",
     alt: "停留所テーブルの編集画面",
   },
@@ -101,7 +101,7 @@ export function LandingPage() {
           </h1>
           <p className="mx-auto mb-6 max-w-2xl text-lg text-slate-600 dark:text-slate-300">
             公共交通情報を効率的に管理・閲覧・編集する Web システム。
-            GTFS-JP と国際標準 GTFS の取り込みから検証・編集・出力までを一貫して扱えます。
+            GTFS-JP 第4.0版（GTFS Static）と国際標準 GTFS の取り込みから検証・編集・出力までを一貫して扱えます。
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link
@@ -142,8 +142,12 @@ export function LandingPage() {
           <p className="mb-4 text-slate-600 dark:text-slate-300">
             GTFS（General Transit Feed Specification）は、公共交通機関の時刻表、運賃、位置情報を共有するためのオープンデータフォーマットです。停留所の位置情報、路線構造、運行スケジュールなどを含み、Google マップなどのナビゲーションサービスで広く利用されています。
           </p>
-          <p className="text-slate-600 dark:text-slate-300">
+          <p className="mb-4 text-slate-600 dark:text-slate-300">
             このシステムは GTFS-JP（日本語版 GTFS）および国際標準 GTFS に対応し、データの取り込みから検証、編集、出力までを一貫してサポートします。
+          </p>
+          <p className="rounded border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            <strong>現在の対応範囲:</strong>{" "}
+            GTFS-JP 第4.0版の GTFS Static 基本17ファイルを検証・編集・出力できます。Fares V2・Flex は原本保持のみ、GTFS Realtime（M9）は未対応、GBFS は対象外です。
           </p>
         </section>
 
@@ -267,7 +271,7 @@ export function LandingPage() {
                 {PRODUCT_NAME}
               </p>
               <p className="mt-2 max-w-sm leading-relaxed">
-                GTFS-JP と国際標準 GTFS の取り込みから検証・編集・出力までを一貫して扱える Web システム。
+                GTFS-JP 第4.0版（GTFS Static）と国際標準 GTFS の取り込みから検証・編集・出力までを一貫して扱える Web システム。
               </p>
               <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="サービス">
                 <Link to="/signup" className="hover:text-sky-700 dark:hover:text-sky-300">

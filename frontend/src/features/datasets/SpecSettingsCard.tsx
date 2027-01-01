@@ -102,6 +102,12 @@ export function SpecSettingsCard({ dataset }: { dataset: Dataset }) {
                 ? EXPORT_LABELS[dataset.export_target_spec]
                 : `${EXPORT_LABELS[DEFAULT_EXPORT]}（既定）`}
             </dd>
+            {dataset.fare_attributes_exempt && (
+              <>
+                <dt className="text-slate-500 dark:text-slate-400">運賃</dt>
+                <dd>複雑な運賃のみ（fare_attributes.txt は不要）</dd>
+              </>
+            )}
           </dl>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             版の判定は推定です。誤りがあれば「変更」で直せます。
@@ -139,6 +145,9 @@ function SpecForm({
   const [target, setTarget] = useState<ExportTargetSpec>(
     dataset.export_target_spec ?? DEFAULT_EXPORT,
   );
+  const [fareAttributesExempt, setFareAttributesExempt] = useState(
+    dataset.fare_attributes_exempt,
+  );
   const update = useUpdateDatasetSpec(dataset.id);
   const toast = useToast();
 
@@ -149,6 +158,7 @@ function SpecForm({
         gtfs_jp_version: version,
         ...(profile === FOLLOW_VERSION ? {} : { validation_profile: profile }),
         export_target_spec: target,
+        fare_attributes_exempt: fareAttributesExempt,
       },
       {
         onSuccess: (result) => {
@@ -209,6 +219,21 @@ function SpecForm({
             </option>
           ))}
         </select>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={fareAttributesExempt}
+          onChange={(event) => setFareAttributesExempt(event.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          複雑な運賃のみ（fare_attributes.txt は不要）
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            GTFS-JP 4.0 で「本仕様では表現できない複雑な運賃のみ」の場合に選びます。
+            このとき fare_attributes.txt の欠落を ERROR にしません。
+          </span>
+        </span>
       </label>
       <div className="flex justify-end gap-2">
         <button

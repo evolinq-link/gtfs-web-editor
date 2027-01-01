@@ -172,6 +172,7 @@ def copy_dataset(
     target.gtfs_jp_version = source.gtfs_jp_version
     target.validation_profile = source.validation_profile
     target.export_target_spec = source.export_target_spec
+    target.fare_attributes_exempt = source.fare_attributes_exempt
     target.source_type = "copy"
     # **どこから来たデータかを Dataset 自身が答えられるようにする。**
     # 元を消しても複製は残る（FK は SET NULL）
