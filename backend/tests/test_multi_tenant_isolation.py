@@ -241,7 +241,10 @@ def test_system_admin_cannot_see_other_project_data_without_membership(
     assert db_client.get(f"/api/projects/{project_a.id}/members").status_code == 200
 
     projects = db_client.get("/api/projects", params={"page_size": 100}).json()
-    assert {project_a.id, project_b.id} <= {item["id"] for item in projects["items"]}
+    by_id = {item["id"]: item for item in projects["items"]}
+    assert {project_a.id, project_b.id} <= set(by_id)
+    assert not any(by_id[project_a.id]["permissions"].values())
+    assert not any(by_id[project_b.id]["permissions"].values())
 
     datasets = db_client.get("/api/datasets", params={"page_size": 100}).json()
     assert {dataset_a.id, dataset_b.id}.isdisjoint({item["id"] for item in datasets["items"]})
@@ -284,8 +287,16 @@ def test_system_admin_cannot_see_other_project_jobs_and_diffs_without_membership
 
     assert db_client.get(f"/api/jobs/{job_a.id}").status_code == 404
     assert db_client.get(f"/api/jobs/{job_b.id}").status_code == 404
+    assert db_client.post(f"/api/jobs/{job_a.id}/cancel").status_code == 404
     assert db_client.get(f"/api/diff-sets/{diff_a.id}").status_code == 404
     assert db_client.get(f"/api/diff-sets/{diff_b.id}").status_code == 404
+    assert db_client.get(f"/api/diff-sets/{diff_a.id}/entries").status_code == 404
+    assert db_client.get(f"/api/diff-sets/{diff_a.id}/export").status_code == 404
+    assert db_client.delete(f"/api/diff-sets/{diff_a.id}").status_code == 404
+    assert (
+        db_client.post(f"/api/datasets/{dataset_a.id}/diff-sets/{diff_a.id}/dry-run").status_code
+        == 404
+    )
 
     job_ids = {
         item["id"] for item in db_client.get("/api/jobs", params={"page_size": 100}).json()["items"]
@@ -300,6 +311,69 @@ def test_system_admin_cannot_see_other_project_jobs_and_diffs_without_membership
     assert db_client.get(f"/api/jobs/{job_b.id}").status_code == 404
     assert db_client.get(f"/api/diff-sets/{diff_a.id}").status_code == 200
     assert db_client.get(f"/api/diff-sets/{diff_b.id}").status_code == 404
+
+
+def test_system_admin_cannot_access_or_mutate_other_project_dataset_endpoints(
+    db_client: TestClient,
+    db_session: Session,
+    project_a: Project,
+    dataset_a: Dataset,
+) -> None:
+    make_user(
+        db_session,
+        username="sysadmin_dataset_guard",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    db_session.commit()
+    login(db_client, "sysadmin_dataset_guard")
+
+    dataset_id = dataset_a.id
+    assert db_client.get(f"/api/datasets/{dataset_id}/summary").status_code == 404
+    assert db_client.get(f"/api/datasets/{dataset_id}/files").status_code == 404
+    assert (
+        db_client.patch(
+            f"/api/datasets/{dataset_id}",
+            json={"version": dataset_a.version, "name": "changed"},
+        ).status_code
+        == 404
+    )
+    assert (
+        db_client.delete(
+            f"/api/datasets/{dataset_id}", params={"version": dataset_a.version}
+        ).status_code
+        == 404
+    )
+    create_response = db_client.post(
+        "/api/datasets", json={"project_id": project_a.id, "name": "blocked"}
+    )
+    assert create_response.status_code == 403
+    assert create_response.json()["error"]["details"]["required_permission"] == "manage_datasets"
+
+
+def test_system_admin_non_member_can_manage_project_metadata(
+    db_client: TestClient,
+    db_session: Session,
+    project_a: Project,
+) -> None:
+    make_user(
+        db_session,
+        username="sysadmin_project_manager",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    db_session.commit()
+    login(db_client, "sysadmin_project_manager")
+
+    response = db_client.patch(
+        f"/api/projects/{project_a.id}",
+        json={"version": project_a.version, "description": "managed by system admin"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["description"] == "managed by system admin"
+    assert response.json()["permissions"]["manage_datasets"] is False
 
 
 # -----------------------------------------------------------------------------

@@ -133,6 +133,44 @@ def test_remove_member_not_found(sysadmin_client: TestClient, project: Project) 
     assert response.status_code == 404, response.text
 
 
+def test_system_admin_non_member_can_manage_members(
+    db_client: TestClient, db_session: Session, project: Project, member_user: User
+) -> None:
+    """メンバー管理はデータ閲覧とは別で、プロジェクト未所属のシステム管理者も行える。"""
+    admin = make_user(
+        db_session,
+        username="member_nonmember_admin",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    db_session.commit()
+    login(db_client, "member_nonmember_admin")
+
+    assert db_client.get(f"/api/projects/{project.id}/members").status_code == 200
+    add_response = db_client.post(
+        f"/api/projects/{project.id}/members",
+        json={"user_id": member_user.id, "role": "viewer"},
+    )
+    assert add_response.status_code == 201, add_response.text
+    member_id = add_response.json()["id"]
+    member_version = add_response.json()["version"]
+
+    update_response = db_client.patch(
+        f"/api/projects/{project.id}/members/{member_id}",
+        json={"version": member_version, "role": "editor"},
+    )
+    assert update_response.status_code == 200, update_response.text
+    assert update_response.json()["role"] == "editor"
+
+    delete_response = db_client.delete(f"/api/projects/{project.id}/members/{member_id}")
+    assert delete_response.status_code == 204, delete_response.text
+
+    # 管理操作のあとでも、データ本体へのアクセス権は付与されない
+    assert admin.is_system_admin is True
+    assert db_client.get(f"/api/projects/{project.id}/audit-log").status_code == 403
+
+
 def test_non_system_admin_cannot_manage_members(
     db_client: TestClient, db_session: Session, project: Project, member_user: User
 ) -> None:
