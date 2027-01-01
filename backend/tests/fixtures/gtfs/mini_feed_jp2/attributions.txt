@@ -1,0 +1,2 @@
+attribution_id,organization_name,is_producer,is_operator
+AT1,サンプル交通,1,1

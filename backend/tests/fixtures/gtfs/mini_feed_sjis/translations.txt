@@ -1,0 +1,14 @@
+table_name,field_name,language,translation,record_id
+stops,stop_name,ja-Hrkt,さんぷるえき,ST
+stops,stop_name,ja-Hrkt,さんぷるえきまえ,S1
+stops,stop_name,ja-Hrkt,しやくしょまえ,S2
+stops,stop_name,ja-Hrkt,ちゅうおうびょういん,S3
+stops,stop_name,en,Sample Station,ST
+stops,stop_name,en,Sample Ekimae,S1
+stops,stop_name,en,Shiyakushomae,S2
+stops,stop_name,en,Chuo Byoin,S3
+routes,route_long_name,ja-Hrkt,しないじゅんかんせん,R1
+routes,route_short_name,ja-Hrkt,じゅうご,R1
+agency,agency_name,ja-Hrkt,さんぷるこうつう,A1
+trips,trip_headsign,ja-Hrkt,ちゅうおうびょういん,T1
+trips,trip_headsign,ja-Hrkt,ちゅうおうびょういん,T2

@@ -1,0 +1,21 @@
+# gitleaks の既定ルールを使う。誤検知を追加で除外する場合だけ
+# allowlist を追加し、対象と理由をコメントで残す。
+# paths と regexes の既定は OR で、片方だけの一致でも除外される（ファイル全体が
+# 検査から外れる）。必ず condition = "AND" を付けて、両方に一致する値だけを除外する。
+[extend]
+useDefault = true
+
+# テスト用の架空のフィードキー "oldbus/legacy" が generic-api-key に
+# 誤検知されるため、このファイルのこの値だけを除外する。
+[[allowlists]]
+description = "テスト用の架空フィードキー（oldbus/legacy）の誤検知を除外"
+condition = "AND"
+paths = ['''backend/tests/test_feed_registry.py''']
+regexes = ['''oldbus/legacy''']
+
+# テスト用のダミー秘密値。実在の秘密情報ではない。
+[[allowlists]]
+description = "テスト用のダミー秘密値（production 設定の検証用）の誤検知を除外"
+condition = "AND"
+paths = ['''backend/tests/test_config.py''']
+regexes = ['''prod-mfa-key-|prod-session-secret-|strong-db-password''']

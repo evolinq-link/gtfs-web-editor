@@ -1,0 +1,3 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,shape_id,jp_pattern_id,jp_office_id,jp_trip_desc,jp_trip_desc_symbol
+R1,WEEKDAY,T1,"中央病院（市役所経由）",0,SHP1,8,OF1,,
+R1,WEEKDAY,T2,"中央病院（市役所経由）",0,SHP1,8,OF1,学校休業日運休,▲

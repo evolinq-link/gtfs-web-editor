@@ -1,0 +1,4 @@
+# シェルスクリプトは Linux コンテナ内で実行するため、Windows の
+# core.autocrlf=true でチェックアウトされても CRLF に変換しない
+# （CRLF のままだと `#!/bin/sh` が壊れてコンテナが起動できない）。
+*.sh text eol=lf

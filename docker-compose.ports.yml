@@ -1,0 +1,21 @@
+# =============================================================================
+# PostgreSQL / Redis をホストへ公開するための任意オーバーレイ
+#
+#   docker compose -f docker-compose.yml -f docker-compose.ports.yml up -d
+#
+# GUI クライアント（DBeaver / pgAdmin など）から繋ぎたいときだけ使う。
+# 既定の compose では公開しない（設計書 I-5）。
+#
+# ホスト側のポートを 5432 / 6379 にしていないのは意図的である。開発機には
+# 既に PostgreSQL や Redis が動いていることが多く、標準ポートを取ると
+# `docker compose up` が「address already in use」で失敗する。
+# =============================================================================
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"

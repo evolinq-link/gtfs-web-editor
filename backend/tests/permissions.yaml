@@ -1,0 +1,606 @@
+# =============================================================================
+# 権限マトリクス（API 設計 12章）
+#
+# このファイルは仕様であり、テストの入力でもある。
+#
+#   - `test_permissions.py` がアプリの全ルートをここと突き合わせる
+#   - **表に無いエンドポイントを追加するとテストが失敗する**
+#     → 認可の付け忘れを構造的に検出する（要件43 の Permission Test）
+#
+# roles に書けるもの:
+#   anonymous … 未認証。書かれていなければ 401 になることを検証する
+#   viewer / editor / admin
+#
+# 「許可」の判定は「403 を返さないこと」で行う。404 や 422 は認可を通過した
+# 証拠なので許可として扱う（ダミーの ID と空ボディで叩くため）。
+# =============================================================================
+
+endpoints:
+  # --- ヘルスチェック ---------------------------------------------------------
+  - method: GET
+    path: /api/health
+    roles: [anonymous, viewer, editor, admin]
+  - method: GET
+    path: /api/health/live
+    roles: [anonymous, viewer, editor, admin]
+
+  # --- 認証 -------------------------------------------------------------------
+  - method: POST
+    path: /api/auth/login
+    roles: [anonymous, viewer, editor, admin]
+  - method: POST
+    path: /api/auth/logout
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/auth/me
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/auth/password
+    roles: [viewer, editor, admin]
+  # 経路探索エンジン(GraphHopper)のAPIキー。自分のアカウントの設定なので
+  # 役割を問わず本人ならだれでも登録・削除できる（実際に使えるかは
+  # use_routing 権限・Basicプランの別軸で決まる）。
+  - method: PUT
+    path: /api/auth/routing-key
+    roles: [viewer, editor, admin]
+  - method: DELETE
+    path: /api/auth/routing-key
+    roles: [viewer, editor, admin]
+  # セルフサービス パスワードリセット。/api/auth/login と同じ理由で
+  # 未ログイン前提（anonymous を含む全ロールから到達できる）。
+  - method: POST
+    path: /api/auth/password-reset/request
+    roles: [anonymous, viewer, editor, admin]
+  - method: POST
+    path: /api/auth/password-reset/confirm
+    roles: [anonymous, viewer, editor, admin]
+  # オンラインサインアップ。/api/auth/login と同じ理由で未ログイン前提。
+  - method: POST
+    path: /api/auth/signup/request
+    roles: [anonymous, viewer, editor, admin]
+  - method: POST
+    path: /api/auth/signup/confirm
+    roles: [anonymous, viewer, editor, admin]
+  # MFA(TOTP)。login/mfa はログインの2段目なので未ログイン前提。
+  # setup/confirm/disable は全ロールがオプションで使える自分自身の設定。
+  - method: POST
+    path: /api/auth/login/mfa
+    roles: [anonymous, viewer, editor, admin]
+  - method: POST
+    path: /api/auth/mfa/setup
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/auth/mfa/confirm
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/auth/mfa/disable
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/auth/mfa/trust/revoke-all
+    roles: [viewer, editor, admin]
+
+  # --- ユーザー管理（admin のみ）----------------------------------------------
+  - method: GET
+    path: /api/users
+    roles: [admin]
+  - method: POST
+    path: /api/users
+    roles: [admin]
+  - method: GET
+    path: /api/users/{user_id}
+    roles: [admin]
+  - method: PATCH
+    path: /api/users/{user_id}
+    roles: [admin]
+  - method: DELETE
+    path: /api/users/{user_id}
+    roles: [admin]
+  - method: POST
+    path: /api/users/{user_id}/password
+    roles: [admin]
+  - method: GET
+    path: /api/users/{user_id}/sessions
+    roles: [admin]
+  - method: DELETE
+    path: /api/users/{user_id}/sessions
+    roles: [admin]
+
+  # --- GIS分析レイヤの取り込み（全国共通データ・システム管理者専用）------------
+  # 特定の Project に属さない全国共通の参照データであり、MANAGE_SETTINGS と
+  # 同格の全社的操作として扱う。
+  - method: GET
+    path: /api/gis-layers/reinfolib-status
+    roles: [admin]
+  - method: POST
+    path: /api/gis-layers/imports/upload
+    roles: [admin]
+  - method: POST
+    path: /api/gis-layers/imports/fetch
+    roles: [admin]
+  - method: GET
+    path: /api/gis-layers/imports
+    roles: [admin]
+  - method: GET
+    path: /api/gis-layers/imports/{batch_id}
+    roles: [admin]
+  - method: DELETE
+    path: /api/gis-layers/imports/{batch_id}
+    roles: [admin]
+
+  # --- Project ----------------------------------------------------------------
+  # 閲覧は全員、変更は admin のみ（要件4）
+  - method: GET
+    path: /api/projects
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/projects
+    roles: [admin]
+  - method: GET
+    path: /api/projects/{project_id}
+    roles: [viewer, editor, admin]
+  - method: PATCH
+    path: /api/projects/{project_id}
+    # 名前・説明の変更は edit_gtfs（editor 以上）で足りる。プラン変更だけは
+    # ルータ内で manage_projects を別途要求する(projects.py::update_project)。
+    roles: [editor, admin]
+  - method: DELETE
+    path: /api/projects/{project_id}
+    roles: [admin]
+
+  # --- Dataset ----------------------------------------------------------------
+  # 閲覧は全員。中身の編集は editor（edit_gtfs）、器の作成と削除は
+  # admin（manage_datasets）に限る（要件4 / API 設計 12章）。
+  - method: GET
+    path: /api/datasets
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets
+    roles: [admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/summary
+    roles: [viewer, editor, admin]
+  - method: PATCH
+    path: /api/datasets/{dataset_id}
+    roles: [editor, admin]
+  - method: PATCH
+    path: /api/datasets/{dataset_id}/spec
+    roles: [editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/files
+    roles: [viewer, editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}
+    roles: [admin]
+  # 複製は Dataset の作成なので admin（manage_datasets）
+  - method: POST
+    path: /api/datasets/{dataset_id}/copy
+    roles: [admin]
+
+  # 事業者情報（設計書 E-10）。読みは全員、保存は editor 以上。
+  # **Project の作成・削除（admin）とは別の権限にする。** GTFS を入力する人が
+  # 使う値であり、入力の省力化のために存在する
+  - method: GET
+    path: /api/projects/{project_id}/agency-profile
+    roles: [viewer, editor, admin]
+  - method: PUT
+    path: /api/projects/{project_id}/agency-profile
+    roles: [editor, admin]
+
+  # GIS分析レイヤ(Basicプラン向け)の Project 単位の表示設定。読みは全員、
+  # 保存は editor 以上（agency-profile と同じ考え方）。プランでの絞り込みは
+  # 別軸（`test_plan_gating.py`）なのでここでは常に basic の Project を使う。
+  - method: GET
+    path: /api/projects/{project_id}/gis-layers
+    roles: [viewer, editor, admin]
+  - method: PUT
+    path: /api/projects/{project_id}/gis-layers/{layer_type}
+    roles: [editor, admin]
+
+  # Project メンバー管理（複数事業者対応 / 設計書 E-11）。
+  # v1 ではシステム管理者限定（RequireManageProjects、Project 作成・削除と同じ）。
+  - method: GET
+    path: /api/projects/{project_id}/members
+    roles: [admin]
+  - method: POST
+    path: /api/projects/{project_id}/members
+    roles: [admin]
+  - method: PATCH
+    path: /api/projects/{project_id}/members/{member_id}
+    roles: [admin]
+  - method: DELETE
+    path: /api/projects/{project_id}/members/{member_id}
+    roles: [admin]
+
+  # 監査ログ閲覧（要件26 / 設計書 E-11）。VIEW_AUDIT は admin にしか無い
+  # （`app/security/permissions.py::_EDITOR_PERMISSIONS` に含まれない）。
+  - method: GET
+    path: /api/projects/{project_id}/audit-log
+    roles: [admin]
+
+  # --- Import -----------------------------------------------------------------
+  # import 権限（editor 以上）。viewer に許すと閲覧専用の意味が失われる。
+  - method: POST
+    path: /api/datasets/{dataset_id}/import/upload
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/import/url
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/import/repository
+    roles: [editor, admin]
+
+  # --- 差分（Diff / API 設計 9章）-----------------------------------------------
+  # 閲覧は全員。作成・取り込み・削除は editor（edit_gtfs）、適用は apply_diff
+  - method: GET
+    path: /api/diff-sets
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/diff-sets
+    roles: [editor, admin]
+  - method: GET
+    path: /api/diff-sets/{diff_set_id}
+    roles: [viewer, editor, admin]
+  - method: DELETE
+    path: /api/diff-sets/{diff_set_id}
+    roles: [editor, admin]
+  - method: GET
+    path: /api/diff-sets/{diff_set_id}/entries
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/diff-sets/{diff_set_id}/export
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/diff-sets/import
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/diff-sets/{diff_set_id}/dry-run
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/diff-sets/{diff_set_id}/apply
+    roles: [editor, admin]
+
+  # --- Export（API 設計 5-3）---------------------------------------------------
+  # 出力は editor 以上（export 権限）。ダウンロードと履歴は viewer にも開く
+  # （出したものを確認する行為は閲覧である）
+  - method: POST
+    path: /api/datasets/{dataset_id}/exports
+    roles: [editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/exports
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/exports/{export_id}
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/exports/{export_id}/download
+    roles: [viewer, editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}/exports/{export_id}
+    roles: [editor, admin]
+
+  # --- Validation -------------------------------------------------------------
+  # 結果の閲覧は全員。実行は処理を発生させる操作なので editor 以上。
+  - method: POST
+    path: /api/datasets/{dataset_id}/validation/runs
+    roles: [editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/validation/runs
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/validation/latest
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/validation/runs/{run_id}
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/validation/runs/{run_id}/issues
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/validation/rules
+    roles: [viewer, editor, admin]
+
+  # --- 仕様メタデータ ---------------------------------------------------------
+  # 汎用テーブル UI を駆動する定義。閲覧できれば全員に必要。
+  - method: GET
+    path: /api/spec/profiles
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/spec/tables
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/spec/tables/{table}
+    roles: [viewer, editor, admin]
+
+  # --- GTFS テーブル ----------------------------------------------------------
+  # 閲覧は全員。編集は editor 以上（edit_gtfs）。
+  - method: GET
+    path: /api/datasets/{dataset_id}/{resource}
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/{resource}/{pk}
+    roles: [viewer, editor, admin]
+  # 編集は editor 以上（edit_gtfs）
+  - method: POST
+    path: /api/datasets/{dataset_id}/{resource}
+    roles: [editor, admin]
+  - method: PATCH
+    path: /api/datasets/{dataset_id}/{resource}/{pk}
+    roles: [editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}/{resource}/{pk}
+    roles: [editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/{resource}/{pk}/references
+    roles: [viewer, editor, admin]
+  # 編集の補助。新規行の初期値は閲覧者にも開く（既存の値しか出さない）
+  - method: GET
+    path: /api/datasets/{dataset_id}/new-row-defaults
+    roles: [viewer, editor, admin]
+  # GTFS-JP 旧版拡張（API 設計 6-9）。汎用テーブルと同じ規則にする。
+  # 旧版だからといって権限を緩めない（編集は editor 以上）。
+  - method: GET
+    path: /api/datasets/{dataset_id}/jp/{name}
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/jp/{name}/{pk}
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/jp/{name}
+    roles: [editor, admin]
+  - method: PATCH
+    path: /api/datasets/{dataset_id}/jp/{name}/{pk}
+    roles: [editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}/jp/{name}/{pk}
+    roles: [editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/jp/{name}/{pk}/references
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/stop-times
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/shapes/{shape_pk}/points
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/services/{pk}/detail
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/services/{pk}/effective-dates
+    roles: [viewer, editor, admin]
+
+  # --- Trip / Stop / 運行日の編集（要件17 / 18 / 19 / 24）----------------------
+  - method: POST
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/copy
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/time-shift
+    roles: [editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/stop-times
+    roles: [editor, admin]
+  - method: PATCH
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/stop-times/{stop_time_pk}
+    roles: [editor, admin]
+  - method: PATCH
+    path: /api/datasets/{dataset_id}/stops/{pk}/location
+    roles: [editor, admin]
+  # 停留所の Excel 出し入れ。読み取りも編集作業の一部なので preview/apply は editor 以上
+  - method: GET
+    path: /api/datasets/{dataset_id}/stops/excel/export
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/stops/excel/preview
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/stops/excel/apply
+    roles: [editor, admin]
+  # 停留所の表形式入力（画面の一括入力）。Excel と同じく preview/apply は editor 以上
+  - method: POST
+    path: /api/datasets/{dataset_id}/stops/table/preview
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/stops/table/apply
+    roles: [editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/services/{pk}/calendar
+    roles: [editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}/services/{pk}/calendar
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/services/{pk}/calendar-dates
+    roles: [editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}/services/{pk}/calendar-dates/{target_date}
+    roles: [editor, admin]
+
+  # カレンダー表示（日ごとの運行日と路線）。閲覧は全員。
+  - method: GET
+    path: /api/datasets/{dataset_id}/calendar-overview
+    roles: [viewer, editor, admin]
+
+  # 運賃の設定（方式ごとの入力）。要約は閲覧者も見られる。
+  - method: GET
+    path: /api/datasets/{dataset_id}/fares/summary
+    roles: [viewer, editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/fares/flat
+    roles: [editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/fares/zones
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/fares/zones/route-stops
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/fares/zones/route-fares
+    roles: [viewer, editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/fares/zones/assign
+    roles: [editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/fares/zones/matrix
+    roles: [editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/fares/zones/rename
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/fares/zones/delete
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/fares/zones/clear
+    roles: [editor, admin]
+  # 運賃表の Excel 出し入れ（読み取りも編集作業の一部なので preview/apply は editor 以上）
+  - method: GET
+    path: /api/datasets/{dataset_id}/fares/excel/export
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/fares/excel/preview
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/fares/excel/apply
+    roles: [editor, admin]
+  # 対キロ制（距離帯）の入力。読み取りも編集作業の一部なので editor 以上
+  - method: POST
+    path: /api/datasets/{dataset_id}/fares/distance/preview
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/fares/distance/apply
+    roles: [editor, admin]
+
+  # 祝日の一括設定。**一覧は閲覧者も見られる**（何が入るかを確かめる操作である）。
+  # 当てるのは editor 以上。
+  - method: GET
+    path: /api/datasets/{dataset_id}/holidays
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/holiday-exceptions
+    roles: [editor, admin]
+
+  # feed_info.txt の有効期間を calendar.txt へ揃える一括操作。
+  - method: POST
+    path: /api/datasets/{dataset_id}/calendar/sync-to-feed-info
+    roles: [editor, admin]
+
+  # --- 読み仮名・翻訳（GTFS-JP 移行作業）--------------------------------------
+  # 閲覧は全員。編集は editor 以上（edit_gtfs）。
+  - method: GET
+    path: /api/datasets/{dataset_id}/readings/targets
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/readings/missing
+    roles: [viewer, editor, admin]
+  # 同じ表記の件数（一括設定を持ちかける材料）。閲覧は全員。
+  - method: GET
+    path: /api/datasets/{dataset_id}/readings/same-value
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/readings
+    roles: [viewer, editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/readings
+    roles: [editor, admin]
+  - method: DELETE
+    path: /api/datasets/{dataset_id}/readings
+    roles: [editor, admin]
+
+  # --- 地図用 -----------------------------------------------------------------
+  - method: GET
+    path: /api/datasets/{dataset_id}/geo/stops
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/geo/shapes
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/geo/bounds
+    roles: [viewer, editor, admin]
+  # GIS分析レイヤ(Basicプラン向け)の地図配信。geo/* と同じ閲覧権限。
+  - method: GET
+    path: /api/datasets/{dataset_id}/gis-layers/{layer_type}/features
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/map
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/routes/{route_pk}/map
+    roles: [viewer, editor, admin]
+
+  # --- 経路探索（要件21 / 22）--------------------------------------------------
+  # 能力の確認は全員。探索は外部エンジンへリクエストを発生させるので
+  # use_routing 権限（editor 以上）に限る（API 設計 12章）。
+  - method: GET
+    path: /api/routing/capabilities
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/routing/route
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/routing/match
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/trips/{trip_pk}/shape-candidate
+    roles: [editor, admin]
+
+  # --- Shape 編集（要件20 / 21 / 23）------------------------------------------
+  # 共有状況の確認は閲覧の範囲。保存と距離の再計算は編集権限に限る。
+  - method: GET
+    path: /api/datasets/{dataset_id}/shapes/{pk}/usage
+    roles: [viewer, editor, admin]
+  - method: PUT
+    path: /api/datasets/{dataset_id}/shapes/{pk}/points
+    roles: [editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/shapes/{pk}/recalc-dist
+    roles: [editor, admin]
+
+  # --- 取り込みの上限・リポジトリ ----------------------------------------------
+  # 上限とカタログの閲覧は viewer でよい（画面に出す値・外部の公開情報）。
+  # 取り込みの実行だけ import 権限に限る。
+  - method: GET
+    path: /api/import/limits
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/import/repositories
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/import/repositories/{name}/feeds
+    roles: [viewer, editor, admin]
+
+  # --- 時刻表・改正差分（コミュニティバス向け機能）------------------------------
+  # すべて表示専用。書き込みが無いため viewer にも開く。
+  - method: GET
+    path: /api/datasets/{dataset_id}/stops/{stop_pk}/timetable
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/stops/{stop_pk}/timetable.pdf
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/stops/{stop_pk}/timetable.xlsx
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/my-timetable/pdf
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/datasets/{dataset_id}/my-timetable/xlsx
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/compare/{other_dataset_id}
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/datasets/{dataset_id}/compare/{other_dataset_id}/trips/{trip_id}
+    roles: [viewer, editor, admin]
+
+  # --- Job --------------------------------------------------------------------
+  - method: GET
+    path: /api/jobs
+    roles: [viewer, editor, admin]
+  - method: GET
+    path: /api/jobs/{job_id}
+    roles: [viewer, editor, admin]
+  - method: POST
+    path: /api/jobs/{job_id}/cancel
+    roles: [editor, admin]

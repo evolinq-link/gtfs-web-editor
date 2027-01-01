@@ -1,0 +1,88 @@
+# =============================================================================
+# 本番のリバースプロキシ + 静的配信
+#
+# フロントと API を同一オリジンで出す。これにより CORS 設定が不要になり、
+# セッション Cookie の SameSite=Lax がそのまま機能する（設計書 I-5）。
+#
+# SITE_ADDRESS を独自ドメインにすると Caddy が自動で TLS 証明書を取得する。
+#   例: SITE_ADDRESS=gtfs.example.jp
+#
+# VPS の nginx を前段に置く構成（docker-compose.prod.yml / ops/nginx/
+# gtfs-server.conf.example）では、Caddy はループバックにしか公開されない。
+# その１段前の nginx から見える X-Forwarded-For を信じないと、実際の
+# クライアント IP が失われ（ログイン試行のレート制限や監査ログに使う
+# get_client_ip が nginx の代わりに Docker のブリッジ gateway IP を
+# クライアントだと誤認する）、ループバック外から直接 Caddy を叩ける経路が
+# 無い前提で private_ranges を信頼してよい。
+# =============================================================================
+{
+	admin off
+	# ヘルスチェック用の素の HTTP を許容する
+	auto_https disable_redirects
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# --- ヘルスチェック（コンテナ用。バックエンドを叩かない）-------------------
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# --- API -----------------------------------------------------------------
+	handle /api/* {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8000} {
+			# Export の ZIP は数十 MB になりうるため、応答をバッファしない
+			flush_interval -1
+
+			# X-Forwarded-* は Caddy が既定で付けるため明示不要。
+			# 追加で渡したいものだけ書く。
+			header_up X-Real-IP {remote_host}
+
+			# Import / Export は分単位で走ることがある
+			transport http {
+				read_timeout 600s
+				write_timeout 600s
+			}
+		}
+	}
+
+	# --- 静的ファイル + SPA フォールバック -------------------------------------
+	handle {
+		root * /srv
+
+		# ハッシュ付きアセットは長期キャッシュ
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		# index.html はキャッシュしない（デプロイ直後に古い JS を掴ませない）
+		@html path / /index.html
+		header @html Cache-Control "no-cache, must-revalidate"
+
+		try_files {path} /index.html
+		file_server
+	}
+
+	# --- セキュリティヘッダ（要件48）------------------------------------------
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Cross-Origin-Opener-Policy "same-origin"
+
+		# 地図タイルは外部ホストから読むため img-src に https: を許す。
+		# connect-src は同一オリジンのみ（API は同じホストで配信される）。
+		# reCAPTCHA v2 は Google のスクリプトと iframe を読む（未構成の環境では
+		# そもそも読み込まれないため、これらの緩和は無害）。
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; connect-src 'self'; font-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

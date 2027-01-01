@@ -1,0 +1,2 @@
+agency_id,agency_name,agency_url,agency_timezone
+A1,壊れ交通,https://example.jp,Asia/Tokyo
