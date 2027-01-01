@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Dataset, Project
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 
 pytestmark = requires_db
 
@@ -36,7 +36,7 @@ PROFILE = {
 
 @pytest.fixture
 def project(db_session: Session) -> Project:
-    item = Project(name="事業者情報")
+    item = make_project(db_session, name="事業者情報")
     db_session.add(item)
     db_session.flush()
     db_session.commit()

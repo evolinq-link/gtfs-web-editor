@@ -71,7 +71,8 @@ export interface User {
   email: string;
   role: Role;
   is_active: boolean;
-  /** Project 所属チェックを免除するか（全事業者を横断できるか）。role とは独立の軸 */
+  /** システム管理者フラグ。Project の管理・メンバー管理・ユーザー管理に使う。
+   * Project のデータ本体は、メンバーになっている Project のみアクセスできる */
   is_system_admin: boolean;
   /** MFA(TOTP)を有効化しているか。全員がオプションで有効化できる */
   mfa_enabled: boolean;

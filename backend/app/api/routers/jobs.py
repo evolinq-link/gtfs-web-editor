@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Query, Response, status
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 
 from app.api.deps import CurrentAuth, DbSession
 from app.api.schemas.dataset import JobRead
@@ -36,7 +36,7 @@ def _ensure_job_access(db: DbSession, job: Job, *, user: User) -> None:
         if not user.is_system_admin:
             raise NotFoundError("Job が見つかりません。")
         return
-    if not project_scope.can_access_project(db, user=user, project_id=job.project_id):
+    if not project_scope.can_access_project_data(db, user=user, project_id=job.project_id):
         raise NotFoundError("Job が見つかりません。")
 
 
@@ -65,14 +65,16 @@ def list_jobs(
 ) -> PageResponse[JobRead]:
     statement: Select[tuple[Job]] = select(Job)
 
-    # **複数事業者対応。** システム管理者以外は、所属する Project の Job だけに
-    # 絞る（SQL の段階で絞り、行ごとの Python チェックにしない）。
-    if not auth.user.is_system_admin:
+    # **複数事業者対応。** システム管理者も含めて、所属する Project の Job だけに
+    # 絞る（SQL の段階で絞り、行ごとの Python チェックにしない）。Project に
+    # 属さないシステム全体の Job はシステム管理者だけに返す。
+    member_projects = select(ProjectMember.project_id).where(ProjectMember.user_id == auth.user.id)
+    if auth.user.is_system_admin:
         statement = statement.where(
-            Job.project_id.in_(
-                select(ProjectMember.project_id).where(ProjectMember.user_id == auth.user.id)
-            )
+            or_(Job.project_id.is_(None), Job.project_id.in_(member_projects))
         )
+    else:
+        statement = statement.where(Job.project_id.in_(member_projects))
 
     if dataset_id is not None:
         statement = statement.where(Job.dataset_id == dataset_id)

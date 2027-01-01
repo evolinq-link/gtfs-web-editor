@@ -72,6 +72,7 @@ def test_admin_can_create_project(db_client: TestClient, db_session: Session) ->
     assert body["name"] == "事業者A"
     assert body["version"] == 1
     assert body["created_by"]["username"] == "user_admin"
+    assert body["permissions"]["manage_datasets"] is True
 
 
 def test_duplicate_project_name_returns_409(db_client: TestClient, db_session: Session) -> None:

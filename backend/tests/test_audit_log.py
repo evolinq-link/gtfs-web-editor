@@ -72,7 +72,8 @@ def test_admin_sees_project_scoped_audit_log(
     )
     db_session.commit()
 
-    make_user(db_session, username="audit_admin", role="admin", is_system_admin=True)
+    admin = make_user(db_session, username="audit_admin", role="admin", is_system_admin=True)
+    make_project_member(db_session, project=project, user=admin, role="owner")
     db_session.commit()
     login(db_client, "audit_admin")
 
@@ -93,7 +94,8 @@ def test_dataset_id_filter_narrows_to_one_dataset(
 ) -> None:
     _seed_logs(db_session, project=project, dataset=dataset, other_dataset=other_dataset)
 
-    make_user(db_session, username="audit_admin_ds", role="admin", is_system_admin=True)
+    admin = make_user(db_session, username="audit_admin_ds", role="admin", is_system_admin=True)
+    make_project_member(db_session, project=project, user=admin, role="owner")
     db_session.commit()
     login(db_client, "audit_admin_ds")
 

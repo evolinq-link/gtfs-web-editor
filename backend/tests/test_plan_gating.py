@@ -238,7 +238,8 @@ def test_system_admin_bypasses_free_plan_restriction(
     """経路探索は free でも通るようになったため、実際にまだ制限が残る
     GIS分析(`gis_analysis`)で確認する。"""
     dataset = _dataset_for(db_session, free_project, "sysadmin free dataset")
-    make_user(db_session, username="plan_gate_sysadmin", role="admin", is_system_admin=True)
+    admin = make_user(db_session, username="plan_gate_sysadmin", role="admin", is_system_admin=True)
+    make_project_member(db_session, project=free_project, user=admin, role="owner")
     db_session.commit()
     login(db_client, "plan_gate_sysadmin")
 

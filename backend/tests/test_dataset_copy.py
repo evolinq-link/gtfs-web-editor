@@ -21,10 +21,10 @@ from app.gtfs.issues import IssueCollector
 from app.gtfs.loader.importer import GtfsImporter
 from app.gtfs.writer import export_to_zip
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.services import import_service, validation_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -33,7 +33,7 @@ pytestmark = requires_db
 @pytest.fixture
 def dataset(db_session: Session, tmp_path: Path) -> Dataset:
     """第3版のフィード（旧版 JP 拡張まで含む）を取り込んだ Dataset。"""
-    project = Project(name="複製")
+    project = make_project(db_session, name="複製")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="R7.10.1改正", source_type="upload", status="ready")

@@ -91,16 +91,15 @@ def list_datasets(
         joinedload(Dataset.project), joinedload(Dataset.creator)
     )
 
-    # **複数事業者対応。** システム管理者以外は、所属する Project の
+    # **複数事業者対応。** システム管理者も含めて、所属する Project の
     # Dataset だけに絞る（直接 GET は 404 なのに、一覧には他事業者の名前が
     # 出る、という抜けを防ぐ）。行ごとの Python チェックではなく SQL の
     # 段階で絞る（N+1 を避けるため）。
-    if not user.is_system_admin:
-        statement = statement.where(
-            Dataset.project_id.in_(
-                select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
-            )
+    statement = statement.where(
+        Dataset.project_id.in_(
+            select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
         )
+    )
 
     if project_id is not None:
         statement = statement.where(Dataset.project_id == project_id)

@@ -132,7 +132,7 @@ def test_find_expiring_datasets_excludes_archived_and_already_warned(
 # =============================================================================
 # _notification_recipients
 # =============================================================================
-def test_notification_recipients_includes_owner_editor_and_admin_excludes_viewer_and_inactive(
+def test_notification_recipients_excludes_non_member_admin_viewer_and_inactive(
     db_session: Session, dataset: Dataset
 ) -> None:
     project = db_session.get(Project, dataset.project_id)
@@ -149,7 +149,12 @@ def test_notification_recipients_includes_owner_editor_and_admin_excludes_viewer
     make_project_member(db_session, project=project, user=viewer, role="viewer")
     make_project_member(db_session, project=project, user=inactive_owner, role="owner")
 
-    outside_admin = make_user(db_session, username="sysadmin", is_system_admin=True)
+    outside_admin = make_user(
+        db_session,
+        username="sysadmin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
     db_session.commit()
 
     recipients = feed_expiry_service._notification_recipients(db_session, dataset)
@@ -157,7 +162,7 @@ def test_notification_recipients_includes_owner_editor_and_admin_excludes_viewer
     ids = {u.id for u in recipients}
     assert owner.id in ids
     assert editor.id in ids
-    assert outside_admin.id in ids
+    assert outside_admin.id not in ids
     assert viewer.id not in ids
     assert inactive_owner.id not in ids
 

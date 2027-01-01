@@ -25,16 +25,17 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.jobs import tasks
-from app.models import Dataset, Job, Project
+from app.models import Dataset, Job
 from app.services import job_service
 from tests.conftest import requires_db
+from tests.factories import make_project
 
 pytestmark = requires_db
 
 
 @pytest.fixture
 def dataset(db_session: Session) -> Dataset:
-    project = Project(name="タスクの安全網")
+    project = make_project(db_session, name="タスクの安全網")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="importing")

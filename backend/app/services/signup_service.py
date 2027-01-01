@@ -23,7 +23,7 @@ from app.repositories import project_repository, user_repository
 from app.security.passwords import hash_password, validate_password_strength
 from app.security.rate_limit import check_rate_limit, signup_rate_limit_key
 from app.security.tokens import generate_token, hash_token
-from app.services import audit_service, project_member_service, project_service, user_service
+from app.services import audit_service, project_service, user_service
 
 logger = get_logger(__name__)
 
@@ -181,7 +181,6 @@ def confirm_signup(
     project = project_service.create_project(
         session, name=project_name, description=None, actor=user
     )
-    project_member_service.add_member(session, project, user_id=user.id, role="owner", actor=user)
 
     signup_request.used_at = _now()
     session.flush()

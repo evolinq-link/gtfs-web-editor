@@ -61,22 +61,36 @@ def _member_role(session: Session, *, user_id: int, project_id: int) -> str | No
     )
 
 
-def can_access_project(session: Session, *, user: User, project_id: int) -> bool:
-    """この Project の存在を利用者に見せてよいか。
-
-    システム管理者は無条件に true。それ以外は `project_members` に行が
-    あるかどうかだけを見る（`EXISTS` 相当・行内容は読まない）。
-    """
-    if user.is_system_admin:
-        return True
+def _is_member(session: Session, *, user_id: int, project_id: int) -> bool:
     return (
         session.execute(
             select(ProjectMember.id)
-            .where(ProjectMember.project_id == project_id, ProjectMember.user_id == user.id)
+            .where(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id)
             .limit(1)
         ).first()
         is not None
     )
+
+
+def can_access_project(session: Session, *, user: User, project_id: int) -> bool:
+    """この Project の存在を利用者に見せてよいか（Project のメタデータ・メンバー管理用）。
+
+    システム管理者は Project 一覧・名前・メンバー管理のために無条件に true。
+    ただし **Dataset などのデータ本体へのアクセスは `can_access_project_data` を使う**
+    （システム管理者も Project のメンバーでなければデータを見られない）。
+    """
+    if user.is_system_admin:
+        return True
+    return _is_member(session, user_id=user.id, project_id=project_id)
+
+
+def can_access_project_data(session: Session, *, user: User, project_id: int) -> bool:
+    """この Project のデータ本体（Dataset / GTFS / Job / 差分 / 監査ログ等）に
+    アクセスしてよいか。
+
+    システム管理者であっても Project のメンバーであることを要求する。
+    """
+    return _is_member(session, user_id=user.id, project_id=project_id)
 
 
 def has_project_permission(
@@ -84,17 +98,18 @@ def has_project_permission(
 ) -> bool:
     """呼ぶ前に `can_access_project` を満たしていること（存在を教えないため）。
 
-    **システム管理者は、グローバルな権限と Project 内ロールの和を持つ。**
-    フラグは「全 Project を見られる」ための免除であり、所属先での役割を
-    奪うものではない（閲覧者 + owner の利用者にフラグを付けたら、自分の
-    Project で編集できなくなった、を起こさない）。
+    **システム管理者も Project のメンバーである場合に限り、グローバルな権限と
+    Project 内ロールの和を持つ。** メンバーでなければ、システム管理者でも
+    Project 内の権限は一切得ない。フラグは所属先での役割を奪うものではない
+    （閲覧者 + owner の利用者にフラグを付けたら、自分の Project で編集できなく
+    なった、を起こさない）。
     """
-    if user.is_system_admin and has_permission(user.role, permission):
-        return True
-
     role = _member_role(session, user_id=user.id, project_id=project_id)
     if role is None:
         return False
+
+    if user.is_system_admin and has_permission(user.role, permission):
+        return True
 
     global_role = _PROJECT_ROLE_TO_GLOBAL_ROLE[role]
     return permission in (permissions_for(global_role) & PROJECT_SCOPED_PERMISSIONS)
@@ -110,7 +125,7 @@ def get_accessible_dataset(session: Session, dataset_id: int, *, user: User) -> 
     依存関係の仕組みに乗らないので、こちらを直接呼ぶ。
     """
     dataset = dataset_service.get_dataset(session, dataset_id)
-    if not can_access_project(session, user=user, project_id=dataset.project_id):
+    if not can_access_project_data(session, user=user, project_id=dataset.project_id):
         raise NotFoundError("Dataset が見つかりません。")
     return dataset
 
@@ -156,7 +171,7 @@ def project_permission_flags(session: Session, *, user: User, project_id: int) -
         if role is None
         else _flags_from_global_role(_PROJECT_ROLE_TO_GLOBAL_ROLE[role].value)
     )
-    if user.is_system_admin:
+    if user.is_system_admin and role is not None:
         # グローバル権限と Project 内ロールの和（`has_project_permission` 参照）
         return _merge_flags(_flags_from_global_role(user.role), member_flags)
     return member_flags
@@ -204,7 +219,9 @@ def bulk_project_permission_flags(
                 )
             member_flags = flags_by_role[role]
         result[project_id] = (
-            _merge_flags(global_flags, member_flags) if global_flags is not None else member_flags
+            _merge_flags(global_flags, member_flags)
+            if global_flags is not None and role is not None
+            else member_flags
         )
     return result
 
@@ -213,6 +230,7 @@ __all__ = [
     "PROJECT_SCOPED_PERMISSIONS",
     "bulk_project_permission_flags",
     "can_access_project",
+    "can_access_project_data",
     "get_accessible_dataset",
     "get_accessible_project",
     "has_project_permission",

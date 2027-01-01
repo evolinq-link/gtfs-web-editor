@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.models import Dataset, Job, Project
 from app.models.gis_layer import GisFeature, GisImportBatch, ProjectGisLayer
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gis_helpers import shapefile_zip_bytes
 
 pytestmark = requires_db
@@ -39,7 +39,7 @@ def no_celery(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 @pytest.fixture
 def project(db_session: Session) -> Project:
-    item = Project(name="GISレイヤ API", plan="basic")
+    item = make_project(db_session, name="GISレイヤ API", plan="basic")
     db_session.add(item)
     db_session.flush()
     db_session.commit()

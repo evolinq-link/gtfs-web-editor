@@ -20,10 +20,10 @@ from app.gtfs.issues import IssueCollector
 from app.gtfs.loader.importer import GtfsImporter
 from app.integrations.archive import SafeZipArchive
 from app.integrations.routing import reset_routing_adapter
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.services import import_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -31,7 +31,7 @@ pytestmark = requires_db
 
 @pytest.fixture
 def dataset(db_session: Session, tmp_path: Path) -> Dataset:
-    project = Project(name="Shape 編集", plan="basic")
+    project = make_project(db_session, name="Shape 編集", plan="basic")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="ready")

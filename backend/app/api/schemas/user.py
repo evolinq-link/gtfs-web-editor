@@ -70,7 +70,10 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
     is_system_admin: bool | None = Field(
         default=None,
-        description="Project 所属チェックを免除するか（全事業者を横断できるか）。role とは独立の軸",
+        description=(
+            "システム管理者フラグ。ユーザー管理・Project の管理・メンバー管理ができる。"
+            "Project のデータ本体へのアクセスには別途 Project のメンバー登録が必要"
+        ),
     )
 
 

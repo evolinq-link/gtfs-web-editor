@@ -20,10 +20,10 @@ from sqlalchemy.orm import Session
 from app.gtfs.issues import IssueCollector
 from app.gtfs.loader.importer import GtfsImporter
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.services import import_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -32,7 +32,7 @@ pytestmark = requires_db
 @pytest.fixture
 def dataset(db_session: Session, tmp_path: Path) -> Dataset:
     """第4.0版のフィード。旧版拡張の行は 1 件も無い状態から始める。"""
-    project = Project(name="旧版拡張の編集")
+    project = make_project(db_session, name="旧版拡張の編集")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="ready")

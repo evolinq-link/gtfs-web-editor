@@ -26,7 +26,7 @@ from app.models.gtfs.core import Stop
 from app.models.gtfs.optional import FareAttribute, FareRule
 from app.services import fare_excel_service, import_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -34,7 +34,7 @@ pytestmark = requires_db
 
 @pytest.fixture
 def project(db_session: Session) -> Project:
-    item = Project(name="運賃表(Excel)")
+    item = make_project(db_session, name="運賃表(Excel)")
     db_session.add(item)
     db_session.flush()
     return item

@@ -41,7 +41,7 @@ from app.models.dataset import DatasetFile
 from app.models.export import Export
 from app.services import export_service, import_service
 from tests.conftest import requires_db
-from tests.factories import login_as, make_user
+from tests.factories import login_as, make_project, make_user
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -93,7 +93,7 @@ def normalize(path: Path) -> dict[str, list[tuple[tuple[str, str], ...]]]:
 
 @pytest.fixture
 def project(db_session: Session) -> Project:
-    item = Project(name="出力")
+    item = make_project(db_session, name="出力")
     db_session.add(item)
     db_session.flush()
     return item

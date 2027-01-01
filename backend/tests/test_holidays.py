@@ -25,7 +25,7 @@ from app.integrations.archive import SafeZipArchive
 from app.models import Dataset, Project
 from app.services import holiday_service, import_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -55,7 +55,7 @@ def holiday_source(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def project(db_session: Session) -> Project:
-    item = Project(name="祝日")
+    item = make_project(db_session, name="祝日")
     db_session.add(item)
     db_session.flush()
     return item

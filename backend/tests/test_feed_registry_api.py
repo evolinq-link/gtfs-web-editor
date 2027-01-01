@@ -23,9 +23,9 @@ from app.integrations.feed_registry.base import (
     RegistryCapabilities,
     RegistryFeed,
 )
-from app.models import Dataset, Job, Project
+from app.models import Dataset, Job
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 
 pytestmark = requires_db
 
@@ -158,7 +158,7 @@ def no_celery(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 @pytest.fixture
 def dataset(db_session: Session) -> Dataset:
-    project = Project(name="リポジトリ取り込み")
+    project = make_project(db_session, name="リポジトリ取り込み")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="created")

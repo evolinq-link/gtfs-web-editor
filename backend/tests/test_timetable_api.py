@@ -30,12 +30,12 @@ from app.gtfs.writer.timetable_pdf import (
     render_stop_timetable_pdf,
 )
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.models.gtfs.core import Route, Stop, StopTime, Trip
 from app.models.gtfs.optional import Frequency
 from app.services import import_service, timetable_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -44,7 +44,7 @@ pytestmark = requires_db
 @pytest.fixture
 def dataset(db_session: Session, tmp_path: Path) -> Dataset:
     # free プランでも使える一般機能であることを確認する意図で "free" にする
-    project = Project(name="時刻表", plan="free")
+    project = make_project(db_session, name="時刻表", plan="free")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="ready")

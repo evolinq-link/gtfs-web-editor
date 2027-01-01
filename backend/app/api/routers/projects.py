@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -13,7 +15,6 @@ from app.api.deps import (
     DbSession,
     RequireManageProjects,
     RequireProjectAccess,
-    RequireProjectEditGtfs,
     RequireProjectViewAudit,
 )
 from app.api.schemas.audit_log import AuditLogRead
@@ -42,6 +43,31 @@ from app.security.permissions import Permission, has_permission
 from app.services import audit_service, project_service
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
+
+
+def _require_project_edit_or_manage(db: Session, project: Project, *, user: User) -> None:
+    """Project の設定変更は、Project の編集権限またはシステム管理者の
+    Project 管理権限で許可する（データ本体へのアクセスとは分ける）。"""
+    if project_scope.has_project_permission(
+        db, user=user, project_id=project.id, permission=Permission.EDIT_GTFS
+    ):
+        return
+    if user.is_system_admin and has_permission(user.role, Permission.MANAGE_PROJECTS):
+        return
+    raise ForbiddenError(
+        "この操作を行う権限がありません。",
+        details={"required_permission": Permission.EDIT_GTFS.value},
+    )
+
+
+def _require_project_edit_or_manage_dep(
+    project: RequireProjectAccess, auth: CurrentAuth, db: DbSession
+) -> Project:
+    _require_project_edit_or_manage(db, project, user=auth.user)
+    return project
+
+
+RequireProjectEditOrManage = Annotated[Project, Depends(_require_project_edit_or_manage_dep)]
 
 
 def _read_with_permissions(db: Session, project: Project, *, user: User) -> ProjectRead:
@@ -124,13 +150,12 @@ def get_project(project: RequireProjectAccess, auth: CurrentAuth, db: DbSession)
 def update_project(
     project_id: int,
     payload: ProjectUpdate,
-    project: RequireProjectEditGtfs,
+    project: RequireProjectEditOrManage,
     auth: CurrentAuth,
     db: DbSession,
 ) -> ProjectRead:
     # プランの変更（課金に関わる）だけは、そのProjectでの役割に関わらず
-    # システム管理者権限を要求する（`RequireProjectEditGtfs` は project_id の
-    # ProjectMember.role だけで判定するため、ここは別枠で確認する）。
+    # システム管理者権限を要求する。
     if payload.plan is not None and not has_permission(auth.user.role, Permission.MANAGE_PROJECTS):
         raise ForbiddenError(
             "プランの変更には管理者の権限が必要です。",
@@ -203,7 +228,7 @@ def get_agency_profile(project: RequireProjectAccess, db: DbSession) -> AgencyPr
 )
 def put_agency_profile(
     payload: AgencyProfileWrite,
-    project: RequireProjectEditGtfs,
+    project: RequireProjectEditOrManage,
     auth: CurrentAuth,
     db: DbSession,
 ) -> AgencyProfileRead:

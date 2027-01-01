@@ -57,7 +57,7 @@ def _ensure_diff_set_access(db: DbSession, diff_set: DiffSet, *, user: User) -> 
         if not user.is_system_admin:
             raise NotFoundError("差分が見つかりません。")
         return
-    if not project_scope.can_access_project(db, user=user, project_id=project_id):
+    if not project_scope.can_access_project_data(db, user=user, project_id=project_id):
         raise NotFoundError("差分が見つかりません。")
 
 

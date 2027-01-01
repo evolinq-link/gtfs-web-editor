@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Dataset, Project
+from app.models import Dataset, DiffSet, Job, Project
 from tests.conftest import requires_db
 from tests.factories import login, make_project, make_project_member, make_user
 
@@ -213,7 +213,7 @@ def test_list_projects_does_not_leak_other_projects(
     assert project_b.id not in ids
 
 
-def test_system_admin_still_sees_everything(
+def test_system_admin_cannot_see_other_project_data_without_membership(
     db_client: TestClient,
     db_session: Session,
     project_a: Project,
@@ -221,19 +221,85 @@ def test_system_admin_still_sees_everything(
     dataset_a: Dataset,
     dataset_b: Dataset,
 ) -> None:
-    """移行で締め出さない: 既存ユーザー(システム管理者)は今までどおり全事業者を見られる。"""
-    make_user(db_session, username="sysadmin_isolation", role="admin", is_system_admin=True)
+    """システム管理者は Project の一覧・メタデータ・メンバー管理はできるが、
+    メンバーでない Project のデータ本体（Dataset・監査ログ等）は見られない。"""
+    admin = make_user(
+        db_session,
+        username="sysadmin_isolation",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
     db_session.commit()
     login(db_client, "sysadmin_isolation")
 
-    assert db_client.get(f"/api/datasets/{dataset_a.id}").status_code == 200
-    assert db_client.get(f"/api/datasets/{dataset_b.id}").status_code == 200
+    assert db_client.get(f"/api/datasets/{dataset_a.id}").status_code == 404
+    assert db_client.get(f"/api/datasets/{dataset_b.id}").status_code == 404
     assert db_client.get(f"/api/projects/{project_a.id}").status_code == 200
     assert db_client.get(f"/api/projects/{project_b.id}").status_code == 200
+    assert db_client.get(f"/api/projects/{project_a.id}/audit-log").status_code == 403
+    assert db_client.get(f"/api/projects/{project_a.id}/members").status_code == 200
 
-    body = db_client.get("/api/datasets", params={"page_size": 100}).json()
-    ids = {item["id"] for item in body["items"]}
-    assert {dataset_a.id, dataset_b.id} <= ids
+    projects = db_client.get("/api/projects", params={"page_size": 100}).json()
+    assert {project_a.id, project_b.id} <= {item["id"] for item in projects["items"]}
+
+    datasets = db_client.get("/api/datasets", params={"page_size": 100}).json()
+    assert {dataset_a.id, dataset_b.id}.isdisjoint({item["id"] for item in datasets["items"]})
+
+    make_project_member(db_session, project=project_a, user=admin, role="owner")
+    db_session.commit()
+    assert db_client.get(f"/api/datasets/{dataset_a.id}").status_code == 200
+    assert db_client.get(f"/api/datasets/{dataset_b.id}").status_code == 404
+    assert db_client.get(f"/api/projects/{project_a.id}/audit-log").status_code == 200
+    datasets = db_client.get("/api/datasets", params={"page_size": 100}).json()
+    ids = {item["id"] for item in datasets["items"]}
+    assert dataset_a.id in ids
+    assert dataset_b.id not in ids
+
+
+def test_system_admin_cannot_see_other_project_jobs_and_diffs_without_membership(
+    db_client: TestClient,
+    db_session: Session,
+    project_a: Project,
+    project_b: Project,
+    dataset_a: Dataset,
+    dataset_b: Dataset,
+) -> None:
+    job_a = Job(type="EXPORT", status="queued", dataset_id=dataset_a.id, project_id=project_a.id)
+    job_b = Job(type="EXPORT", status="queued", dataset_id=dataset_b.id, project_id=project_b.id)
+    diff_a = DiffSet(name="diff a", source_dataset_id=dataset_a.id)
+    diff_b = DiffSet(name="diff b", source_dataset_id=dataset_b.id)
+    db_session.add_all([job_a, job_b, diff_a, diff_b])
+    db_session.flush()
+
+    admin = make_user(
+        db_session,
+        username="sysadmin_other_data",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    db_session.commit()
+    login(db_client, "sysadmin_other_data")
+
+    assert db_client.get(f"/api/jobs/{job_a.id}").status_code == 404
+    assert db_client.get(f"/api/jobs/{job_b.id}").status_code == 404
+    assert db_client.get(f"/api/diff-sets/{diff_a.id}").status_code == 404
+    assert db_client.get(f"/api/diff-sets/{diff_b.id}").status_code == 404
+
+    job_ids = {
+        item["id"] for item in db_client.get("/api/jobs", params={"page_size": 100}).json()["items"]
+    }
+    assert {job_a.id, job_b.id}.isdisjoint(job_ids)
+    diff_ids = {item["id"] for item in db_client.get("/api/diff-sets").json()}
+    assert {diff_a.id, diff_b.id}.isdisjoint(diff_ids)
+
+    make_project_member(db_session, project=project_a, user=admin, role="owner")
+    db_session.commit()
+    assert db_client.get(f"/api/jobs/{job_a.id}").status_code == 200
+    assert db_client.get(f"/api/jobs/{job_b.id}").status_code == 404
+    assert db_client.get(f"/api/diff-sets/{diff_a.id}").status_code == 200
+    assert db_client.get(f"/api/diff-sets/{diff_b.id}").status_code == 404
 
 
 # -----------------------------------------------------------------------------

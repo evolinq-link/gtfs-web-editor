@@ -25,8 +25,9 @@ from sqlalchemy.orm import Session
 from app.gtfs.issues import IssueCollector
 from app.gtfs.loader.importer import GtfsImporter
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from tests.conftest import requires_db
+from tests.factories import make_project
 
 pytestmark = [requires_db, pytest.mark.perf]
 
@@ -129,7 +130,7 @@ def compacted_tables(engine: Engine) -> None:
 def test_one_million_stop_times_within_time_limit(
     compacted_tables: None, db_session: Session, tmp_path: Path
 ) -> None:
-    project = Project(name="性能検証")
+    project = make_project(db_session, name="性能検証")
     db_session.add(project)
     db_session.flush()
     dataset = Dataset(project_id=project.id, name="large", source_type="upload", status="created")

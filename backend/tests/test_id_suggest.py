@@ -19,10 +19,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.models.gtfs import Agency, Route, Stop
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 
 pytestmark = requires_db
 
@@ -30,7 +30,7 @@ pytestmark = requires_db
 @pytest.fixture
 def dataset(db_session: Session) -> Dataset:
     """空の Dataset。取り込まずに手で作る場面を再現する。"""
-    project = Project(name="採番")
+    project = make_project(db_session, name="採番")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="from-scratch", source_type="upload", status="ready")

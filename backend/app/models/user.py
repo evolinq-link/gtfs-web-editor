@@ -55,10 +55,12 @@ class User(Base, TimestampMixin, VersionMixin):
     # 複数事業者(Project)対応（設計書 E-11）。
     #
     # `role` とは独立の軸: `role` は「（システム管理者なら）グローバルに何が
-    # できるか」、`is_system_admin` は「Project の所属チェックを免除されるか
-    # （全事業者を横断できるか）」を答える。事業者に閉じたユーザーは
-    # `project_members.role` だけで権限が決まり、この2つは実質使わない
-    # （`role` は既定の "viewer" のまま）。
+    # できるか」、`is_system_admin` は「ユーザー管理・Project の管理・メンバー
+    # 管理ができるか」を答える。Project のデータ本体（Dataset / GTFS / Job /
+    # 差分 / 監査ログ等）へアクセスするには、システム管理者も含めて
+    # `project_members` の所属行が必要。事業者に閉じたユーザーは
+    # `project_members.role` だけで権限が決まり、`role` は既定の "viewer" の
+    # まま。
     is_system_admin: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -96,8 +98,8 @@ class User(Base, TimestampMixin, VersionMixin):
         CheckConstraint(f"role IN {ROLES}", name="role_valid"),
         # `role='admin'`（グローバルに全権限）を持つなら、必ずシステム管理者
         # でなければならない。逆方向は強制しない —
-        # `is_system_admin=true` かつ `role='viewer'`（全事業者を閲覧できる
-        # が編集はしない監査担当）のような組み合わせは正当にありうるため。
+        # `is_system_admin=true` かつ `role='viewer'`（所属 Project で閲覧だけ
+        # できる監査担当）のような組み合わせは正当にありうるため。
         # ここを禁止すると、`MANAGE_USERS` 等（グローバル `role` だけで判定
         # する権限）を Project に閉じたユーザーがすり抜ける穴を防げなくなる。
         CheckConstraint(

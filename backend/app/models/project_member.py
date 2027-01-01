@@ -1,8 +1,9 @@
 """Project への所属（複数事業者対応 / 設計書 E-11）。
 
-**システム管理者（`User.is_system_admin`）はこの表を経由しない。** 全 Project
-を横断できるため、所属行を持つ必要がない。ここに行があるのは「特定の
-Project にだけ閉じたユーザー」だけである。
+**システム管理者（`User.is_system_admin`）も、Project のデータ本体へアクセスするには
+この表の所属行が必要である。** システム管理者は Project の一覧・メタデータ・
+メンバー管理を所属なしで行えるが、Dataset / GTFS / Job / 差分 / 監査ログ等は
+所属行がある Project だけに限る（`project_scope.can_access_project_data`）。
 
 `role` はグローバルな `User.role` とは別の語彙（`owner`/`editor`/`viewer`）に
 する。**`admin` という文字列を使わない。** ここに `admin` があると、将来誰かが

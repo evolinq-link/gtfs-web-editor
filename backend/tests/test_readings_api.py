@@ -21,10 +21,10 @@ from app.gtfs.issues import IssueCollector
 from app.gtfs.loader.importer import GtfsImporter
 from app.gtfs.validation.codes import Code
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.services import import_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -32,7 +32,7 @@ pytestmark = requires_db
 
 @pytest.fixture
 def dataset(db_session: Session, tmp_path: Path) -> Dataset:
-    project = Project(name="読み仮名")
+    project = make_project(db_session, name="読み仮名")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="ready")

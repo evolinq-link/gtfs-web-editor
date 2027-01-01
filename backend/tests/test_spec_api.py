@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.gtfs.tables import TABLES
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 
 pytestmark = requires_db
 
@@ -234,9 +234,9 @@ def test_agency_can_be_created_with_suggested_timezone(
     db_client: TestClient, db_session: Session
 ) -> None:
     """初期値のまま作成できる（候補外の値も受け付ける）。"""
-    from app.models import Dataset, Project
+    from app.models import Dataset
 
-    project = Project(name="タイムゾーン")
+    project = make_project(db_session, name="タイムゾーン")
     db_session.add(project)
     db_session.flush()
     dataset = Dataset(project_id=project.id, name="tz", source_type="upload", status="created")

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import pyotp
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -16,6 +17,8 @@ from app.security import totp
 from app.security.passwords import hash_password
 
 TEST_PASSWORD = "test-password-1234"
+
+_PROJECT_ROLE_FOR = {"admin": "owner", "editor": "editor", "viewer": "viewer"}
 
 
 def make_user(
@@ -31,6 +34,8 @@ def make_user(
     # すると全滅する。所属スコープそのものを確かめるテストだけ明示的に
     # False を渡す（`tests/test_multi_tenant_isolation.py` 等）。
     is_system_admin: bool = True,
+    # 既存 Project への自動メンバー登録を抑止する（権限制限のテスト用）。
+    auto_enroll_projects: bool = True,
 ) -> User:
     user = User(
         username=username,
@@ -42,6 +47,20 @@ def make_user(
     )
     session.add(user)
     session.flush()
+    if is_system_admin and auto_enroll_projects:
+        project_role = _PROJECT_ROLE_FOR[role]
+        for project in session.scalars(select(Project)).all():
+            existing = session.scalar(
+                select(ProjectMember.id).where(
+                    ProjectMember.project_id == project.id,
+                    ProjectMember.user_id == user.id,
+                )
+            )
+            if existing is None:
+                session.add(
+                    ProjectMember(project_id=project.id, user_id=user.id, role=project_role)
+                )
+        session.flush()
     return user
 
 
@@ -66,6 +85,22 @@ def make_project(
     )
     session.add(project)
     session.flush()
+    for user in session.scalars(select(User).where(User.is_system_admin.is_(True))).all():
+        existing = session.scalar(
+            select(ProjectMember.id).where(
+                ProjectMember.project_id == project.id,
+                ProjectMember.user_id == user.id,
+            )
+        )
+        if existing is None:
+            session.add(
+                ProjectMember(
+                    project_id=project.id,
+                    user_id=user.id,
+                    role=_PROJECT_ROLE_FOR.get(user.role, "viewer"),
+                )
+            )
+    session.flush()
     return project
 
 
@@ -85,6 +120,16 @@ def enable_mfa(session: Session, user: User, *, secret: str | None = None) -> st
 def make_project_member(
     session: Session, *, project: Project, user: User, role: str
 ) -> ProjectMember:
+    existing = session.scalar(
+        select(ProjectMember).where(
+            ProjectMember.project_id == project.id,
+            ProjectMember.user_id == user.id,
+        )
+    )
+    if existing is not None:
+        existing.role = role
+        session.flush()
+        return existing
     member = ProjectMember(project_id=project.id, user_id=user.id, role=role)
     session.add(member)
     session.flush()

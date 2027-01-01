@@ -179,8 +179,9 @@ export function ProjectDetailPage() {
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {/* **監査ログはオーナーとシステム管理者だけ**（`view_audit`）。権限の無い人には
-              入口を出さない（メンバー管理と同じ作法。並べても行き先が増えるだけ） */}
+          {/* **監査ログは `view_audit` を持つ Project メンバーだけ**（システム管理者も
+              メンバーでなければ見られない）。権限の無い人には入口を出さない
+              （メンバー管理と同じ作法。並べても行き先が増えるだけ） */}
           {project.data?.permissions.view_audit && (
             <Link
               to={`/projects/${projectId}/audit-log`}

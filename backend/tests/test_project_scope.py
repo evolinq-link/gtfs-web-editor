@@ -15,6 +15,7 @@ from app.security.project_scope import (
     PROJECT_SCOPED_PERMISSIONS,
     bulk_project_permission_flags,
     can_access_project,
+    can_access_project_data,
     has_project_permission,
     project_permission_flags,
 )
@@ -29,12 +30,43 @@ def project(db_session: Session) -> Project:
     return make_project(db_session, name="project_scope テスト")
 
 
-def test_system_admin_can_access_any_project(db_session: Session, project: Project) -> None:
-    """システム管理者は所属行が無くても通る（全事業者を横断できる）。"""
-    admin = make_user(db_session, username="sysadmin_scope", role="admin", is_system_admin=True)
+def test_system_admin_can_access_any_project_metadata_but_not_data(
+    db_session: Session, project: Project
+) -> None:
+    """システム管理者は Project のメタデータは見られるが、メンバーでなければ
+    データ本体にはアクセスできず、Project 内権限も得られない。"""
+    admin = make_user(
+        db_session,
+        username="sysadmin_scope",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
     db_session.commit()
 
     assert can_access_project(db_session, user=admin, project_id=project.id) is True
+    assert can_access_project_data(db_session, user=admin, project_id=project.id) is False
+    for permission in PROJECT_SCOPED_PERMISSIONS:
+        assert not has_project_permission(
+            db_session, user=admin, project_id=project.id, permission=permission
+        )
+
+
+def test_system_admin_member_can_access_data_and_permissions(
+    db_session: Session, project: Project
+) -> None:
+    admin = make_user(
+        db_session,
+        username="sysadmin_member_scope",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    db_session.commit()
+    make_project_member(db_session, project=project, user=admin, role="viewer")
+    db_session.commit()
+
+    assert can_access_project_data(db_session, user=admin, project_id=project.id) is True
     for permission in PROJECT_SCOPED_PERMISSIONS:
         assert has_project_permission(
             db_session, user=admin, project_id=project.id, permission=permission
@@ -202,9 +234,28 @@ def test_permission_flags_for_non_member_are_all_false(
 def test_permission_flags_for_system_admin_follow_global_role(
     db_session: Session, project: Project
 ) -> None:
-    """システム管理者は所属行が無くても、グローバル role なりの権限を得る。"""
-    admin = make_user(db_session, username="flags_admin", role="admin", is_system_admin=True)
-    auditor = make_user(db_session, username="flags_auditor", role="viewer", is_system_admin=True)
+    """システム管理者はメンバーである Project でグローバル role なりの権限を得る。
+    メンバーでない Project では権限を一切得ない。"""
+    admin = make_user(
+        db_session,
+        username="flags_admin",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    auditor = make_user(
+        db_session,
+        username="flags_auditor",
+        role="viewer",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
+    db_session.commit()
+
+    assert not any(project_permission_flags(db_session, user=admin, project_id=project.id).values())
+
+    make_project_member(db_session, project=project, user=admin, role="viewer")
+    make_project_member(db_session, project=project, user=auditor, role="viewer")
     db_session.commit()
 
     admin_flags = project_permission_flags(db_session, user=admin, project_id=project.id)
@@ -250,9 +301,20 @@ def test_bulk_permission_flags_matches_single_calls_across_projects(
 def test_bulk_permission_flags_for_system_admin_follow_global_role(
     db_session: Session, project: Project
 ) -> None:
-    admin = make_user(db_session, username="bulk_flags_admin", role="admin", is_system_admin=True)
+    admin = make_user(
+        db_session,
+        username="bulk_flags_admin",
+        role="admin",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
     db_session.commit()
 
+    bulk = bulk_project_permission_flags(db_session, user=admin, project_ids=[project.id])
+    assert not any(bulk[project.id].values())
+
+    make_project_member(db_session, project=project, user=admin, role="viewer")
+    db_session.commit()
     bulk = bulk_project_permission_flags(db_session, user=admin, project_ids=[project.id])
     assert all(bulk[project.id].values())
 
@@ -263,8 +325,15 @@ def test_system_admin_keeps_project_role_permissions(db_session: Session, projec
     サインアップした利用者（グローバル role は viewer、自分の Project の owner）に
     システム管理者フラグを付けたら、自分の Project で編集できなくなっていた。
     """
-    user = make_user(db_session, username="flagged_owner", role="viewer", is_system_admin=True)
     other = make_project(db_session, name="project_scope 所属していない")
+    db_session.commit()
+    user = make_user(
+        db_session,
+        username="flagged_owner",
+        role="viewer",
+        is_system_admin=True,
+        auto_enroll_projects=False,
+    )
     db_session.commit()
     make_project_member(db_session, project=project, user=user, role="owner")
     db_session.commit()

@@ -20,18 +20,18 @@ from app.errors import NotFoundError
 from app.gtfs.issues import IssueCollector
 from app.gtfs.loader.importer import GtfsImporter
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.models.gtfs.core import Calendar, Route, Service, Stop, StopTime, Trip
 from app.services import dataset_diff_service, import_service
 from tests.conftest import requires_db
-from tests.factories import login_as
+from tests.factories import login_as, make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
 
 
 def _import(db_session: Session, tmp_path: Path, name: str) -> Dataset:
-    project = Project(name=f"改正差分-{name}")
+    project = make_project(db_session, name=f"改正差分-{name}")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name=name, source_type="upload", status="ready")

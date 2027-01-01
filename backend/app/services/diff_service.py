@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.errors import AppError, NotFoundError, ValidationError
@@ -261,11 +261,16 @@ def list_diff_sets(session: Session, *, user: User, limit: int = 100) -> list[Di
     事業者のものか分からないため、システム管理者以外には見せない。
     """
     statement = select(DiffSet).order_by(DiffSet.created_at.desc()).limit(limit)
-    if not user.is_system_admin:
-        accessible_projects = select(ProjectMember.project_id).where(
-            ProjectMember.user_id == user.id
+    accessible_projects = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
+    accessible_datasets = select(Dataset.id).where(Dataset.project_id.in_(accessible_projects))
+    if user.is_system_admin:
+        statement = statement.where(
+            or_(
+                DiffSet.source_dataset_id.is_(None),
+                DiffSet.source_dataset_id.in_(accessible_datasets),
+            )
         )
-        accessible_datasets = select(Dataset.id).where(Dataset.project_id.in_(accessible_projects))
+    else:
         statement = statement.where(DiffSet.source_dataset_id.in_(accessible_datasets))
     return list(session.scalars(statement))
 

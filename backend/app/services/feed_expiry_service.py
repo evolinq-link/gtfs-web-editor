@@ -64,7 +64,7 @@ def _notification_recipients(session: Session, dataset: Dataset) -> list[User]:
     )
     statement = select(User).where(
         User.is_active.is_(True),
-        User.id.in_(member_ids) | User.is_system_admin.is_(True),
+        User.id.in_(member_ids),
     )
     return list(session.scalars(statement))
 

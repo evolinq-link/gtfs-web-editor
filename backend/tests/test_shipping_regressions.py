@@ -26,10 +26,10 @@ from app.gtfs.loader.importer import GtfsImporter
 from app.integrations.feed_registry.base import RegistryFeed
 from app.integrations.storage import FileStore
 from app.jobs import tasks
-from app.models import Dataset, GisImportBatch, Job, Project, Stop
+from app.models import Dataset, GisImportBatch, Job, Stop
 from app.services import feed_registry_service, import_service, job_service, validation_service
 from tests.conftest import requires_db
-from tests.factories import login_as, make_user
+from tests.factories import login_as, make_project, make_user
 from tests.gtfs_helpers import build_zip, make_zip, zip_bytes
 
 pytestmark = requires_db
@@ -43,7 +43,7 @@ def isolated_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def dataset(db_session: Session) -> Dataset:
-    project = Project(name="出荷回帰テスト")
+    project = make_project(db_session, name="出荷回帰テスト")
     db_session.add(project)
     db_session.flush()
     dataset = Dataset(

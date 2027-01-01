@@ -887,7 +887,7 @@ Valhalla の Adapter（`app/integrations/routing/valhalla.py`）と compose の 
 
 `rt-scheduler` が毎日 `FEED_EXPIRY_CHECK_HOUR` 時（既定 9 時）に、有効期間の終了日
 （`feed_end_date`）まで `FEED_EXPIRY_WARNING_DAYS` 日（既定 30 日）を切った Dataset を探し、
-そのプロジェクトの owner / editor と、有効なシステム管理者全員へメールを送る。
+そのプロジェクトの owner / editor へメールを送る（システム管理者であっても、そのプロジェクトのメンバーでなければ送らない）。
 
 - **同じ終了日については 1 回だけ**送る（`datasets.expiry_warning_sent_for_date`）。期間を延ばせば、新しい終了日について改めて対象になる
 - 送信に失敗した分は翌日もう一度試す
@@ -1187,7 +1187,7 @@ Backend は `Router → Service → Repository → Database` の順を守る（�
 | サインアップ・パスワード再設定が 503 `MAIL_NOT_CONFIGURED` | メール送信（`SES_*` の 4 つ）が未設定。設定して backend を作り直す（`up -d backend`） |
 | ログイン画面の reCAPTCHA に「サポートされているドメインのリストに含まれていません」 | サイトキーにそのドメイン（開発なら `localhost`）が登録されていない。開発では `VITE_RECAPTCHA_SITE_KEY` と `RECAPTCHA_SECRET_KEY` を空にする |
 | `.env` に書いた設定が効かない | `docker-compose.yml` の `x-backend-env` に無い変数はコンテナへ渡らない。足してから `up -d` |
-| 期限切れ警告のメールが届かない | メール送信の設定、宛先（プロジェクトの owner / editor とシステム管理者）、`rt-scheduler` のログ（`feed expiry`）を確認する。同じ終了日については 1 回しか送らない |
+| 期限切れ警告のメールが届かない | メール送信の設定、宛先（プロジェクトの owner / editor）、`rt-scheduler` のログ（`feed expiry`）を確認する。同じ終了日については 1 回しか送らない |
 | `frontend` から API が 404 | `VITE_API_PROXY_TARGET` が `http://backend:8000` になっているか確認する（コンテナ内からは `localhost` では届かない） |
 | 起動時に `SESSION_SECRET` のエラー | `APP_ENV=production` では既定値を拒否する。`openssl rand -hex 32` で生成する |
 | `address already in use` で起動失敗 | ホストの 8000 / 5173 が使用中。`.env` の `BACKEND_PORT` / `FRONTEND_PORT` を変える。PostgreSQL / Redis は既定で公開していないので衝突しない |

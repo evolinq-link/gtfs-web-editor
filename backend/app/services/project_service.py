@@ -67,6 +67,12 @@ def create_project(session: Session, *, name: str, description: str | None, acto
         ),
     )
 
+    # 作成者を owner として追加する。システム管理者もメンバーでなければ
+    # データ本体へアクセスできないため、作成直後に自分で使える状態にする。
+    from app.services import project_member_service
+
+    project_member_service.add_member(session, project, user_id=actor.id, role="owner", actor=actor)
+
     audit_service.record(
         session,
         action="CREATE",

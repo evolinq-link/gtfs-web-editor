@@ -18,7 +18,6 @@ from app.models import (
     Agency,
     Calendar,
     Dataset,
-    Project,
     Route,
     Service,
     Shape,
@@ -28,13 +27,14 @@ from app.models import (
     Trip,
 )
 from tests.conftest import requires_db
+from tests.factories import make_project
 
 pytestmark = requires_db
 
 
 @pytest.fixture
 def dataset(db_session: Session) -> Dataset:
-    project = Project(name="スキーマ検証")
+    project = make_project(db_session, name="スキーマ検証")
     db_session.add(project)
     db_session.flush()
 

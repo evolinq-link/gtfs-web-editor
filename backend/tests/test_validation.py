@@ -20,12 +20,13 @@ from app.gtfs.validation.codes import Code
 from app.gtfs.validation.context import ValidationContext
 from app.gtfs.validation.runner import describe_rules, run_validation
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset, Project
+from app.models import Dataset
 from app.models.gtfs.core import CalendarDate, Service
 from app.models.gtfs.optional import FeedInfo
 from app.models.validation import ValidationIssue
 from app.services import import_service, validation_service
 from tests.conftest import requires_db
+from tests.factories import make_project
 from tests.gtfs_helpers import build_zip
 
 pytestmark = requires_db
@@ -33,7 +34,7 @@ pytestmark = requires_db
 
 @pytest.fixture
 def dataset(db_session: Session) -> Dataset:
-    project = Project(name="検証テスト")
+    project = make_project(db_session, name="検証テスト")
     db_session.add(project)
     db_session.flush()
     ds = Dataset(project_id=project.id, name="feed", source_type="upload", status="created")
