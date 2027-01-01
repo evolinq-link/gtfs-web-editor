@@ -1,0 +1,7 @@
+trip_id,arrival_time,departure_time,stop_id,stop_sequence
+T1,07:00:00,07:00:00,S1,1
+T1,07:05:00,07:05:00,S1,1
+T1,06:50:00,06:50:00,S2,2
+T1,07:20:00,07:20:00,S_MISSING,3
+T_MISSING,07:00:00,07:00:00,S1,1
+T1,not-a-time,07:30:00,S3,4

@@ -1,0 +1,57 @@
+name: 不具合報告
+description: GTFS WEB Editor の不具合を報告する
+title: "[不具合] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ご報告ありがとうございます。分かる範囲で構いませんので、以下の内容を記載してください。
+        個人情報や、公開されていない GTFS データ・実際の利用者データは記載・添付しないでください。
+        セキュリティ上の問題は公開の Issue には書かず、[SECURITY.md](https://github.com/evolinq-link/gtfs-web-editor/blob/main/SECURITY.md) の手順で報告してください。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 概要
+      description: どのような不具合が起きたかを簡潔に記載してください。
+      placeholder: 例：停留所の編集画面で保存しても変更が反映されない
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 操作した手順を順番に記載してください。
+      placeholder: |
+        1. ダッシュボードを開く
+        2. ...
+      value: |
+        1. 
+        2. 
+        3. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+      description: 本来どのようになるべきかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: 実際に起きたことや、表示されたエラーメッセージを記載してください。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 利用環境
+      description: 利用しているブラウザや OS などを記載してください。
+      placeholder: 例：Chrome 130 / Windows 11
+  - type: textarea
+    id: additional
+    attributes:
+      label: スクリーンショット・補足
+      description: スクリーンショットやログ、その他の補足情報があれば添付・記載してください。

@@ -1,0 +1,2 @@
+﻿feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version
+サンプル交通,https://example.jp,ja,20260401,20260930,2026-04-01

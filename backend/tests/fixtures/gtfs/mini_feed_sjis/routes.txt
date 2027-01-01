@@ -1,0 +1,2 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color,jp_parent_route_id
+R1,A1,15,市内循環線,3,0066CC,FFFFFF,100

@@ -1,0 +1,50 @@
+# --- 環境変数（秘密情報を含む。要件46）---------------------------------------
+.env
+.env.local
+.env.*.local
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Node ---------------------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/.tsbuild/
+frontend/.vite/
+npm-debug.log*
+
+# --- 実データ -----------------------------------------------------------------
+# 原本 GTFS ZIP・Export 成果物・RT の生 payload・Valhalla のタイルは
+# リポジトリへ入れない（いずれも GB 単位になる）
+/data/
+!/data/valhalla/
+/data/valhalla/*
+!/data/valhalla/README.md
+*.zip
+*.osm.pbf
+!backend/tests/fixtures/**/*.zip
+
+# --- エディタ・OS -------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- ログ ---------------------------------------------------------------------
+logs/
+*.log
+# Playwright (E2E) outputs
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/.auth/

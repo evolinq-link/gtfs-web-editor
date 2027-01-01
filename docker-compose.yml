@@ -1,0 +1,415 @@
+# =============================================================================
+# gtfs-server — 開発既定の compose
+#
+#   docker compose up --build
+#
+# これだけで postgres / redis / backend / worker / rt-scheduler / frontend が
+# 起動し、すべて healthy になる。
+#
+# 本番は  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# =============================================================================
+
+name: gtfs-server
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  APP_NAME: ${APP_NAME:-GTFS WEB Editor}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LOG_FORMAT: ${LOG_FORMAT:-console}
+  TZ: ${TZ:-Asia/Tokyo}
+  # マイグレーションは migrate サービスだけが実行する。アプリ本体は
+  # 起動時に DDL を実行しない（superuser 資格情報をアプリへ渡さない）。
+  RUN_MIGRATIONS: "0"
+  DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://gtfs_app:change_me_in_production@postgres:5432/gtfs}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  SESSION_SECRET: ${SESSION_SECRET:-dev_only_insecure_secret_do_not_use_in_production}
+  SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
+  SESSION_ABSOLUTE_TTL_HOURS: ${SESSION_ABSOLUTE_TTL_HOURS:-168}
+  CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-}
+  FILE_STORE_PATH: ${FILE_STORE_PATH:-/data/file-store}
+  BACKUP_MAX_AGE_HOURS: ${BACKUP_MAX_AGE_HOURS:-0}
+  JOB_QUEUE_STALL_MINUTES: ${JOB_QUEUE_STALL_MINUTES:-30}
+  FEED_EXPIRY_WARNING_DAYS: ${FEED_EXPIRY_WARNING_DAYS:-30}
+  FEED_EXPIRY_CHECK_HOUR: ${FEED_EXPIRY_CHECK_HOUR:-9}
+  GTFS_MAX_UPLOAD_SIZE: ${GTFS_MAX_UPLOAD_SIZE:-536870912}
+  GTFS_MAX_EXTRACTED_SIZE: ${GTFS_MAX_EXTRACTED_SIZE:-2147483648}
+  GTFS_MAX_ENTRIES: ${GTFS_MAX_ENTRIES:-200}
+  GTFS_MAX_COMPRESSION_RATIO: ${GTFS_MAX_COMPRESSION_RATIO:-200}
+  GTFS_DOWNLOAD_TIMEOUT: ${GTFS_DOWNLOAD_TIMEOUT:-300}
+  GTFS_ALLOWED_PRIVATE_HOSTS: ${GTFS_ALLOWED_PRIVATE_HOSTS:-}
+  REALTIME_RETENTION_DAYS: ${REALTIME_RETENTION_DAYS:-7}
+  REALTIME_STORE_RAW_PAYLOAD: ${REALTIME_STORE_RAW_PAYLOAD:-false}
+  ROUTING_ENGINE: ${ROUTING_ENGINE:-none}
+  ROUTING_BASE_URL: ${ROUTING_BASE_URL:-}
+  ROUTING_COSTING: ${ROUTING_COSTING:-bus}
+  ROUTING_TIMEOUT: ${ROUTING_TIMEOUT:-30}
+  # API キーは利用者ごとの設定（アカウント設定画面）になったため、ここには無い
+  FEED_REGISTRY_ENABLED: ${FEED_REGISTRY_ENABLED:-true}
+  FEED_REGISTRY_BASE_URL: ${FEED_REGISTRY_BASE_URL:-https://api.gtfs-data.jp/v2}
+  FEED_REGISTRY_TIMEOUT: ${FEED_REGISTRY_TIMEOUT:-30}
+  FEED_REGISTRY_CACHE_TTL: ${FEED_REGISTRY_CACHE_TTL:-3600}
+  JP_HOLIDAY_CSV_URL: ${JP_HOLIDAY_CSV_URL:-https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv}
+  JP_HOLIDAY_CACHE_HOURS: ${JP_HOLIDAY_CACHE_HOURS:-24}
+  SES_SMTP_HOST: ${SES_SMTP_HOST:-}
+  SES_SMTP_PORT: ${SES_SMTP_PORT:-587}
+  SES_SMTP_USERNAME: ${SES_SMTP_USERNAME:-}
+  SES_SMTP_PASSWORD: ${SES_SMTP_PASSWORD:-}
+  SES_FROM_ADDRESS: ${SES_FROM_ADDRESS:-}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+  PASSWORD_RESET_TOKEN_TTL_MINUTES: ${PASSWORD_RESET_TOKEN_TTL_MINUTES:-60}
+  PASSWORD_RESET_MAX_REQUESTS: ${PASSWORD_RESET_MAX_REQUESTS:-3}
+  PASSWORD_RESET_WINDOW_MINUTES: ${PASSWORD_RESET_WINDOW_MINUTES:-60}
+  SIGNUP_TOKEN_TTL_MINUTES: ${SIGNUP_TOKEN_TTL_MINUTES:-1440}
+  SIGNUP_MAX_REQUESTS: ${SIGNUP_MAX_REQUESTS:-3}
+  SIGNUP_WINDOW_MINUTES: ${SIGNUP_WINDOW_MINUTES:-60}
+  # サイトキーは画面と共通。両方そろったときだけサーバー側でも検証する。
+  RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY:-}
+  RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
+  RECAPTCHA_TIMEOUT: ${RECAPTCHA_TIMEOUT:-10}
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-dev_only_insecure_mfa_key_do_not_use_in_production}
+  MFA_TOTP_WINDOW: ${MFA_TOTP_WINDOW:-1}
+  MFA_CHALLENGE_TTL_MINUTES: ${MFA_CHALLENGE_TTL_MINUTES:-5}
+  MFA_MAX_VERIFY_ATTEMPTS: ${MFA_MAX_VERIFY_ATTEMPTS:-5}
+  MFA_RECOVERY_CODE_COUNT: ${MFA_RECOVERY_CODE_COUNT:-8}
+  MFA_TRUST_DEVICE_DAYS: ${MFA_TRUST_DEVICE_DAYS:-30}
+  MFA_TRUST_COOKIE_NAME: ${MFA_TRUST_COOKIE_NAME:-gtfs_mfa_trust}
+  # カンマ区切り。例: admin,editor（空なら MFA は任意）
+  MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
+
+services:
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gtfs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      POSTGRES_DB: ${POSTGRES_DB:-gtfs}
+      # アプリ本体用の DML のみのロール（初回起動時に init スクリプトが作成）
+      APP_DB_USER: ${APP_DB_USER:-gtfs_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-change_me_in_production}
+      TZ: ${TZ:-Asia/Tokyo}
+      # 日本語データのソート・比較を安定させる
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    # 既定値のままでは大量取り込みが遅い（要件36）。stop_times は数百万行に
+    # なり、COPY 中の WAL 量で checkpoint が頻発するのが主因である。
+    # ここを調整すると実測で取り込み時間が 3 割ほど縮む。
+    # すべて環境変数で上書きできるようにしてあるので、本番のメモリ量に
+    # 合わせて .env で変えること（目安: shared_buffers = RAM の 25%）。
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - -c
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-256MB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-16MB}
+      # checkpoint の間隔を広げる。COPY で 1GB 以上の WAL を書くため、
+      # 既定の max_wal_size=1GB では取り込み中に何度も checkpoint が走る。
+      - -c
+      - max_wal_size=${POSTGRES_MAX_WAL_SIZE:-4GB}
+      - -c
+      - min_wal_size=${POSTGRES_MIN_WAL_SIZE:-1GB}
+      - -c
+      - checkpoint_completion_target=0.9
+      # SSD 前提のコスト設定
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      # 短いクエリでは JIT のコンパイル時間が実行時間を上回ることが多い
+      - -c
+      - jit=off
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./ops/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    # ホストへポートを公開しない（設計書 I-5）。
+    # psql を使うときは `docker compose exec postgres psql -U gtfs -d gtfs`。
+    # GUI クライアントから繋ぎたい場合だけ docker-compose.ports.yml を重ねる。
+    healthcheck:
+      # 初期化中の一時サーバ（Unix ソケットのみ）では healthy にせず、
+      # TCP で受け付ける本番サーバ起動後に healthy とする。
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-gtfs} -d ${POSTGRES_DB:-gtfs}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", ""]
+    volumes:
+      - redisdata:/data
+    # postgres と同様、既定ではホストへ公開しない
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # マイグレーション専用の one-shot サービス。DDL 権限を持つ管理ロールの
+  # URL はこのコンテナだけに渡し、backend / worker / rt-scheduler には
+  # 渡さない。アプリが侵害されても DB superuser を取得できないようにする。
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: prod
+    environment:
+      <<: *backend-env
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:-postgresql+psycopg://gtfs:change_me_in_production@postgres:5432/gtfs}
+    command: ["python", "-m", "app.ops.migrate"]
+    volumes:
+      - ./backend/migrations:/app/migrations:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    restart: unless-stopped
+    environment: *backend-env
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+      - --reload-dir=/app/app
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
+      - ./backend/tests:/app/tests
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+      # ruff / mypy / pytest の設定を再ビルドなしで反映させる。
+      # 依存の追加は反映されないので、その場合は --build が必要。
+      - ./backend/pyproject.toml:/app/pyproject.toml:ro
+      # test_config.py が、リポジトリ直下のサンプル値を本番の検査が拒否するか調べる。
+      - ./.env.example:/.env.example:ro
+      - filestore:/data/file-store
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # 外部依存を見ない liveness を使う（/api/health は依存先も見るため
+      # コンテナ自身の健全性判定には使わない）
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import sys, urllib.request
+          try:
+              r = urllib.request.urlopen("http://127.0.0.1:8000/api/health/live", timeout=3)
+              sys.exit(0 if r.status == 200 else 1)
+          except Exception:
+              sys.exit(1)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    restart: unless-stopped
+    environment: *backend-env
+    # **開発では worker も自動再起動する。** Celery は uvicorn と違ってコードを
+    # 読み直さないため、検査ルールなどを直しても worker だけ古いまま動き、
+    # 「直したのに画面の結果が変わらない」という食い違いが起きる。
+    command:
+      - watchmedo
+      - auto-restart
+      - --directory=/app/app
+      - --pattern=*.py
+      - --recursive
+      - --signal=SIGTERM
+      - --
+      - celery
+      - -A
+      - app.jobs.celery_app:celery_app
+      - worker
+      - --loglevel=info
+      - --concurrency=2
+    volumes:
+      - ./backend/app:/app/app
+      # **Migration も backend と同じものを見せる。** 起動時に自動で
+      # `alembic upgrade head` するため（app/ops/migrate.py）、イメージに焼いた古い
+      # migrations のままだと、新しいリビジョンの DB で「0026 が見つからない」と
+      # 起動に失敗し続ける（2026-10-08 の出荷判定で指摘）
+      - ./backend/migrations:/app/migrations:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+      - filestore:/data/file-store
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - celery
+        - -A
+        - app.jobs.celery_app:celery_app
+        - inspect
+        - ping
+        - -t
+        - "5"
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # GTFS Realtime の取得スケジューラ。
+  # realtime_feeds テーブルを見て Feed 毎の可変間隔でジョブを積む役割で、
+  # 実際のポーリング投入は M9 で有効化する。M0 では DB 到達性の heartbeat のみ。
+  rt-scheduler:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    restart: unless-stopped
+    environment: *backend-env
+    command: ["python", "-m", "app.scheduler.main"]
+    volumes:
+      - ./backend/app:/app/app
+      # **Migration も backend と同じものを見せる。** 起動時に自動で
+      # `alembic upgrade head` するため（app/ops/migrate.py）、イメージに焼いた古い
+      # migrations のままだと、新しいリビジョンの DB で「0026 が見つからない」と
+      # 起動に失敗し続ける（2026-10-08 の出荷判定で指摘）
+      - ./backend/migrations:/app/migrations:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+      - filestore:/data/file-store
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.scheduler.healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: dev
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Tokyo}
+      VITE_API_PROXY_TARGET: ${VITE_API_PROXY_TARGET:-http://backend:8000}
+      VITE_TILE_URL: ${VITE_TILE_URL:-https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png}
+      VITE_TILE_ATTRIBUTION: ${VITE_TILE_ATTRIBUTION:-<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">地理院タイル</a>}
+      VITE_RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY:-}
+      VITE_SHOW_COMPANY_LINKS: ${VITE_SHOW_COMPANY_LINKS:-true}
+      VITE_FEEDBACK_FORM_URL: ${VITE_FEEDBACK_FORM_URL:-}
+      VITE_FEEDBACK_ISSUE_URL: ${VITE_FEEDBACK_ISSUE_URL:-}
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts:ro
+      - ./frontend/tsconfig.json:/app/tsconfig.json:ro
+      - ./frontend/tsconfig.node.json:/app/tsconfig.node.json:ro
+      - ./frontend/tsconfig.e2e.json:/app/tsconfig.e2e.json:ro
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          fetch("http://127.0.0.1:5173/")
+            .then((r) => process.exit(r.ok ? 0 : 1))
+            .catch(() => process.exit(1));
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # 経路探索エンジン（要件21 / 22 / 設計書 C-5・Q12）。
+  #
+  # **現在アプリからは選べない（対応エンジンは graphhopper のみ）。**
+  # `app/config.py::RoutingEngine` が "valhalla" を許さないため、このまま
+  # `ROUTING_ENGINE=valhalla` を設定しても起動時に弾かれる。Adapter の実装
+  # （`app/integrations/routing/valhalla.py`）自体は将来の再有効化に備えて
+  # 残しているが、選べるようにするには Literal 型へ "valhalla" を戻す
+  # コード変更が要る。
+  #
+  # コンテナ自体は単独でも起動できる（アプリと連携させたい場合は上記の
+  # コード変更後、ROUTING_BASE_URL=http://valhalla:8002 を設定する）:
+  #   1. OSM の抽出データ（.osm.pbf）を ./data/valhalla/ へ置く。
+  #      **試すときは都道府県・地方単位の pbf にすること**（Geofabrik の
+  #      日本全体は初回のタイル生成が数時間かかる）
+  #   2. docker compose --profile routing up -d valhalla
+  #      初回はタイル生成のため healthy になるまで待つ
+  #      （進行状況は docker compose logs -f valhalla）
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    profiles: ["routing"]
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Tokyo}
+      # pbf は自分で置く（ここから落とさない）。閉じた環境でも構築できるように
+      tile_urls: ""
+      use_tiles_ignore_pbf: "False"
+      # バス経路に不要なものは作らない（生成時間とディスクの節約）
+      build_elevation: "False"
+      build_admins: "False"
+      build_time_zones: "True"
+      serve_tiles: "True"
+      # 既にタイルがあれば再生成しない。pbf を差し替えたときだけ true にする
+      force_rebuild: ${VALHALLA_FORCE_REBUILD:-False}
+    volumes:
+      # pbf と生成済みタイルを同じ場所に置く。**ホスト側に残す**ので
+      # コンテナを作り直してもタイルを作り直さずに済む
+      - ./data/valhalla:/custom_files
+    # ホストへは公開しない。backend からコンテナ名で参照する（設計書 I-5）
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "wget -qO- http://127.0.0.1:8002/status || exit 1"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # タイル生成中は unhealthy のまま。初回は長時間かかる
+      start_period: 600s
+
+volumes:
+  pgdata:
+  redisdata:
+  filestore:

@@ -1,0 +1,167 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gtfs-server-backend"
+version = "0.1.0"
+description = "GTFS Static / Realtime management, viewing and editing server"
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=23.1",
+    "email-validator>=2.2",
+    "fastapi>=0.115",
+    # multipart/form-data（GTFS ZIP のアップロード）に必要
+    "python-multipart>=0.0.20",
+    "uvicorn[standard]>=0.34",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "sqlalchemy>=2.0.36",
+    "geoalchemy2>=0.16",
+    "alembic>=1.14",
+    "psycopg[binary]>=3.2",
+    "celery[redis]>=5.4",
+    "redis>=5.2",
+    "apscheduler>=3.11",
+    "httpx>=0.28",
+    # 時刻表 PDF（バス停時刻表・マイ時刻表）の生成に使う。HTML/CSS 経由の
+    # 変換（WeasyPrint 等）は Pango/Cairo など重い system 依存を持ち込むため、
+    # 表組みだけなら純 Python で完結する reportlab を選ぶ（要 IPA フォント同梱）
+    "reportlab>=4.2",
+    # 運賃表の Excel 出力・取り込みに使う
+    "openpyxl>=3.1",
+    # GIS分析レイヤ（国土数値情報の Shapefile 取り込み）に使う。fiona は近年
+    # GDAL を同梱した wheel を配布しているため、追加の apt パッケージ無しで
+    # 入る想定（Docker ビルドで確認する）。
+    "geopandas>=1.0",
+    # MFA(TOTP)。RFC 6238 の生成・検証を自前実装しない
+    "pyotp>=2.9",
+    # MFAシークレットの保管時暗号化（Fernet）に使う
+    "cryptography>=44.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-cov>=6.0",
+    "pyyaml>=6.0",
+    # 整形結果は版ごとに変わる。CI とローカルで `ruff format --check` の
+    # 判定を一致させるため完全に固定する（上げるときは全体を再整形する）。
+    "ruff==0.17.8",
+    "mypy>=1.14",
+    "types-pyyaml>=6.0",
+    "types-openpyxl>=3.1",
+    # Celery は自分でコードを読み直さない。開発時に worker を自動再起動する
+    # （直したのに worker だけ古い、という食い違いを避ける）
+    "watchdog>=6.0",
+]
+
+[tool.setuptools]
+packages = ["app"]
+
+# -----------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+    "C4",   # comprehensions
+    "RUF",  # ruff specific
+    "ASYNC",
+    "S",    # bandit
+]
+# BLE（blind except）は選ばない。ヘルスチェックと Worker の耐障害処理では
+# 例外の種別を問わず捕まえて縮退させるのが正しく、有効にすると各所へ noqa を
+# 撒くことになる。捕まえた例外は必ず型名をログへ出す方針で担保する。
+ignore = [
+    "S101",    # assert はテストで使う
+    # 全角文字を「曖昧な文字」として警告する規則。本プロジェクトはコメントと
+    # docstring を日本語で書く方針で、全角括弧・全角コロンは誤記ではなく正しい
+    # 日本語表記である。有効にすると日本語コメントを書くたびに警告が出る。
+    "RUF001",  # 曖昧な Unicode（文字列リテラル内）
+    "RUF002",  # 曖昧な Unicode（docstring 内）
+    "RUF003",  # 曖昧な Unicode（コメント内）
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+
+# FastAPI の依存関係は「引数の既定値に呼び出しを書く」のが公式の作法である。
+# B008 は本来ミュータブルな既定値を防ぐ規則だが、これらは実行時に依存として
+# 解決されるマーカーであり、状態を共有しない。
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+]
+
+# -----------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "celery.*",
+    "apscheduler.*",
+    "reportlab.*",
+    "pyotp.*",
+]
+ignore_missing_imports = true
+
+# kombu は 5.7 から py.typed を付けたが、Queue などの型注釈がまだ無い。
+# 読むと strict で誤検出になるため、型情報を使わない（Any として扱う）。
+[[tool.mypy.overrides]]
+module = ["kombu.*"]
+follow_imports = "skip"
+
+# geopandas 系列は型スタブを配布していない
+[[tool.mypy.overrides]]
+module = ["geopandas.*", "fiona.*", "shapely.*", "pyproj.*"]
+ignore_missing_imports = true
+
+# Celery のデコレータは型情報を持たないため、@celery_app.task を付けた関数が
+# 「untyped」と判定される。タスク側の型注釈は自分で書くので、この規則だけ緩める。
+[[tool.mypy.overrides]]
+module = ["app.jobs.*"]
+disallow_untyped_decorators = false
+
+# -----------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# `from tests.conftest import ...` を解決するため rootdir を import パスへ入れる。
+# tests/__init__.py を置く方法もあるが、テストディレクトリをパッケージにすると
+# 同名モジュールの衝突を招きやすい。
+pythonpath = ["."]
+asyncio_mode = "auto"
+# 性能テストは既定で除外する。数十秒かかるため、通常の開発サイクルで
+# 毎回走らせる価値がない。実行するときは `pytest -m perf` と明示する。
+addopts = "-ra --strict-markers -m 'not perf'"
+markers = [
+    "integration: PostgreSQL / Redis の起動が必要なテスト",
+    "perf: 性能の受入条件を確かめるテスト（既定では実行しない / `pytest -m perf`）",
+]
+
+# -----------------------------------------------------------------------------
+[tool.coverage.report]
+# CI の `pytest --cov=app` が全体でこれを下回ったら失敗させる（2026-10 時点で約 90%）。
+# テストを足さずに機能だけ増えて、少しずつ下がっていくのを防ぐための下限。
+# 一部のテストだけを --cov 付きで流すと当然下回るので、その場合は --no-cov を使う。
+fail_under = 86

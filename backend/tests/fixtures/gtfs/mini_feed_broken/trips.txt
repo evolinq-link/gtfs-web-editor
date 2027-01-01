@@ -1,0 +1,4 @@
+route_id,service_id,trip_id
+R1,WEEKDAY,T1
+R_MISSING,WEEKDAY,T2
+R1,SVC_MISSING,T3
