@@ -1,0 +1,98 @@
+# 依存パッケージの版の固定（pip の constraints ファイル）。
+#
+# pyproject.toml は下限（>=）しか書いていないため、これが無いとイメージを
+# 作り直すたびに最新版が入り、テストした版と本番の版がずれる（実際に
+# SQLAlchemy 2.0 -> 2.1 のずれで mypy が壊れた）。Dockerfile と CI の両方が
+# `pip install -c constraints.txt ...` でこれを読む。
+#
+# 実行時の依存は「本番で動作実績のある版」、開発用ツールはローカル検証済みの版。
+# 更新するときは、上げた版で全テストを通してからこのファイルを書き換える。
+
+# --- 実行時 ---
+alembic==1.20.0
+amqp==5.4.2
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.15.1
+APScheduler==3.11.3
+argon2-cffi-bindings==26.1.0
+argon2-cffi==25.1.0
+billiard==4.3.0
+celery==5.6.3
+certifi==2026.10.19
+cffi==2.1.1
+charset-normalizer==3.5.1
+click-didyoumean==0.3.1
+click-plugins==1.1.1.2
+click-repl==0.4.0
+click==8.5.0
+cryptography==50.0.1
+dnspython==2.9.2
+email-validator==2.3.0
+et_xmlfile==2.0.0
+fastapi==0.141.1
+GeoAlchemy2==0.20.0
+geopandas==1.2.1
+greenlet==3.5.6
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.8.0
+httpx==0.29.0
+idna==3.20
+kombu==5.7.0
+Mako==1.4.3
+MarkupSafe==3.0.4
+numpy==2.5.3
+openpyxl==3.1.5
+packaging==26.3
+pandas==3.0.6
+pillow==13.0.0
+prompt_toolkit==3.0.53
+psycopg-binary==3.3.11
+psycopg==3.3.11
+pycparser==3.0
+pydantic-settings==2.15.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+pyogrio==0.13.0
+PyOTP==2.10.0
+pyproj==3.8.0
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.3
+python-multipart==0.0.32
+PyYAML==6.0.3
+redis==6.4.0
+reportlab==5.0.1
+shapely==2.1.2
+six==1.17.0
+SQLAlchemy==2.0.54
+starlette==1.6.0
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+tzdata==2026.4
+tzlocal==5.4.5
+uvicorn==0.53.0
+uvloop==0.22.1
+vine==5.1.0
+watchfiles==1.2.0
+wcwidth==0.8.4
+websockets==17.1
+
+# --- 開発・CI ---
+ast_serialize==0.11.2
+coverage==7.16.2
+iniconfig==2.3.0
+librt==0.16.0
+mypy==2.3.1
+mypy_extensions==1.1.0
+opentelemetry-api==1.45.0
+pathspec==1.1.1
+pluggy==1.7.0
+Pygments==2.21.0
+pytest-asyncio==1.4.0
+pytest-cov==7.1.0
+pytest==9.1.1
+ruff==0.17.8
+types-openpyxl==3.1.5.20260827
+types-PyYAML==6.0.12.20260906
+watchdog==6.0.0

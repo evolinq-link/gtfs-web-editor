@@ -1,0 +1,2 @@
+office_id,office_name,office_url,office_phone
+OF1,中央営業所,https://example.jp/office,03-1234-5678

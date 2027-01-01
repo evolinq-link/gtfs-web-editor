@@ -1,0 +1,36 @@
+name: 機能要望
+description: GTFS WEB Editor への機能要望を送る
+title: "[要望] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ご要望ありがとうございます。実現したいことや、現在困っていることを教えてください。
+        個人情報や、公開されていない GTFS データ・実際の利用者データは記載・添付しないでください。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 概要
+      description: どのような機能や改善を希望するかを簡潔に記載してください。
+      placeholder: 例：停留所の一覧を CSV でまとめて編集したい
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景・困っていること
+      description: なぜその機能が必要か、現在どのような作業に困っているかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案する機能
+      description: どのような画面や動作になるとよいかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 代替案・補足
+      description: 検討した別の方法や、参考情報があれば記載してください。

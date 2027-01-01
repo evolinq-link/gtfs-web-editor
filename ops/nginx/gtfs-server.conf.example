@@ -1,0 +1,55 @@
+# =============================================================================
+# VPS の nginx（ホスト側、80/443 を持つ「入口」）用の server block テンプレート
+#
+# 前提の構成:
+#   ブラウザ --TLS--> nginx(ホスト) --平文HTTP--> Caddy(frontend, 127.0.0.1:${APP_PORT})
+#                                                   --内部ネットワーク--> backend:8000
+#
+# Caddy 側は docker-compose.prod.yml でループバック(127.0.0.1)にしか
+# 公開していない。静的配信・SPA フォールバック・/api プロキシ・セキュリティ
+# ヘッダ(CSP等)は引き続き Caddy(frontend/Caddyfile)が行うため、この nginx
+# 設定では重複させない。nginx の役割は TLS 終端とこの1ホップの中継のみ。
+#
+# 使い方:
+#   1. <YOUR_DOMAIN> を実際のドメインに置き換える
+#   2. このファイルを nginx の設定ディレクトリへ配置する
+#        Debian/Ubuntu: /etc/nginx/sites-available/gtfs-server.conf
+#                        → sites-enabled/ へ symlink
+#        それ以外(conf.d 方式): /etc/nginx/conf.d/gtfs-server.conf
+#   3. DNS の A/AAAA レコードをこの VPS の IP に向ける
+#   4. まずは平文 HTTP の server block だけで `nginx -t && systemctl reload nginx`
+#   5. `certbot --nginx -d <YOUR_DOMAIN>` を実行する
+#        （証明書取得と HTTPS server block への書き換えを certbot が自動で行う。
+#         他サイトで使っているのと同じ手順でよい）
+#   6. docker compose 側で APP_PORT を変えている場合は、下の
+#      `proxy_pass http://127.0.0.1:8080;` の値も合わせる
+# =============================================================================
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name <YOUR_DOMAIN>;
+
+    # certbot --nginx が ACME challenge 用の location をここに追記する。
+    # 証明書取得後は certbot が自動で 443 へのリダイレクトを追加する。
+
+    client_max_body_size 512m;  # GTFS_MAX_UPLOAD_SIZE (.env) と合わせておく
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Import / Export は分単位で走ることがある（Caddy 側と同じ目安）
+        proxy_connect_timeout 60s;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+
+        # Export の ZIP 等、応答をバッファで溜めずにそのまま流す
+        proxy_buffering off;
+    }
+}

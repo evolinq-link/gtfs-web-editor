@@ -1,0 +1,6 @@
+stop_id,stop_name,stop_lat,stop_lon,parent_station
+S1,あ駅,35.0,139.0,
+S1,重複した停留所,35.1,139.1,
+S2,緯度が範囲外,999,139.2,
+S3,座標なし,,,
+S4,親が居ない,35.3,139.3,S_NOTEXIST

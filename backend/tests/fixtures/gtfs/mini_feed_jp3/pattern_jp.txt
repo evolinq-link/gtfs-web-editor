@@ -1,0 +1,2 @@
+jp_pattern_id,route_update_date,origin_stop,via_stop,destination_stop
+8,20260401,サンプル駅前,市役所前,中央病院
