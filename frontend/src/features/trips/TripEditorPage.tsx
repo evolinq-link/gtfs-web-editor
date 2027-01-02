@@ -14,6 +14,7 @@ import { queryKeys } from "../../lib/queryKeys";
 import { useCancelOnEscape } from "../../lib/useCancelOnEscape";
 import { useDatasetSummary } from "../datasets/useDatasets";
 import { useTripMap } from "../map/useGeoData";
+import type { TripMap } from "../map/useGeoData";
 import { CreateShapeForTripDialog } from "../shapes/CreateShapeForTripDialog";
 import { ReferencePicker } from "../tables/ReferencePicker";
 import { useBulkDeleteRows, useUpdateRow } from "../tables/useTableMutations";
@@ -92,7 +93,11 @@ function TimeInput({
             event.preventDefault();
             onSave();
           }
-          if (event.key === "Escape") onCancel();
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            onCancel();
+          }
         }}
         className={`w-24 rounded border px-1 py-0.5 text-sm tabular-nums ${
           error
@@ -146,6 +151,7 @@ function TripEditorPageContent() {
   const tripRow = useTripRow(datasetId, tripPk);
   const updateStopTime = useUpdateStopTime(datasetId, tripPk);
   const [editing, setEditing] = useState<StopTimeEdit | null>(null);
+  const [discardEditOpen, setDiscardEditOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   // **1 件直したら、それより後ろの停車も同じ差でずらす。** 途中の停留所で
   // 遅れを足したとき、以降を 1 件ずつ直す手間を省く。対象停車の更新と後続の
@@ -161,13 +167,25 @@ function TripEditorPageContent() {
   const [pickedShapePk, setPickedShapePk] = useState("");
   const [createShapeOpen, setCreateShapeOpen] = useState(false);
   const updateTripShape = useUpdateRow(datasetId, "trips", "trips");
-  // 入力欄の外にフォーカスがあっても Esc で編集をやめられるようにする
+  const editingDirty =
+    editing !== null &&
+    (editing.arrival !== editing.originalArrival ||
+      editing.departure !== editing.originalDeparture);
+  const closeEditing = useCallback(() => {
+    setEditing(null);
+    setSaveError(null);
+    setDiscardEditOpen(false);
+  }, []);
+  const requestCancelEdit = useCallback(() => {
+    if (editing === null || updateStopTime.isPending) return;
+    if (editingDirty) setDiscardEditOpen(true);
+    else closeEditing();
+  }, [closeEditing, editing, editingDirty, updateStopTime.isPending]);
+  // 入力欄の外にフォーカスがあっても Esc で編集をやめられるようにする。
+  // ただし変更があるときは確認してから破棄する。
   useCancelOnEscape(
-    editing !== null,
-    useCallback(() => {
-      setEditing(null);
-      setSaveError(null);
-    }, []),
+    editing !== null && !updateStopTime.isPending,
+    requestCancelEdit,
   );
 
   const readonly = summary.data?.dataset.is_readonly ?? false;
@@ -202,10 +220,36 @@ function TripEditorPageContent() {
     const version = tripRow.version;
     const pks = [...selectedStopTimes];
     bulkDeleteStopTimes.mutate(
-      { rows: pks.map((pk) => ({ pk, version })) },
+      {
+        rows: pks.map((pk) => ({
+          pk,
+          version,
+          // 同じ便の複数行を消すと親 version が都度進むため、まとめて削除でも
+          // 最新 version を引き継ぐ（`useBulkDeleteRows` の parentKey 単位）。
+          parentKey: tripPk,
+        })),
+      },
       {
         onSuccess: (result) => {
           setSelectedStopTimes(new Set());
+          const failedPks = new Set(result.failures.map((failure) => failure.pk));
+          const removedPks = new Set(pks.filter((pk) => !failedPks.has(pk)));
+          if (removedPks.size > 0) {
+            // 再取得を待たずに行を消し、古い行が残って見える状態を避ける。
+            // 取得結果が戻れば invalidate でサーバの内容に揃える。
+            queryClient.setQueryData<TripMap>(
+              queryKeys.tripMap(datasetId, tripPk),
+              (previous) =>
+                previous
+                  ? {
+                      ...previous,
+                      stops: previous.stops.filter(
+                        (stop) => !removedPks.has(stop.stop_time_pk),
+                      ),
+                    }
+                  : previous,
+            );
+          }
           // `useBulkDeleteRows` は汎用の一覧しか無効化しない。この画面は
           // `trips/{pk}/map` を見ているので、これも合わせて捨てる。
           // 削除で親 Trip の version が進むため、version を取得する単行も捨てる
@@ -214,6 +258,15 @@ function TripEditorPageContent() {
           });
           void queryClient.invalidateQueries({
             queryKey: queryKeys.tableAll(datasetId, "trips"),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.datasetSummary(datasetId),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.tripStopTimes(datasetId, tripPk),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.tableAll(datasetId, "stop_times"),
           });
           if (result.failures.length > 0) {
             toast.showError(
@@ -684,10 +737,7 @@ function TripEditorPageContent() {
                               autoFocus
                               onChange={(value) => changeArrival(row, value)}
                               onSave={save}
-                              onCancel={() => {
-                                setEditing(null);
-                                setSaveError(null);
-                              }}
+                              onCancel={requestCancelEdit}
                             />
                           </td>
                           <td className="px-2 py-1">
@@ -704,10 +754,7 @@ function TripEditorPageContent() {
                                 });
                               }}
                               onSave={save}
-                              onCancel={() => {
-                                setEditing(null);
-                                setSaveError(null);
-                              }}
+                              onCancel={requestCancelEdit}
                             />
                           </td>
                         </>
@@ -742,10 +789,7 @@ function TripEditorPageContent() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setEditing(null);
-                                  setSaveError(null);
-                                }}
+                                onClick={requestCancelEdit}
                                 className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
                               >
                                 取消
@@ -857,6 +901,19 @@ function TripEditorPageContent() {
           も使えます。
         </p>
       )}
+
+      <ConfirmDialog
+        open={discardEditOpen}
+        title="未保存の変更があります"
+        confirmLabel="変更を破棄"
+        cancelLabel="編集を続ける"
+        destructive
+        busy={updateStopTime.isPending}
+        onCancel={() => setDiscardEditOpen(false)}
+        onConfirm={closeEditing}
+      >
+        <p>保存していない時刻の変更を破棄して、編集を終了しますか？</p>
+      </ConfirmDialog>
 
       {copyOpen && (
         <CopyTripDialog

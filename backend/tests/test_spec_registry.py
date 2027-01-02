@@ -362,6 +362,16 @@ def test_keyword_search_columns_exist() -> None:
             assert column in names, f"{spec.filename} の検索対象 {column} が未定義"
 
 
+def test_every_table_offers_keyword_search() -> None:
+    """全テーブルで同じ検索 UI を出す。
+
+    検索対象が空のテーブルだけ検索欄が消えると、画面ごとに操作が変わって
+    見える。テーブルごとに意味のある検索列を必ず 1 つ以上は持たせる。
+    """
+    for spec in get_spec("gtfs_jp_4").files:
+        assert spec.keyword_search_columns, f"{spec.filename} に検索対象が無い"
+
+
 def test_reading_fields_exist() -> None:
     for spec in get_spec("gtfs_jp_4").files:
         names = set(spec.field_names())

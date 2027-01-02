@@ -103,8 +103,12 @@ function mapLinkFor(
     case "stops": {
       const lat = row["stop_lat"];
       const lon = row["stop_lon"];
+      const stopId = row["stop_id"];
       if (typeof lat !== "number" || typeof lon !== "number") return null;
-      return `${base}?focus_lat=${lat}&focus_lon=${lon}&focus_stop_pk=${row.pk}`;
+      if (typeof stopId !== "string" || stopId === "") {
+        return `${base}?focus_lat=${lat}&focus_lon=${lon}`;
+      }
+      return `${base}?focus_lat=${lat}&focus_lon=${lon}&focus_stop_id=${encodeURIComponent(stopId)}`;
     }
     case "trips": {
       const route = row["route_id"];
@@ -159,15 +163,23 @@ function referenceParts(
   if (name) return { primary: name, secondary: null };
   if (id) return { primary: id, secondary: null };
 
-  // spec が引けない場合の保険。pk しか無ければそれを出す（空欄にしない）
+  // spec が引けない場合の保険。pk 以外の表示できる値を探す。
+  // 文字列（名前・ID）を優先し、数値しか無いときだけ最後に使う。
+  let fallbackNumber: string | null = null;
   for (const key of Object.keys(value)) {
-    if (key === "pk") continue;
+    if (key === "pk" || key.startsWith("raw_")) continue;
     const candidate = value[key];
-    if (typeof candidate === "string" && candidate)
+    if (typeof candidate === "string" && candidate) {
       return { primary: candidate, secondary: null };
+    }
+    if (typeof candidate === "number" && fallbackNumber === null) {
+      fallbackNumber = String(candidate);
+    }
   }
-  const pk = value["pk"];
-  return { primary: `#${typeof pk === "number" ? pk : ""}`, secondary: null };
+  if (fallbackNumber !== null) return { primary: fallbackNumber, secondary: null };
+  // **内部 pk を画面に出さない。** 参照先の ID も名前も空の行は、
+  // `#18` のような利用者に意味の無い番号ではなく未設定であることを示す。
+  return { primary: "（名称未設定）", secondary: null };
 }
 
 /**
@@ -584,10 +596,13 @@ function EditCell({
       }
       if (event.key === "Escape") {
         event.preventDefault();
+        event.stopPropagation();
         onCancel();
       }
     },
     className: `w-full rounded border px-1 py-0.5 text-sm dark:bg-slate-900 ${
+      column.type === "date" ? "min-w-[9.5rem]" : ""
+    } ${
       error
         ? "border-rose-400 dark:border-rose-600"
         : "border-slate-300 dark:border-slate-700"
@@ -644,12 +659,28 @@ function EditCell({
     );
   }
 
+  const isWeekday = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/.test(
+    column.name,
+  );
+  const minWidth =
+    column.type === "date"
+      ? "min-w-[9.5rem]"
+      : isWeekday
+        ? "min-w-[3.75rem]"
+        : column.enum_values.length > 0
+          ? "min-w-[4.5rem]"
+          : column.references
+            ? "min-w-[8rem]"
+            : column.type === "time"
+              ? "min-w-[7.5rem]"
+              : "min-w-[7rem]";
+
   return (
-    <span className="block min-w-[7rem]">
+    <span className={`block ${minWidth}`}>
       {column.enum_values.length > 0 ? (
-        <select {...shared} className={shared.className + " !w-auto min-w-full"} onChange={(event) => onChange(event.target.value)}>
+        <select {...shared} className={shared.className} onChange={(event) => onChange(event.target.value)}>
           <option value="" disabled={column.requirement === "必須"}>
-            {column.requirement === "必須" ? "選択してください" : "（なし）"}
+            {column.requirement === "必須" ? "選択" : "（なし）"}
           </option>
           {/* **値を先に置く。** `3` の 1 打で選べるようにするため
               （`lib/enumOption.ts` に理由を書いた） */}
@@ -788,6 +819,15 @@ export function DataTable({
   const columns = spec.columns.filter((column) =>
     visibleColumns.includes(column.name),
   );
+  // 操作列は 1 本にまとめる（行編集・複製・削除・地図・専用画面への入口）。
+  // 横スクロール中も固定すると、右端のデータ列（agency の URL・メールなど）や
+  // 編集中の入力欄に重なるため、固定せず表の最後の列として置く。
+  const hasActionColumn =
+    spec.editable ||
+    spec.has_geometry ||
+    spec.table === "trips" ||
+    spec.table === "routes" ||
+    spec.table === "services";
   // 最初の編集可能な列。編集開始時にここへフォーカスを置く
   const firstEditableIndex = columns.findIndex((column) => column.editable && (creating || !column.key_locked));
   const sortKeys = sort ? sort.split(",") : [];
@@ -904,23 +944,12 @@ export function DataTable({
                 </th>
               );
             })}
-            {spec.editable && (
+            {hasActionColumn && (
               <th
                 scope="col"
-                className="border-b border-slate-200 dark:border-slate-800"
+                className="w-px whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right font-medium dark:border-slate-800"
               >
-                <span className="sr-only">操作</span>
-              </th>
-            )}
-            {/* 地図へ飛ぶ列。ジオメトリを持つテーブルだけに出す */}
-            {((spec.has_geometry && spec.table !== "stops") ||
-              spec.table === "trips" ||
-              spec.table === "routes") && (
-              <th
-                scope="col"
-                className="w-8 border-b border-slate-200 dark:border-slate-800"
-              >
-                <span className="sr-only">地図</span>
+                操作
               </th>
             )}
           </tr>
@@ -973,46 +1002,51 @@ export function DataTable({
                   </td>
                 ),
               )}
-              {spec.editable && (
-                <td className="sticky right-0 z-[1] whitespace-nowrap bg-sky-50 px-1 py-1 text-right dark:bg-sky-950">
-                  <span className="inline-flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onSave?.()}
-                      disabled={!canSave || saving || Object.keys(edit.errors).length > 0}
-                      title="Enter でも作成できます"
-                      className="rounded bg-sky-600 px-2 py-0.5 text-xs text-white disabled:opacity-50"
-                    >
-                      {saving ? "作成中…" : "作成"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onCancelEdit?.()}
-                      disabled={saving}
-                      title="Esc でも取消できます"
-                      className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
-                    >
-                      取消
-                    </button>
-                  </span>
+              {hasActionColumn && (
+                <td className="whitespace-nowrap bg-sky-50 px-1 py-1 text-right align-top dark:bg-sky-950">
+                  {spec.editable && (
+                    <span className="inline-flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onSave?.()}
+                        disabled={!canSave || saving || Object.keys(edit.errors).length > 0}
+                        title="Enter でも作成できます"
+                        className="rounded bg-sky-600 px-2 py-0.5 text-xs text-white disabled:opacity-50"
+                      >
+                        {saving ? "作成中…" : "作成"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onCancelEdit?.()}
+                        disabled={saving}
+                        title="Esc でも取消できます"
+                        className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+                      >
+                        取消
+                      </button>
+                    </span>
+                  )}
                 </td>
               )}
-              {((spec.has_geometry && spec.table !== "stops") ||
-                spec.table === "trips" ||
-                spec.table === "routes") && <td />}
             </tr>
           )}
 
           {isLoading && rows.length === 0 && (
             <SkeletonRows
               rows={6}
-              columns={Math.max(columns.length + (selectable ? 1 : 0), 1)}
+              columns={Math.max(
+                columns.length + (selectable ? 1 : 0) + (hasActionColumn ? 1 : 0),
+                1,
+              )}
             />
           )}
           {!isLoading && rows.length === 0 && !creating && (
             <tr>
               <td
-                colSpan={Math.max(columns.length + (selectable ? 1 : 0), 1)}
+                colSpan={Math.max(
+                  columns.length + (selectable ? 1 : 0) + (hasActionColumn ? 1 : 0),
+                  1,
+                )}
                 className="px-2 py-6 text-center text-slate-500 dark:text-slate-400"
               >
                 行がありません。
@@ -1093,148 +1127,155 @@ export function DataTable({
                     </td>
                   ),
                 )}
-                {spec.editable && (
-                  <td className="sticky right-0 z-[1] whitespace-nowrap bg-white px-1 py-1 text-right dark:bg-slate-950">
+                {hasActionColumn && (
+                  <td className="whitespace-nowrap px-1 py-1 text-right align-top">
                     {editing ? (
-                      <span className="inline-flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onSave?.()}
-                          disabled={
-                            !canSave || saving || Object.keys(edit.errors).length > 0
-                          }
-                          className="rounded bg-sky-600 px-2 py-0.5 text-xs text-white disabled:opacity-50"
-                          title="Enter でも保存できます"
-                        >
-                          {saving ? "保存中…" : "保存"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onCancelEdit?.()}
-                          disabled={saving}
-                          title="Esc でも取消できます"
-                          className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
-                        >
-                          取消
-                        </button>
-                      </span>
-                    ) : (
-                      <span className="inline-flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onStartEdit?.(row)}
-                          disabled={editReason !== null || edit !== null}
-                          title={
-                            editReason ??
-                            "この行を編集します（ダブルクリックでも開けます）"
-                          }
-                          className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
-                        >
-                          編集
-                        </button>
-                        {(onCopyTrip || onCopyStop) && (
-                          <button type="button" className="rounded border px-2 py-1 text-sm"
-                            onClick={() => (onCopyTrip ?? onCopyStop)?.(row)}>複製</button>
-                        )}
-                        {spec.table === "stops" && mapLink && (
-                          <Link to={mapLink} className="rounded border px-2 py-1 text-sm" aria-label="地図で見る">地図</Link>
-                        )}
-                        {editReason === null && edit === null && (
-                          <RowMenu onDelete={() => onRequestDelete?.(row)} />
-                        )}
-                      </span>
-                    )}
-                  </td>
-                )}
-                {((spec.has_geometry && spec.table !== "stops") ||
-                  spec.table === "trips" ||
-                  spec.table === "routes" ||
-                  spec.table === "services") && (
-                  <td className="whitespace-nowrap px-1 py-1 text-center">
-                    {/* **停車列の並べ替え・複製は専用画面でしかできない。**
-                        表の行編集は arrival/departure などの単純な列しか
-                        直せず、Trip Editor（`/trips/{pk}`）への入口がここに
-                        無いと、機能があっても辿り着けない */}
-                    {spec.table === "trips" && (
-                      <Link
-                        to={`/datasets/${datasetId}/trips/${row.pk}`}
-                        title="この便を編集する（停車列の並べ替え・複製など）"
-                        aria-label="この便を編集する"
-                        className="mr-1"
-                      >
-                        ✎
-                      </Link>
-                    )}
-                    {/* **形状は便に対して割り当てるもの。** 一覧の行から
-                        その場で作れないと、Trip Editor を開いてからでないと
-                        経路を作れず遠回りになる（要件21）。既にある便は
-                        `shape_id` セル自体が Shape Editor へのリンクになる */}
-                    {spec.table === "trips" &&
-                      !row["shape_id"] &&
-                      onCreateShapeForTrip && (
-                        <button
-                          type="button"
-                          onClick={() => onCreateShapeForTrip(row)}
-                          disabled={editReason !== null}
-                          title={
-                            editReason ??
-                            "空の形状を作ってこの便に割り当て、停留所を結んだ下書きで形状編集画面を開きます"
-                          }
-                          aria-label="この便の形状を作成する"
-                          className="mr-1 disabled:opacity-40"
-                        >
-                          📐
-                        </button>
-                      )}
-                    {/* **点列はここからしか開かない。** 形状で絞らない
-                        `shape_points` の一覧は全形状の点が並ぶだけで意味を持たない */}
-                    {spec.table === "shapes" &&
-                      typeof row["shape_id"] === "string" && (
-                        <Link
-                          to={
-                            `/datasets/${datasetId}/tables/shape_points` +
-                            `?f=shape_id:eq:${encodeURIComponent(row["shape_id"])}`
-                          }
-                          title="この形状の点を表で見る"
-                          aria-label="この形状の点を表で見る"
-                          className="mr-1"
-                        >
-                          ⋯
-                        </Link>
-                      )}
-                    {/* **曜日パターン・例外日は専用画面でしかできない。**
-                        services 自体は service_id しか持たず、Calendar Editor
-                        （`/services/{pk}`）への入口がここに無いと、
-                        行を作った後どこで曜日を決めればいいか分からない */}
-                    {spec.table === "services" && (
-                      <Link
-                        to={`/datasets/${datasetId}/services/${row.pk}`}
-                        title="運行日（曜日パターン・例外日）を編集する"
-                        aria-label="運行日を編集する"
-                      >
-                        📅
-                      </Link>
-                    )}
-                    {/* services は座標を持たないため、地図リンクの対象外
-                        （「座標が無い」という警告は意味を持たない） */}
-                    {spec.table !== "services" &&
-                      (mapLink ? (
-                        <Link
-                          to={mapLink}
-                          title="地図で見る"
-                          aria-label="地図で見る"
-                        >
-                          🗺
-                        </Link>
-                      ) : (
-                        // 座標が無い行。**空欄にせず理由が分かるようにする**
-                        <span
-                          className="cursor-help text-amber-600 dark:text-amber-400"
-                          title="座標が設定されていないため地図に表示できません"
-                        >
-                          ⚠
+                      spec.editable && (
+                        <span className="inline-flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onSave?.()}
+                            disabled={
+                              !canSave || saving || Object.keys(edit.errors).length > 0
+                            }
+                            className="rounded bg-sky-600 px-2 py-0.5 text-xs text-white disabled:opacity-50"
+                            title="Enter でも保存できます"
+                          >
+                            {saving ? "保存中…" : "保存"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onCancelEdit?.()}
+                            disabled={saving}
+                            title="Esc でも取消できます"
+                            className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+                          >
+                            取消
+                          </button>
                         </span>
-                      ))}
+                      )
+                    ) : (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {spec.editable && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onStartEdit?.(row)}
+                              disabled={editReason !== null || edit !== null}
+                              title={
+                                editReason ??
+                                "この行を編集します（ダブルクリックでも開けます）"
+                              }
+                              className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                            >
+                              編集
+                            </button>
+                            {(onCopyTrip || onCopyStop) && (
+                              <button
+                                type="button"
+                                className="rounded border px-2 py-1 text-sm"
+                                onClick={() => (onCopyTrip ?? onCopyStop)?.(row)}
+                              >
+                                複製
+                              </button>
+                            )}
+                            {editReason === null && edit === null && (
+                              <RowMenu onDelete={() => onRequestDelete?.(row)} />
+                            )}
+                          </>
+                        )}
+                        {/* **停車列の並べ替え・複製は専用画面でしかできない。**
+                            表の行編集は arrival/departure などの単純な列しか
+                            直せず、Trip Editor（`/trips/{pk}`）への入口がここに
+                            無いと、機能があっても辿り着けない */}
+                        {spec.table === "trips" && (
+                          <Link
+                            to={`/datasets/${datasetId}/trips/${row.pk}`}
+                            title="この便を編集する（停車列の並べ替え・複製など）"
+                            aria-label="この便を編集する"
+                          >
+                            ✎
+                          </Link>
+                        )}
+                        {/* **形状は便に対して割り当てるもの。** 一覧の行から
+                            その場で作れないと、Trip Editor を開いてからでないと
+                            経路を作れず遠回りになる（要件21）。既にある便は
+                            `shape_id` セル自体が Shape Editor へのリンクになる */}
+                        {spec.table === "trips" &&
+                          !row["shape_id"] &&
+                          onCreateShapeForTrip && (
+                            <button
+                              type="button"
+                              onClick={() => onCreateShapeForTrip(row)}
+                              disabled={editReason !== null}
+                              title={
+                                editReason ??
+                                "空の形状を作ってこの便に割り当て、停留所を結んだ下書きで形状編集画面を開きます"
+                              }
+                              aria-label="この便の形状を作成する"
+                              className="disabled:opacity-40"
+                            >
+                              📐
+                            </button>
+                          )}
+                        {/* **点列はここからしか開かない。** 形状で絞らない
+                            `shape_points` の一覧は全形状の点が並ぶだけで意味を持たない */}
+                        {spec.table === "shapes" &&
+                          typeof row["shape_id"] === "string" && (
+                            <Link
+                              to={
+                                `/datasets/${datasetId}/tables/shape_points` +
+                                `?f=shape_id:eq:${encodeURIComponent(row["shape_id"])}`
+                              }
+                              title="この形状の点を表で見る"
+                              aria-label="この形状の点を表で見る"
+                            >
+                              ⋯
+                            </Link>
+                          )}
+                        {/* **曜日パターン・例外日は専用画面でしかできない。**
+                            services 自体は service_id しか持たず、Calendar Editor
+                            （`/services/{pk}`）への入口がここに無いと、
+                            行を作った後どこで曜日を決めればいいか分からない */}
+                        {spec.table === "services" && (
+                          <Link
+                            to={`/datasets/${datasetId}/services/${row.pk}`}
+                            title="運行日（曜日パターン・例外日）を編集する"
+                            aria-label="運行日を編集する"
+                          >
+                            📅
+                          </Link>
+                        )}
+                        {/* services は座標を持たないため、地図リンクの対象外
+                            （「座標が無い」という警告は意味を持たない） */}
+                        {spec.table !== "services" &&
+                          (spec.has_geometry ||
+                            spec.table === "trips" ||
+                            spec.table === "routes") &&
+                          (mapLink ? (
+                            <Link
+                              to={mapLink}
+                              title="地図で見る"
+                              aria-label="地図で見る"
+                              className={
+                                spec.table === "stops"
+                                  ? "rounded border border-slate-300 px-1.5 py-0.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                  : undefined
+                              }
+                            >
+                              {spec.table === "stops" ? "地図" : "🗺"}
+                            </Link>
+                          ) : spec.table !== "stops" ? (
+                            // 座標が無い行。**空欄にせず理由が分かるようにする**
+                            <span
+                              className="cursor-help text-amber-600 dark:text-amber-400"
+                              title="座標が設定されていないため地図に表示できません"
+                            >
+                              ⚠
+                            </span>
+                          ) : null)}
+                      </span>
+                    )}
                   </td>
                 )}
               </tr>

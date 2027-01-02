@@ -7,6 +7,8 @@ DB を使わない単体テスト。**ホワイトリスト照合が効いてい
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from app.api.params import (
@@ -404,10 +406,15 @@ def test_keyword_filter_is_none_without_search_columns() -> None:
     """検索対象列を宣言していないテーブルでは無効化する。
 
     全 TEXT 列を OR で引く実装にすると索引が使われず、数万行で遅くなる。
+    （現在の全テーブルは検索対象を持つため、ここでは宣言を外して確かめる）
     """
     resolver = resolver_for("calendar_dates")
+    without_search = ColumnResolver(
+        info=resolver.info,
+        file_spec=replace(resolver.file_spec, keyword_search_columns=()),
+    )
 
-    assert build_keyword_filter(resolver, "20260401", dataset_id=1) is None
+    assert build_keyword_filter(without_search, "20260401", dataset_id=1) is None
 
 
 def test_keyword_filter_ignores_blank() -> None:

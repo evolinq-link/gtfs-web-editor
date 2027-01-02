@@ -408,6 +408,7 @@ def create_row(
     _apply_create_defaults(session, dataset.id, info, values)
     _link_jp_pattern(session, info, dataset.id, values)
     _validate_reference_targets(session, info, dataset.id, values)
+    _validate_new_stop_time_sequence(session, info, values)
     _check_row_integrity(info, info.model(), values)
     _validate_stop_parent(session, dataset.id, info, None, values)
     _check_single_child(session, info, values)
@@ -564,6 +565,44 @@ def _check_single_child(session: Session, info: TableInfo, values: dict[str, Any
         code="ROW_EXISTS",
         details={"table": info.name, "pk": int(existing)},
     )
+
+
+def _validate_new_stop_time_sequence(
+    session: Session, info: TableInfo, values: dict[str, Any]
+) -> None:
+    """新規 stop_time の stop_sequence を既存行と衝突・逆転させない。
+
+    同じ便の中で stop_sequence は順序そのものである。重複は DB の一意制約でも
+    止まるが、利用者にどの入力が悪いか返すため先に検査する。既存の最大値より
+    小さい値を許すと、黙って途中に割り込み前後の時刻と矛盾する行を作れるため、
+    新規追加は末尾（最大値より大きい値）に限る。途中への追加・並べ替えは
+    便詳細の停車列編集（全置換）で行う。
+    """
+    if info.name != "stop_times":
+        return
+    trip_pk = values.get("trip_pk")
+    sequence = values.get("stop_sequence")
+    if trip_pk is None or not isinstance(sequence, int):
+        return
+    from app.models.gtfs.core import StopTime
+
+    sequences = list(
+        session.scalars(select(StopTime.stop_sequence).where(StopTime.trip_pk == trip_pk))
+    )
+    if not sequences:
+        return
+    if sequence in sequences:
+        raise ValidationError(
+            "同じ便に同じ stop_sequence が既にあります。別の順序を指定してください。",
+            details={"field": "stop_sequence", "stop_sequence": sequence},
+        )
+    maximum = max(sequences)
+    if sequence <= maximum:
+        raise ValidationError(
+            f"stop_sequence はこの便の既存の最大値（{maximum}）より大きい値にしてください。"
+            "途中への追加・並べ替えは便詳細の停車列編集で行ってください。",
+            details={"field": "stop_sequence", "stop_sequence": sequence, "max_existing": maximum},
+        )
 
 
 def _reject_key_change(
@@ -750,6 +789,15 @@ def update_row(
     values = resolve_input(info, resolver.file_spec, payload, partial=True)
     _link_jp_pattern(session, info, dataset.id, values)
     _validate_reference_targets(session, info, dataset.id, values)
+    if (
+        info.name == "stop_times"
+        and "stop_sequence" in values
+        and values["stop_sequence"] != getattr(row, "stop_sequence", None)
+    ):
+        raise ValidationError(
+            "stop_sequence は行単位では変更できません。便詳細の停車列編集で並べ替えてください。",
+            details={"field": "stop_sequence"},
+        )
     _check_row_integrity(info, row, values)
     _validate_stop_parent(session, dataset.id, info, row, values)
     _reject_key_change(info, resolver.file_spec, row, values)

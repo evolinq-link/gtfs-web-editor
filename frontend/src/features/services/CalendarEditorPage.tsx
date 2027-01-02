@@ -152,7 +152,36 @@ export function CalendarEditorPage() {
     );
   }
   if (detail.isError || !detail.data) {
-    return <p className="text-sm text-rose-700">運行日を読み込めませんでした。</p>;
+    return (
+      <div className="space-y-2">
+        <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">
+          {ApiError.is(detail.error)
+            ? describeError(detail.error).message
+            : "運行日を読み込めませんでした。"}
+        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            onClick={() => void detail.refetch()}
+            className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            再試行
+          </button>
+          <Link
+            to={`/datasets/${datasetId}/tables/services`}
+            className="text-sky-700 hover:underline dark:text-sky-400"
+          >
+            運行日の一覧へ
+          </Link>
+          <Link
+            to={`/datasets/${datasetId}`}
+            className="text-sky-700 hover:underline dark:text-sky-400"
+          >
+            Dataset の概要へ
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const service = detail.data;

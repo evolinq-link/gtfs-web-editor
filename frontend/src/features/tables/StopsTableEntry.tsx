@@ -673,7 +673,7 @@ export function StopsTableEntry({
                         : "border-b border-slate-100 last:border-0 dark:border-slate-800"
                     }
                   >
-                    <td className="whitespace-nowrap px-2 py-1 align-top text-slate-500 dark:text-slate-400">
+                    <td className="whitespace-nowrap px-2 py-0.5 align-top text-slate-500 dark:text-slate-400">
                       {row.original && (
                         <input
                           type="checkbox"
@@ -727,7 +727,7 @@ export function StopsTableEntry({
                               : "自動 (0: 停留所・のりば)"
                           : "未設定";
                         return (
-                          <td key={column.name} data-stop-row={row.key} data-stop-column={column.name} className="px-1 py-1 align-top">
+                          <td key={column.name} data-stop-row={row.key} data-stop-column={column.name} className="px-1 py-0.5 align-top">
                             <select
                               aria-label={`${rowIndex + 1}行目 ${column.label}`}
                               value={manual}
@@ -760,7 +760,7 @@ export function StopsTableEntry({
                           key={column.name}
                           data-stop-row={row.key}
                           data-stop-column={column.name}
-                          className={`px-1 py-1 align-top ${
+                          className={`px-1 py-0.5 align-top ${
                             column.name === "stop_lat" ? "whitespace-nowrap" : ""
                           }`}
                         >
@@ -802,21 +802,23 @@ export function StopsTableEntry({
                       );
                     })}
                     <td
-                      className={`sticky right-0 z-[1] whitespace-nowrap px-1 py-1 align-top ${
+                      className={`sticky right-0 z-[1] whitespace-nowrap px-1 py-0.5 align-top ${
                         rowErrors.length > 0
                           ? "bg-rose-50 dark:bg-rose-950"
                           : "bg-white dark:bg-slate-950"
                       }`}
                     >
                       {row.original && originalRow ? (
-                        <span className="inline-flex flex-wrap items-center gap-1">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
                           {hasCoords && (
                             <Link
                               to={`/datasets/${datasetId}/map?focus_lat=${encodeURIComponent(
                                 String(lat),
                               )}&focus_lon=${encodeURIComponent(
                                 String(lon),
-                              )}&focus_stop_pk=${row.original.pk}`}
+                              )}&focus_stop_id=${encodeURIComponent(
+                                row.original.values.stop_id ?? "",
+                              )}`}
                               aria-label="地図で見る"
                               className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                             >

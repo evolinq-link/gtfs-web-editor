@@ -140,10 +140,32 @@ body {
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow);
 }
-.dataset-sidebar > div:first-child { padding: .25rem .25rem 1rem; border-bottom: 1px solid var(--ui-border); overflow-wrap: anywhere; }
+.dataset-sidebar > .dataset-sidebar-body > div:first-child { padding: .25rem .25rem 1rem; border-bottom: 1px solid var(--ui-border); overflow-wrap: anywhere; }
 .dataset-sidebar summary { padding-block: .5rem; }
 .dataset-sidebar a[aria-current="page"] { background: var(--ui-tint); color: var(--ui-accent); box-shadow: inset 3px 0 var(--ui-accent); }
 .dataset-sidebar a { overflow-wrap: anywhere; transition: none; }
+
+@media (min-width: 768px) {
+  .dataset-sidebar {
+    position: sticky;
+    top: 5.5rem;
+    max-height: calc(100dvh - 7rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .dataset-sidebar-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: .25rem;
+  }
+  .dataset-sidebar-footer {
+    flex-shrink: 0;
+    position: static;
+    margin-top: 0;
+  }
+}
 
 .table-workspace-results {
   border: 1px solid var(--ui-border);
@@ -156,24 +178,52 @@ body {
 @media (min-width: 1024px) and (min-height: 650px) {
   .app-shell:has(.table-workspace) {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     height: 100dvh;
   }
   .workspace:has(.table-workspace) {
     width: 100%;
     min-height: 0;
-    overflow: auto;
+    overflow: hidden;
   }
-  .dataset-layout:has(.table-workspace) { height: 100%; }
-  .dataset-layout:has(.table-workspace) > .dataset-sidebar {
+  .dataset-layout:has(.table-workspace) {
+    height: 100%;
     min-height: 0;
-    overflow: auto;
+    grid-template-rows: minmax(0, 1fr);
   }
-  .dataset-content:has(> .table-workspace) { min-height: 0; }
-  .table-workspace {
+  .dataset-layout:has(.table-workspace) > .dataset-sidebar {
+    position: static;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+  }
+  .dataset-layout:has(.table-workspace) > .dataset-sidebar > .dataset-sidebar-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: .25rem;
+  }
+  .dataset-layout:has(.table-workspace) > .dataset-sidebar > .dataset-sidebar-footer {
+    flex-shrink: 0;
+    position: static;
+    margin-top: 0;
+  }
+  .dataset-content:has(> .table-workspace) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .table-workspace {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
     height: 100%;
+    min-height: 0;
   }
   .table-workspace > * { flex-shrink: 0; }
   .table-workspace-results {
@@ -378,6 +428,15 @@ a:hover > .external-icon { opacity: 1; }
   .header-account button { padding-inline: .25rem; }
   .auth-card { padding: 1.25rem; }
   .page-heading > div { flex-basis: 100%; }
+}
+
+/* ライトモードの補助文字を読みやすくする（WCAG AA のコントラスト）。
+   Tailwind の slate-400 / slate-500 は白背景で薄すぎるため、ここだけ
+   一段暗い色へ寄せる。ダークモードの dark:* には影響しない。 */
+@media (prefers-color-scheme: light) {
+  .text-slate-400 { color: #5b6b80; }
+  .text-slate-500 { color: #475569; }
+  .placeholder\:text-slate-400::placeholder { color: #5b6b80; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -106,6 +106,7 @@ FEED_INFO = FileSpec(
         FieldSpec("feed_contact_email", T.EMAIL, OPT, "連絡先メール"),
         FieldSpec("feed_contact_url", T.URL, OPT, "連絡先 URL"),
     ),
+    keyword_search_columns=("feed_publisher_name", "feed_version"),
     reading_fields=(ReadingField("feed_publisher_name", Requirement.RECOMMENDED),),
 )
 
@@ -456,7 +457,7 @@ STOP_TIMES = FileSpec(
             default_value="1",
         ),
     ),
-    keyword_search_columns=(),
+    keyword_search_columns=("trip_id", "stop_id", "stop_headsign"),
     reading_fields=(ReadingField("stop_headsign", Requirement.RECOMMENDED),),
 )
 
@@ -525,7 +526,7 @@ CALENDAR_DATES = FileSpec(
             ),
         ),
     ),
-    keyword_search_columns=(),
+    keyword_search_columns=("service_id", "date"),
 )
 
 SHAPES = FileSpec(
@@ -570,7 +571,7 @@ FREQUENCIES = FileSpec(
             ),
         ),
     ),
-    keyword_search_columns=(),
+    keyword_search_columns=("trip_id",),
 )
 
 TRANSFERS = FileSpec(
@@ -645,7 +646,14 @@ TRANSFERS = FileSpec(
         ),
         FieldSpec("min_transfer_time", T.INTEGER, OPT, "最低乗換時間（秒）", min_value=0),
     ),
-    keyword_search_columns=(),
+    keyword_search_columns=(
+        "from_stop_id",
+        "to_stop_id",
+        "from_route_id",
+        "to_route_id",
+        "from_trip_id",
+        "to_trip_id",
+    ),
 )
 
 FARE_ATTRIBUTES = FileSpec(
@@ -737,7 +745,13 @@ FARE_RULES = FileSpec(
         FieldSpec("destination_id", T.TEXT, OPT, "着地ゾーン"),
         FieldSpec("contains_id", T.TEXT, OPT, "経由ゾーン"),
     ),
-    keyword_search_columns=(),
+    keyword_search_columns=(
+        "fare_id",
+        "route_id",
+        "origin_id",
+        "destination_id",
+        "contains_id",
+    ),
 )
 
 LICENSES = FileSpec(

@@ -165,11 +165,19 @@ export function FaresPage() {
 
   if (summary.isError) {
     return (
-      <QueryError
-        message="運賃の設定を取得できませんでした。"
-        error={summary.error}
-        onRetry={() => void summary.refetch()}
-      />
+      <div className="space-y-2">
+        <QueryError
+          message="運賃の設定を取得できませんでした。"
+          error={summary.error}
+          onRetry={() => void summary.refetch()}
+        />
+        <Link
+          to={`/datasets/${datasetId}`}
+          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+        >
+          Dataset の概要へ
+        </Link>
+      </div>
     );
   }
 

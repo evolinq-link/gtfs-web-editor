@@ -93,8 +93,25 @@ test.describe("表編集の回帰", () => {
     const link = page.getByRole("link", { name: "地図で見る", exact: true }).first();
     await expect(link).toBeInViewport();
     await link.click();
-    await expect(page).toHaveURL(/focus_stop_pk=\d+/);
+    await expect(page).toHaveURL(/focus_stop_id=[^&]+/);
     await expect(page.getByText(/^対象停留所 /).first()).toBeVisible();
+  });
+
+  test("編集中にEscで破棄するときは確認する", async ({ page }) => {
+    const path = await e2eDatasetPath(page);
+    await page.goto(path + "/tables/calendar");
+    await expect(page.getByText("2026/04/01", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "編集", exact: true }).first().click();
+    const start = page.getByLabel("開始日", { exact: true });
+    await start.fill("2026-04-02");
+    await start.press("Escape");
+    const dialog = page.getByRole("dialog", { name: "未保存の変更があります" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "編集を続ける" }).click();
+    await expect(start).toHaveValue("2026-04-02");
+    await start.press("Escape");
+    await dialog.getByRole("button", { name: "変更を破棄" }).click();
+    await expect(page.getByRole("button", { name: "編集", exact: true }).first()).toBeVisible();
   });
 
   test("calendarの日付を編集し、移動取消で下書きを保持する", async ({ page }) => {
@@ -111,6 +128,7 @@ test.describe("表編集の回帰", () => {
     await page.locator("aside").getByRole("link", { name: "概要", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "未保存の変更があります" });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "保存して移動" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "編集を続ける" })).toBeFocused();
     const box = await dialog.boundingBox();
     const viewport = page.viewportSize();

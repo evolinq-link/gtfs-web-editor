@@ -428,6 +428,49 @@ def test_new_stop_time_keeps_explicit_pickup_and_dropoff(
     assert response.json()["drop_off_type"] == 3
 
 
+def test_new_stop_time_rejects_duplicate_and_reversed_sequence(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """同じ便の stop_sequence は重複させず、既存より小さい値で逆転させない。"""
+    trip = client.get(url(dataset, "trips"), params={"trip_id": "T1"}).json()["items"][0]
+    stop = find_stop(client, dataset, "S1")
+    before = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"]
+    sequences = [item["stop_sequence"] for item in before]
+    assert sequences
+
+    for invalid in (sequences[0], min(sequences) - 1 if min(sequences) > 0 else 0):
+        response = client.post(
+            url(dataset, "stop-times"),
+            json={
+                "version": trip["version"],
+                "trip_id_pk": trip["pk"],
+                "stop_id_pk": stop["pk"],
+                "stop_sequence": invalid,
+            },
+        )
+        assert response.status_code == 422, response.text
+        assert response.json()["error"]["details"]["field"] == "stop_sequence"
+
+    after = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"]
+    assert [item["stop_sequence"] for item in after] == sequences
+
+
+def test_update_stop_time_rejects_sequence_change(client: TestClient, dataset: Dataset) -> None:
+    """stop_sequence の変更は行編集で行わせない（並べ替えは専用画面の全置換）。"""
+    trip = client.get(url(dataset, "trips"), params={"trip_id": "T1"}).json()["items"][0]
+    target = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"][0]
+
+    response = client.patch(
+        url(dataset, f"stop-times/{target['pk']}"),
+        json={"version": trip["version"], "stop_sequence": max(100, target["stop_sequence"] + 1)},
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "stop_sequence"
+    current = client.get(url(dataset, f"stop-times/{target['pk']}")).json()
+    assert current["stop_sequence"] == target["stop_sequence"]
+
+
 # =============================================================================
 # 削除と参照整合性（要件16）
 # =============================================================================

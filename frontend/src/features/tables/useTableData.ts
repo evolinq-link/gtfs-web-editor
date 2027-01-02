@@ -96,6 +96,7 @@ export function useTableRows(
   resource: string | undefined,
   table: string | undefined,
   params: TableQueryParams,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: queryKeys.table(datasetId, table ?? "", params as Record<string, unknown>),
@@ -103,7 +104,7 @@ export function useTableRows(
       api.get<TableListResponse>(`/api/datasets/${datasetId}/${resource ?? ""}`, {
         query: toQuery(params),
       }),
-    enabled: Boolean(resource),
+    enabled: Boolean(resource) && enabled,
   });
 }
 

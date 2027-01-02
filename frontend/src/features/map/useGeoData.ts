@@ -73,8 +73,11 @@ export function useGeoStops(
 
   return useQuery({
     queryKey: queryKeys.geoStops(datasetId, params),
-    queryFn: () =>
-      api.get<FeatureCollection>(`/api/datasets/${datasetId}/geo/stops`, { query: params }),
+    queryFn: ({ signal }) =>
+      api.get<FeatureCollection>(`/api/datasets/${datasetId}/geo/stops`, {
+        query: params,
+        signal,
+      }),
     enabled,
     // 移動中に空の地図を見せない
     placeholderData: keepPreviousData,
@@ -86,8 +89,11 @@ export function useGeoShapes(datasetId: number, bounds: Bounds | null, enabled: 
 
   return useQuery({
     queryKey: ["dataset", datasetId, "geo", "shapes", { bbox }],
-    queryFn: () =>
-      api.get<FeatureCollection>(`/api/datasets/${datasetId}/geo/shapes`, { query: { bbox } }),
+    queryFn: ({ signal }) =>
+      api.get<FeatureCollection>(`/api/datasets/${datasetId}/geo/shapes`, {
+        query: { bbox },
+        signal,
+      }),
     enabled,
     placeholderData: keepPreviousData,
   });

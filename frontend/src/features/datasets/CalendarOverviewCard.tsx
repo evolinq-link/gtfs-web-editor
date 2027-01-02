@@ -357,6 +357,12 @@ export function CalendarOverviewCard({
           広い画面で余白ばかりになる。高さは横幅の 9%（1 マス ≒ 横幅の 1/7 に
           対して少し低め）とし、狭い画面でも読める下限と、広すぎる画面で縦に
           伸びすぎない上限を付ける（`cqw` = この枠の幅の 1%） */}
+      {overview.isPending ? (
+        <div className="@container mt-3 w-full" role="status">
+          <span className="sr-only">運行日カレンダーを読み込み中…</span>
+          <Skeleton className="h-72 w-full" />
+        </div>
+      ) : (
       <div className="@container mt-3 w-full">
         {months.map((month) => (
           <div key={`${month.getFullYear()}-${month.getMonth()}`}>
@@ -457,8 +463,13 @@ export function CalendarOverviewCard({
                     {running && (
                       <span className="mt-0.5 block min-w-0 overflow-hidden leading-tight">
                         {visibleRoutes.slice(0, 3).map((route) => (
-                          <span key={route.pk} className="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title={route.name}>
-                            {route.name}
+                          <span
+                            key={route.pk}
+                            className="block w-full min-w-0 truncate"
+                            style={{ whiteSpace: "nowrap" }}
+                            title={route.name}
+                          >
+                            {route.name.replace(/\s+/g, " ").trim()}
                             {routePk !== "" && (
                               <span className="ml-1 text-slate-500 dark:text-slate-400">
                                 {route.trip_count} 便
@@ -480,6 +491,7 @@ export function CalendarOverviewCard({
           </div>
         ))}
       </div>
+      )}
 
       {/* --- 選んだ日 ------------------------------------------------------ */}
       {selected && (
@@ -605,7 +617,7 @@ export function CalendarOverviewCard({
         </div>
       )}
 
-      {overview.isFetching && (
+      {overview.isFetching && !overview.isPending && (
         <div role="status" className="mt-2">
           <span className="sr-only">運行日の概要を読み込み中…</span>
           <Skeleton className="h-3 w-40" />
