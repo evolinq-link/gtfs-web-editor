@@ -890,6 +890,7 @@ export function TableViewerPage() {
   // 新しい行」が混在して見える。行と件数を同じタイミングで切り替える。
   const displayedRowCount =
     (!hasActiveQuery ? data?.total : undefined) ?? rowCountCache;
+  const countBusy = refreshing || saving;
 
   return (
     <div className="table-workspace space-y-3">
@@ -902,10 +903,10 @@ export function TableViewerPage() {
           </span>
         </h1>
         <span className="text-sm text-slate-600 dark:text-slate-300">
-          {displayedRowCount !== undefined && !refreshing
+          {displayedRowCount !== undefined && !countBusy
             ? `全 ${displayedRowCount.toLocaleString()} 行`
             : ""}
-          {filteredTotal !== null && !refreshing
+          {filteredTotal !== null && !countBusy
             ? ` / 条件一致 ${filteredTotal.toLocaleString()} 件`
             : ""}
         </span>
@@ -1335,6 +1336,7 @@ export function TableViewerPage() {
                   : null
               }
               visibleStops={data.items}
+              allowBlankRows={!hasActiveQuery && (data.total ?? 0) === 0}
               selected={selected}
               onToggleSelect={toggleSelect}
               onToggleAll={toggleAll}
@@ -1395,7 +1397,7 @@ export function TableViewerPage() {
               total={data?.total ?? null}
               hasMore={data?.has_more ?? false}
               rowCount={data?.items.length ?? 0}
-              loading={initialLoading}
+              loading={initialLoading || refreshing || saving}
               keyset={keyset}
               canGoBack={keyset ? cursorStack.length > 0 : page > 1}
               onPageChange={(next) => updateSearch({ page: String(next) })}

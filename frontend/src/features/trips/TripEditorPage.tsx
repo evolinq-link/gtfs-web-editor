@@ -902,6 +902,15 @@ function TripEditorPageContent() {
         </p>
       )}
 
+      <TripRoutePreview
+        mapPath={`/datasets/${datasetId}/map?trip_pk=${tripPk}${
+          trip.route ? `&route_pk=${trip.route.pk}` : ""
+        }`}
+        routeColor={trip.route?.route_color}
+        shape={shape}
+        stops={stops}
+      />
+
       <ConfirmDialog
         open={discardEditOpen}
         title="未保存の変更があります"
@@ -953,6 +962,125 @@ function TripEditorPageContent() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * 便の経路（形状）と停留所を軽量な SVG で示すプレビュー。
+ *
+ * 便詳細ページは停車が少ないと下半分が大きく空くため、地図画面を開かずに
+ * 経路の向きと停留所の位置を確認できる入口を置く。Leaflet を読み込まず、
+ * 取得済みの `tripMap` の座標だけを使う。
+ */
+function TripRoutePreview({
+  mapPath,
+  routeColor,
+  shape,
+  stops,
+}: {
+  mapPath: string;
+  routeColor: string | null | undefined;
+  shape: TripMap["shape"];
+  stops: TripMap["stops"];
+}) {
+  const rawLine = shape?.geometry?.coordinates ?? [];
+  const line =
+    rawLine.length > 600
+      ? rawLine.filter(
+          (_, index) => index % Math.ceil(rawLine.length / 600) === 0,
+        )
+      : rawLine;
+  const stopPoints = stops.flatMap((item) => {
+    const coordinate = item.geometry?.coordinates;
+    if (!coordinate) return [];
+    const label = item.stop?.stop_name ?? item.stop?.stop_id ?? item.raw_stop_id ?? "";
+    return [{ coordinate, label }];
+  });
+  const allPoints = [
+    ...line.map((coordinate) => ({ coordinate })),
+    ...stopPoints,
+  ];
+  if (allPoints.length === 0) return null;
+
+  const lons = allPoints.map((item) => item.coordinate[0]);
+  const lats = allPoints.map((item) => item.coordinate[1]);
+  const minLon = Math.min(...lons);
+  const maxLon = Math.max(...lons);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const midLat = (minLat + maxLat) / 2;
+  const lonScale = Math.cos((midLat * Math.PI) / 180);
+  const width = 1000;
+  const height = 240;
+  const padding = 16;
+  const spanX = Math.max((maxLon - minLon) * lonScale, 1e-6);
+  const spanY = Math.max(maxLat - minLat, 1e-6);
+  const scale = Math.min(
+    (width - padding * 2) / spanX,
+    (height - padding * 2) / spanY,
+  );
+  const offsetX = (width - spanX * scale) / 2;
+  const offsetY = (height - spanY * scale) / 2;
+  const project = ([lon, lat]: [number, number]): [number, number] => [
+    offsetX + (lon - minLon) * lonScale * scale,
+    height - (offsetY + (lat - minLat) * scale),
+  ];
+  const path = line.map((coordinate) => project(coordinate).join(",")).join(" ");
+  const lineColor = /^[0-9a-fA-F]{6}$/.test(routeColor ?? "")
+    ? `#${routeColor}`
+    : "#0284c7";
+
+  return (
+    <section className="rounded border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-1 flex flex-wrap items-baseline gap-2">
+        <h2 className="text-sm font-medium">経路プレビュー</h2>
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          {shape
+            ? `形状 ${shape.shape_id} / ${shape.point_count.toLocaleString()} 点`
+            : "形状なし（停留所の位置のみ）"}
+        </span>
+        <Link
+          to={mapPath}
+          className="ml-auto text-xs text-sky-700 hover:underline dark:text-sky-400"
+        >
+          地図で見る
+        </Link>
+      </div>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-56 w-full"
+        role="img"
+        aria-label="便の経路プレビュー"
+      >
+        {line.length > 1 && (
+          <polyline
+            points={path}
+            fill="none"
+            stroke={lineColor}
+            strokeWidth={4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+        {stopPoints.map((point, index) => {
+          const [cx, cy] = project(point.coordinate);
+          const endpoint = index === 0 || index === stopPoints.length - 1;
+          return (
+            <circle
+              key={`${index}-${point.label}`}
+              cx={cx}
+              cy={cy}
+              r={endpoint ? 6 : 4}
+              fill={endpoint ? "#0369a1" : "#ffffff"}
+              stroke="#0369a1"
+              strokeWidth={2}
+            >
+              <title>{`${index + 1}. ${point.label}`}</title>
+            </circle>
+          );
+        })}
+      </svg>
+    </section>
   );
 }
 

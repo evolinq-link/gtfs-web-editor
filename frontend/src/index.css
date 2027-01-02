@@ -182,12 +182,28 @@ body {
 }
 
 .table-workspace-results {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: .5rem;
+  min-height: 0;
+}
+.table-workspace-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
   border: 1px solid var(--ui-border);
   border-radius: .5rem;
   background: var(--ui-surface);
 }
-.table-workspace-scroll { border-radius: .5rem .5rem 0 0; }
-.table-workspace-pagination { border-top: 1px solid var(--ui-border); }
+.table-workspace-scroll input.reference-picker-input { width: 7rem; }
+.table-workspace-pagination {
+  flex-shrink: 0;
+  margin-top: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: .5rem;
+  background: var(--ui-surface);
+}
 
 @media (min-width: 1024px) and (min-height: 650px) {
   .app-shell:has(.table-workspace) {
@@ -248,10 +264,10 @@ body {
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
-    min-height: 12rem;
+    min-height: 0;
   }
   .table-workspace-scroll {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-height: 0;
     max-height: none;
   }
@@ -453,10 +469,13 @@ a:hover > .external-icon { opacity: 1; }
 /* ライトモードの補助文字を読みやすくする（WCAG AA のコントラスト）。
    Tailwind の slate-400 / slate-500 は白背景で薄すぎるため、ここだけ
    一段暗い色へ寄せる。ダークモードの dark:* には影響しない。 */
+/* 補助文字は小さいサイズでも白背景・淡い背景で読みやすい濃さにする。 */
 @media (prefers-color-scheme: light) {
-  .text-slate-400 { color: #5b6b80; }
-  .text-slate-500 { color: #475569; }
-  .placeholder\:text-slate-400::placeholder { color: #5b6b80; }
+  .text-slate-400 { color: #47566a; }
+  .text-slate-500 { color: #3b4a5d; }
+  .placeholder\:text-slate-400::placeholder { color: #47566a; }
+  input::placeholder,
+  textarea::placeholder { color: #47566a; opacity: 1; }
 }
 
 /* ダークモードでも補助文字が背景に埋もれないようにする。Tailwind の
@@ -465,6 +484,8 @@ a:hover > .external-icon { opacity: 1; }
   .text-slate-400,
   .text-slate-500 { color: var(--color-slate-300); }
   .placeholder\:text-slate-400::placeholder { color: var(--color-slate-400); }
+  input::placeholder,
+  textarea::placeholder { color: var(--color-slate-400); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
