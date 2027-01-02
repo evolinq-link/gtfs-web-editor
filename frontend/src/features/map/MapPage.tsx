@@ -2,10 +2,9 @@ import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 
-import type L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { LeafletMap, useMap, useMapEvents } from "../../lib/leafletMap";
+import { LeafletMap, useMap } from "../../lib/leafletMap";
 
 import { FilterableSelect } from "../../components/FilterableSelect";
 import { Icon } from "../../components/Icon";
@@ -29,7 +28,8 @@ import type { GisFeature } from "../gis-layers/useGisLayers";
 import { GisPointLayer } from "./GisPointLayer";
 import { GisPolygonLayer } from "./GisPolygonLayer";
 import { GisPolygonLegend } from "./GisPolygonLegend";
-import { BBOX_DEBOUNCE_MS, CLUSTER_MAX_ZOOM, JAPAN_CENTER, JAPAN_ZOOM } from "./mapConfig";
+import { CLUSTER_MAX_ZOOM, JAPAN_CENTER, JAPAN_ZOOM } from "./mapConfig";
+import { MapBoundsWatcher } from "./MapBoundsWatcher";
 import { MapTileLayer, TileErrorNotice } from "./MapTileLayer";
 import { describeDatasetShapes, describeRouteShapes } from "./shapeVisibility";
 import { useTileLoadState } from "./useTileLoadState";
@@ -60,45 +60,6 @@ function emptyGisLayerState(): Record<GisLayerType, boolean> {
  * Route / Trip を選んだときは bbox 取得をやめ、対象だけを 1 リクエストで
  * 取って描く（API 設計 6-8）。
  */
-
-/** 地図の移動を監視して bbox を報告する。移動中は取得しない。 */
-function BoundsWatcher({ onChange }: { onChange: (bounds: Bounds, zoom: number) => void }) {
-  const timer = useRef<number | null>(null);
-
-  const report = (map: L.Map) => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    // `moveend` から少し待つ。ドラッグ中に毎フレーム取得すると
-    // リクエストが溢れる（UI 設計 7章の再取得の抑制）
-    timer.current = window.setTimeout(() => {
-      const bounds = map.getBounds();
-      onChange(
-        {
-          minLon: bounds.getWest(),
-          minLat: bounds.getSouth(),
-          maxLon: bounds.getEast(),
-          maxLat: bounds.getNorth(),
-        },
-        map.getZoom(),
-      );
-    }, BBOX_DEBOUNCE_MS);
-  };
-
-  const map = useMapEvents({
-    moveend: () => report(map),
-    zoomend: () => report(map),
-  });
-
-  useEffect(() => {
-    report(map);
-    return () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-    };
-    // 初回だけ現在の表示範囲を報告する
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return null;
-}
 
 /**
  * 初期表示位置を決める。
@@ -768,7 +729,7 @@ export function MapPage() {
           >
             <MapTileLayer state={tileState} />
             <InitialView bounds={initialBounds} focus={focus} />
-            <BoundsWatcher
+            <MapBoundsWatcher
               onChange={(next, nextZoom) => {
                 setBounds(next);
                 setZoom(nextZoom);

@@ -50,6 +50,11 @@ interface ShapeEditLayerProps {
    */
   routeSelection: Set<number>;
   onToggleRouteSelect: (index: number) => void;
+  /**
+   * 停留所を選ぶモードのときは false。形状の線と点は見せるが、
+   * クリック・ドラッグ・頂点の選択は受け付けない（停留所のクリックを遮らない）。
+   */
+  interactive?: boolean;
 }
 
 /** 下書きが空でも編集を始められるよう、線が引けない場合も落ちないこと。 */
@@ -69,6 +74,7 @@ export function ShapeEditLayer({
   onRemove,
   routeSelection,
   onToggleRouteSelect,
+  interactive = true,
 }: ShapeEditLayerProps) {
   const map = useMap();
   const renderer = useMemo(() => L.canvas({ padding: 0.3 }), []);
@@ -78,7 +84,7 @@ export function ShapeEditLayer({
   // --- 地図クリック（モードごとの意味が変わる）------------------------------
   useMapEvents({
     click: (event) => {
-      if (dragging.current) return;
+      if (!interactive || dragging.current) return;
       const { lat, lng } = event.latlng;
       if (mode === "append") {
         onAppend(lat, lng);
@@ -145,32 +151,35 @@ export function ShapeEditLayer({
             : "#b91c1c",
         fillColor: routePicked ? "#3b82f6" : isEnd ? "#f59e0b" : "#ef4444",
         fillOpacity: 1,
+        interactive,
       });
-      marker.on("click", (event) => {
-        // 頂点のクリックを地図のクリックとして扱わせない
-        L.DomEvent.stopPropagation(event);
-        if (dragging.current) return;
-        if (mode === "delete") onRemove(index);
-        else if (mode === "route") onToggleRouteSelect(index);
-        else onSelect(index);
-      });
-      // **掴めることをカーソルで示す。** 見た目が同じだと押せると思われない
-      marker.on("mouseover", () => {
-        if (mode === "select" && !dragging.current) {
-          map.getContainer().style.cursor = "grab";
-        }
-      });
-      marker.on("mouseout", () => {
-        if (!dragging.current) {
-          map.getContainer().style.cursor =
-            mode === "select" ? "" : "crosshair";
-        }
-      });
-      marker.bindTooltip(
-        `#${index + 1}${index === 0 ? "（始点）" : index === points.length - 1 ? "（終点）" : ""}` +
-          (routePicked ? "・経路の経由地" : ""),
-        { direction: "top" },
-      );
+      if (interactive) {
+        marker.on("click", (event) => {
+          // 頂点のクリックを地図のクリックとして扱わせない
+          L.DomEvent.stopPropagation(event);
+          if (dragging.current) return;
+          if (mode === "delete") onRemove(index);
+          else if (mode === "route") onToggleRouteSelect(index);
+          else onSelect(index);
+        });
+        // **掴めることをカーソルで示す。** 見た目が同じだと押せると思われない
+        marker.on("mouseover", () => {
+          if (mode === "select" && !dragging.current) {
+            map.getContainer().style.cursor = "grab";
+          }
+        });
+        marker.on("mouseout", () => {
+          if (!dragging.current) {
+            map.getContainer().style.cursor =
+              mode === "select" ? "" : "crosshair";
+          }
+        });
+        marker.bindTooltip(
+          `#${index + 1}${index === 0 ? "（始点）" : index === points.length - 1 ? "（終点）" : ""}` +
+            (routePicked ? "・経路の経由地" : ""),
+          { direction: "top" },
+        );
+      }
       layers.push(marker);
     });
 
@@ -188,11 +197,12 @@ export function ShapeEditLayer({
     onRemove,
     routeSelection,
     onToggleRouteSelect,
+    interactive,
   ]);
 
   // --- ワンクリックで掴んで動かす（canvas の点を直接ドラッグ）----------------
   useEffect(() => {
-    if (mode !== "select") return;
+    if (!interactive || mode !== "select") return;
 
     const container = map.getContainer();
     let index: number | null = null;
@@ -308,7 +318,7 @@ export function ShapeEditLayer({
       window.removeEventListener("mouseup", onWindowUp);
       if (index !== null) finish();
     };
-  }, [mode, points, map, renderer, onSelect, onMove]);
+  }, [interactive, mode, points, map, renderer, onSelect, onMove]);
 
   // --- 選択中の点にはハンドルも置く（細い点を確実に掴む / タッチ操作）--------
   const handleRef = useRef<L.Marker | null>(null);
@@ -317,7 +327,7 @@ export function ShapeEditLayer({
     handleRef.current?.remove();
     handleRef.current = null;
 
-    if (selected === null || mode !== "select") return;
+    if (!interactive || selected === null || mode !== "select") return;
     const point = points[selected];
     if (point === undefined) return;
 
@@ -364,27 +374,31 @@ export function ShapeEditLayer({
     return () => {
       handle.remove();
     };
-  }, [selected, points, mode, map, onMove]);
+  }, [interactive, selected, points, mode, map, onMove]);
 
   // --- カーソルでモードを示す ------------------------------------------------
   useEffect(() => {
     const container = map.getContainer();
-    container.style.cursor = mode === "select" ? "" : "crosshair";
+    container.style.cursor = !interactive
+      ? ""
+      : mode === "select"
+        ? ""
+        : "crosshair";
     return () => {
       container.style.cursor = "";
     };
-  }, [mode, map]);
+  }, [interactive, mode, map]);
 
   // --- 削除モードでは地図のダブルクリックズームを止める ----------------------
   // 続けて何点も消すと、間隔の短い2クリックがブラウザにダブルクリックとして
   // 拾われ、削除自体は正しく実行されても地図が意図せずズームしてしまう。
   useEffect(() => {
-    if (mode !== "delete") return;
+    if (!interactive || mode !== "delete") return;
     map.doubleClickZoom.disable();
     return () => {
       map.doubleClickZoom.enable();
     };
-  }, [mode, map]);
+  }, [interactive, mode, map]);
 
   return null;
 }

@@ -25,11 +25,16 @@ import { useToast } from "../../components/toastContext";
 import { describeError } from "../../lib/errors";
 import { useDatasetSummary } from "../datasets/useDatasets";
 import { JAPAN_CENTER, JAPAN_ZOOM } from "../map/mapConfig";
+import { MapBoundsWatcher } from "../map/MapBoundsWatcher";
 import { MapTileLayer, TileErrorNotice } from "../map/MapTileLayer";
 import { useTileLoadState } from "../map/useTileLoadState";
 import { StopsLayer } from "../map/StopsLayer";
-import { tripStopsToPoints } from "../map/mapPoints";
-import { useTripMap } from "../map/useGeoData";
+import { StopPickerLayer, SelectedStopsLayer } from "../map/StopPickerLayer";
+import { featuresToPoints, tripStopsToPoints } from "../map/mapPoints";
+import type { StopPoint } from "../map/mapPoints";
+import { useGeoStops, useTripMap } from "../map/useGeoData";
+import type { Bounds } from "../map/useGeoData";
+import { CreateTripFromStopsDialog } from "../trips/CreateTripFromStopsDialog";
 import { ShapeEditLayer } from "./ShapeEditLayer";
 import type { EditMode } from "./ShapeEditLayer";
 import {
@@ -41,6 +46,12 @@ import {
   simplifyDraft,
 } from "./shapeDraft";
 import type { DraftPoint } from "./shapeDraft";
+import {
+  addStop,
+  moveStop,
+  removeStopAt,
+  selectedStopPks,
+} from "./stopSelection";
 import {
   useMapMatch,
   useRecalcShapeDist,
@@ -175,6 +186,11 @@ export function ShapeEditorPage() {
   );
   const [saveOpen, setSaveOpen] = useState(false);
   const [recalc, setRecalc] = useState<RecalcResult | null>(null);
+  // --- 停留所を地図で選んで便を作る -------------------------------------------
+  const [pickStops, setPickStops] = useState(false);
+  const [pickedStops, setPickedStops] = useState<StopPoint[]>([]);
+  const [mapBounds, setMapBounds] = useState<Bounds | null>(null);
+  const [createTripOpen, setCreateTripOpen] = useState(false);
   /**
    * 「経路」モードで選んだ点（複数 / 要件21・22）。
    *
@@ -193,6 +209,25 @@ export function ShapeEditorPage() {
   const tripMap = useTripMap(datasetId, contextTripPk ?? undefined);
   const readonly = summary.data?.dataset.is_readonly ?? false;
   const editable = canEdit && !readonly;
+  const stopCandidates = useGeoStops(
+    datasetId,
+    mapBounds,
+    {},
+    pickStops && mapBounds !== null,
+  );
+  const candidateStops = useMemo(
+    () => featuresToPoints(stopCandidates.data?.features ?? []),
+    [stopCandidates.data],
+  );
+  const pickedPks = useMemo(() => selectedStopPks(pickedStops), [pickedStops]);
+  const pickedSelections = useMemo(
+    () =>
+      pickedStops.map((point, index) => ({
+        point,
+        sequence: index + 1,
+      })),
+    [pickedStops],
+  );
 
   // --- 取得した点列を下書きへ ------------------------------------------------
   const loadedPoints = pointsQuery.data?.points;
@@ -235,6 +270,9 @@ export function ShapeEditorPage() {
       else next.add(index);
       return next;
     });
+  }, []);
+  const handlePickStop = useCallback((point: StopPoint) => {
+    setPickedStops((previous) => addStop(previous, point));
   }, []);
 
   // **モードを離れたら選択も捨てる。** 経路の選択は「経路」モードでしか
@@ -554,6 +592,156 @@ export function ShapeEditorPage() {
       <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
         {/* --- 操作パネル --------------------------------------------------- */}
         <aside className="space-y-4 text-sm">
+          <section className="rounded border border-[var(--ui-border)] p-2">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
+              地図から便を作る
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setPickStops((previous) => !previous);
+                setMode("select");
+              }}
+              disabled={!editable}
+              aria-pressed={pickStops}
+              className={`w-full rounded border px-2 py-1 text-xs disabled:opacity-50 ${
+                pickStops
+                  ? "border-[var(--ui-accent)] bg-[var(--ui-accent)] text-white"
+                  : "border-[var(--ui-border)] hover:bg-[var(--ui-surface-subtle)]"
+              }`}
+            >
+              {pickStops ? "停留所の選択を終了" : "登録済みの停留所を表示して選ぶ"}
+            </button>
+            {!editable ? (
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                便を作るには Dataset の編集権限が必要です。
+              </p>
+            ) : pickStops ? (
+              <>
+                <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                  地図の停留所をクリックした順に停車します。同じ停留所をもう一度クリックすると
+                  循環・折り返しとして追加されます。
+                </p>
+                {stopCandidates.isPending && (
+                  <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                    停留所を読み込み中…
+                  </p>
+                )}
+                {stopCandidates.isError && (
+                  <p className="mt-1 text-xs text-[var(--state-error-text)]">
+                    {ApiError.is(stopCandidates.error)
+                      ? describeError(stopCandidates.error).message
+                      : "停留所を読み込めませんでした。"}
+                  </p>
+                )}
+                {stopCandidates.data?.truncated && (
+                  <p className="mt-1 text-xs text-[var(--state-warning-text)]">
+                    表示範囲内の停留所が多いため、一部のみ表示しています。地図を拡大してください。
+                  </p>
+                )}
+                {!stopCandidates.isPending &&
+                  !stopCandidates.isError &&
+                  candidateStops.length === 0 && (
+                    <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                      この表示範囲に停留所がありません。地図を移動・拡大してください。
+                    </p>
+                  )}
+              </>
+            ) : (
+              pickedStops.length > 0 && (
+                <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                  選択した停留所 {pickedStops.length} か所（「選ぶ」を押すと続きから選べます）
+                </p>
+              )
+            )}
+
+            {pickedStops.length > 0 && (
+              <div className="mt-2 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium">
+                    停車順（{pickedStops.length}）
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPickedStops([])}
+                    className="text-xs text-[var(--ui-text-muted)] hover:underline"
+                  >
+                    クリア
+                  </button>
+                </div>
+                <ol className="max-h-48 space-y-1 overflow-y-auto">
+                  {pickedStops.map((stop, index) => (
+                    <li
+                      key={`${stop.pk}-${index}`}
+                      className="flex items-center gap-1 rounded border border-[var(--ui-border)] px-1.5 py-1 text-xs"
+                    >
+                      <span className="w-5 shrink-0 text-right tabular-nums text-[var(--ui-text-muted)]">
+                        {index + 1}.
+                      </span>
+                      <span className="min-w-0 flex-1 truncate" title={stop.stopName}>
+                        {stop.stopName || "(名称なし)"}
+                        <span className="ml-1 text-[var(--ui-text-muted)]">
+                          {stop.stopId}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPickedStops((previous) =>
+                            moveStop(previous, index, -1),
+                          )
+                        }
+                        disabled={index === 0}
+                        aria-label={`${stop.stopName || stop.stopId} を上へ`}
+                        className="rounded border border-[var(--ui-border)] px-1 disabled:opacity-30"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPickedStops((previous) =>
+                            moveStop(previous, index, 1),
+                          )
+                        }
+                        disabled={index === pickedStops.length - 1}
+                        aria-label={`${stop.stopName || stop.stopId} を下へ`}
+                        className="rounded border border-[var(--ui-border)] px-1 disabled:opacity-30"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPickedStops((previous) =>
+                            removeStopAt(previous, index),
+                          )
+                        }
+                        aria-label={`${stop.stopName || stop.stopId} を削除`}
+                        className="rounded border border-[var(--ui-border)] px-1 text-[var(--state-error-text)]"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <button
+                  type="button"
+                  onClick={() => setCreateTripOpen(true)}
+                  disabled={pickedStops.length < 2}
+                  title={
+                    pickedStops.length < 2
+                      ? "停留所を 2 つ以上選んでください"
+                      : "この順で停車する便を作成します"
+                  }
+                  className="w-full rounded bg-[var(--ui-accent)] px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
+                >
+                  この停留所で便を作成…
+                </button>
+              </div>
+            )}
+          </section>
+
           <section>
             <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               編集モード
@@ -563,7 +751,10 @@ export function ShapeEditorPage() {
                 <button
                   key={value}
                   type="button"
-                  onClick={() => setMode(value)}
+                  onClick={() => {
+                    setPickStops(false);
+                    setMode(value);
+                  }}
                   disabled={!editable}
                   aria-pressed={mode === value}
                   className={`rounded border px-2 py-1 text-xs disabled:opacity-50 ${
@@ -990,18 +1181,31 @@ export function ShapeEditorPage() {
               className="h-full w-full"
             >
               <MapTileLayer state={tileState} />
+              <MapBoundsWatcher
+                onChange={(next) => setMapBounds(next)}
+              />
               <FitToDraft points={draft.original} />
               {tripMap.data && (
+                <FitToTripStops
+                  tripPk={contextTripPk}
+                  points={tripStopsToPoints(tripMap.data.stops)}
+                />
+              )}
+              {tripMap.data && !pickStops && (
+                <StopsLayer
+                  points={tripStopsToPoints(tripMap.data.stops)}
+                  datasetId={datasetId}
+                  showSequence
+                />
+              )}
+              {pickStops && (
                 <>
-                  <FitToTripStops
-                    tripPk={contextTripPk}
-                    points={tripStopsToPoints(tripMap.data.stops)}
+                  <StopPickerLayer
+                    points={candidateStops}
+                    selectedPks={pickedPks}
+                    onPick={handlePickStop}
                   />
-                  <StopsLayer
-                    points={tripStopsToPoints(tripMap.data.stops)}
-                    datasetId={datasetId}
-                    showSequence
-                  />
+                  <SelectedStopsLayer selections={pickedSelections} />
                 </>
               )}
               <ShapeEditLayer
@@ -1016,16 +1220,22 @@ export function ShapeEditorPage() {
                 onRemove={handleRemove}
                 routeSelection={routeSelection}
                 onToggleRouteSelect={handleToggleRouteSelect}
+                interactive={!pickStops}
               />
             </LeafletMap>
             {tileState.failed && <TileErrorNotice onRetry={tileState.retry} />}
           </div>
 
           <p className="text-xs text-[var(--ui-text-muted)]">
-            赤い線が下書き、点線が編集前の形状です。橙色の丸が始点と終点、青色の丸は
-            「経路」モードで選んだ点です。移動モードでは
-            <strong>頂点をそのままドラッグ</strong>
-            できます（何もない場所をドラッグすると地図が動きます）。
+            {pickStops
+              ? "水色の丸が登録済みの停留所です。クリックした順に番号付きの橙の丸が増え、左の一覧で並べ替え・削除できます。"
+              : "赤い線が下書き、点線が編集前の形状です。橙色の丸が始点と終点、青色の丸は「経路」モードで選んだ点です。移動モードでは"}
+            {!pickStops && (
+              <>
+                <strong>頂点をそのままドラッグ</strong>
+                できます（何もない場所をドラッグすると地図が動きます）。
+              </>
+            )}
           </p>
 
           {recalc !== null && (
@@ -1052,6 +1262,20 @@ export function ShapeEditorPage() {
           )}
         </div>
       </div>
+
+      {createTripOpen && (
+        <CreateTripFromStopsDialog
+          datasetId={datasetId}
+          shapePk={shapePk}
+          shapeId={shape.shape_id}
+          stops={pickedStops}
+          onClose={() => setCreateTripOpen(false)}
+          onCreated={(tripPk) => {
+            setCreateTripOpen(false);
+            void navigate(`/datasets/${datasetId}/trips/${tripPk}`);
+          }}
+        />
+      )}
 
       {saveOpen && (
         <SaveDialog

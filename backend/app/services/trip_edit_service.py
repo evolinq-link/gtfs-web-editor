@@ -29,6 +29,7 @@ from app.services import (
     audit_service,
     dataset_service,
     gtfs_read_service,
+    gtfs_write_service,
     id_generator,
     stop_time_order,
 )
@@ -692,6 +693,92 @@ def update_stop_time(
 
 
 # =============================================================================
+# 停留所を選んで便を作る
+# =============================================================================
+def create_trip_from_stops(
+    session: Session,
+    dataset: Dataset,
+    *,
+    trip_id: str,
+    route_pk: int,
+    service_pk: int,
+    stop_pks: list[int],
+    trip_headsign: str | None = None,
+    direction_id: int | None = None,
+    shape_pk: int | None = None,
+    actor: User | None = None,
+) -> dict[str, Any]:
+    """選んだ停留所の順に停車を持つ便を 1 トランザクションで作る。
+
+    **時刻は入れない。** 停留所を選んだだけでは時刻は決まらないため、
+    到着・出発は空欄のまま stop_sequence だけを採番する。時刻は作成後に
+    便編集画面で入力する。
+
+    **途中で失敗したら便も残さない。** 便の作成と停車の登録を分けて呼ぶと、
+    停車の検証で失敗したときに停留所の無い便だけが残る。同じ Session の
+    トランザクションにまとめ、例外時は呼び出し側のロールバックに任せる。
+    """
+    dataset_service.ensure_editable(dataset)
+    if len(stop_pks) < 2:
+        raise ValidationError(
+            "停留所を 2 つ以上選んでください。",
+            details={"field": "stop_pks", "min": 2},
+        )
+    if len(stop_pks) > MAX_STOP_TIMES:
+        raise ValidationError(
+            f"停留所が多すぎます（上限 {MAX_STOP_TIMES:,} か所）。",
+            details={"field": "stop_pks", "count": len(stop_pks), "limit": MAX_STOP_TIMES},
+        )
+
+    # 参照先がこの Dataset の停留所か（要件 5）。同じ停留所を 2 回選ぶ
+    # 折り返し便は許すため、重複は消さずに有無だけを見る。
+    unique_pks = list(dict.fromkeys(stop_pks))
+    found = set(
+        session.scalars(
+            select(Stop.pk).where(Stop.dataset_id == dataset.id, Stop.pk.in_(unique_pks))
+        ).all()
+    )
+    missing = [pk for pk in unique_pks if pk not in found]
+    if missing:
+        raise ValidationError(
+            "停留所の参照先が見つかりません（この Dataset にありません）。",
+            details={"field": "stop_pks", "values": missing},
+        )
+
+    payload: dict[str, Any] = {
+        "trip_id": trip_id,
+        "route_id_pk": route_pk,
+        "service_id_pk": service_pk,
+    }
+    if trip_headsign is not None:
+        payload["trip_headsign"] = trip_headsign
+    if direction_id is not None:
+        payload["direction_id"] = direction_id
+    if shape_pk is not None:
+        payload["shape_id_pk"] = shape_pk
+
+    created = gtfs_write_service.create_row(session, dataset, "trips", payload, actor=actor)
+    trip_pk = int(created["pk"])
+    version = created.get("version")
+    if not isinstance(version, int):
+        version = _get_trip(session, dataset, trip_pk).version
+
+    replace_stop_times(
+        session,
+        dataset,
+        trip_pk,
+        version=version,
+        stop_times=[{"stop_pk": pk} for pk in stop_pks],
+        actor=actor,
+    )
+
+    trip = _get_trip(session, dataset, trip_pk)
+    _, resolver = gtfs_read_service.resolve_table(dataset, "trips")
+    serialized = gtfs_repository.serialize_rows(session, [trip], resolver, dataset_id=dataset.id)[0]
+    return {"trip": serialized, "stop_times": len(stop_pks)}
+
+
+# =============================================================================
 # 停車列の全置換（API 設計 6-4）
 # =============================================================================
 def replace_stop_times(
@@ -866,6 +953,7 @@ __all__ = [
     "MAX_STOP_TIMES",
     "PREVIEW_LIMIT",
     "copy_trip",
+    "create_trip_from_stops",
     "replace_stop_times",
     "time_shift",
     "update_stop_time",
