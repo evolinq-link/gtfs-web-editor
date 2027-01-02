@@ -6,6 +6,7 @@ import { SkeletonRows } from "../../components/Skeleton";
 import { enumOptionLabel } from "../../lib/enumOption";
 import { useImeGuard } from "../../lib/imeEnter";
 import { ReferencePicker } from "./ReferencePicker";
+import { referenceParts } from "./referenceValue";
 import { readingFixPath } from "../readings/readingLink";
 import { useTableSpecs } from "./useTableData";
 import type { EditState } from "./useRowEditing";
@@ -132,57 +133,6 @@ function mapLinkFor(
 }
 
 /**
- * 参照の展開形（`{pk, <GTFS ID>, <表示名>}`）から表示を組み立てる。
- *
- * **人が読む名前を主に出す。** `1_01` では停留所が分からない。ただし
- * ID を落とすと編集・照合ができなくなるので、小さく添えて両方見せる。
- *
- * どのキーが ID でどれが名前かは**参照先の spec** が知っている
- * （`primary_gtfs_id` / `display_column`）。キーの並び順に頼らない。
- */
-function referenceParts(
-  value: Record<string, unknown>,
-  target: TableSpec | undefined,
-): { primary: string; secondary: string | null } {
-  const idKey = target?.primary_gtfs_id ?? null;
-  const nameKey = target?.display_column ?? null;
-
-  const id = idKey && typeof value[idKey] === "string" ? value[idKey] : null;
-  const name =
-    nameKey && nameKey !== idKey && typeof value[nameKey] === "string"
-      ? value[nameKey]
-      : null;
-
-  // **名前と ID のどちらを主にするかは参照先が決める。**
-  // 停留所は「富山駅前（1_01）」、便は「1平日…101001（富山駅前）」が読みやすい
-  if (name && id) {
-    return target?.display_is_name === false
-      ? { primary: id, secondary: name }
-      : { primary: name, secondary: id };
-  }
-  if (name) return { primary: name, secondary: null };
-  if (id) return { primary: id, secondary: null };
-
-  // spec が引けない場合の保険。pk 以外の表示できる値を探す。
-  // 文字列（名前・ID）を優先し、数値しか無いときだけ最後に使う。
-  let fallbackNumber: string | null = null;
-  for (const key of Object.keys(value)) {
-    if (key === "pk" || key.startsWith("raw_")) continue;
-    const candidate = value[key];
-    if (typeof candidate === "string" && candidate) {
-      return { primary: candidate, secondary: null };
-    }
-    if (typeof candidate === "number" && fallbackNumber === null) {
-      fallbackNumber = String(candidate);
-    }
-  }
-  if (fallbackNumber !== null) return { primary: fallbackNumber, secondary: null };
-  // **内部 pk を画面に出さない。** 参照先の ID も名前も空の行は、
-  // `#18` のような利用者に意味の無い番号ではなく未設定であることを示す。
-  return { primary: "（名称未設定）", secondary: null };
-}
-
-/**
  * セルの表示文字列。
  *
  * 列の型は spec が持つが、値は JSON なので実行時の型で分岐する。
@@ -195,6 +145,25 @@ function formatValue(value: unknown): string {
   if (typeof value === "number") return String(value);
   if (typeof value === "string") return value;
   return JSON.stringify(value);
+}
+
+/** セルの全文ツールチップ。省略・折り返しで読み切れないときに値を見せる。 */
+function cellTitle(
+  column: ColumnSpec,
+  row: TableRow,
+  targetSpec: TableSpec | undefined,
+): string | undefined {
+  const value = row[column.name];
+  if (column.references && value && typeof value === "object") {
+    const { primary, secondary } = referenceParts(
+      value as Record<string, unknown>,
+      targetSpec,
+    );
+    const text = secondary ? `${primary} / ${secondary}` : primary;
+    return text || undefined;
+  }
+  const text = formatValue(value);
+  return text === "" ? undefined : text;
 }
 
 /** 列挙値はラベルに置き換える（`0` ではなく「停留所・のりば」）。 */
@@ -334,8 +303,8 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
             to={readingFixPath(datasetId, spec.table, column.name, row.pk)}
             className={`ml-1 text-xs underline decoration-dotted ${
               readingRequired.reading_requirement === "必須"
-                ? "text-rose-600 dark:text-rose-400"
-                : "text-amber-600 dark:text-amber-400"
+                ? "text-rose-700 dark:text-rose-400"
+                : "text-amber-800 dark:text-amber-300"
             }`}
             title={`読み仮名（ja-Hrkt）が未設定です（${readingRequired.reading_requirement}）。クリックで読み仮名の画面を開きます`}
           >
@@ -664,16 +633,14 @@ function EditCell({
   );
   const minWidth =
     column.type === "date"
-      ? "min-w-[9.5rem]"
+      ? "min-w-[8.5rem]"
       : isWeekday
         ? "min-w-[3.75rem]"
         : column.enum_values.length > 0
           ? "min-w-[4.5rem]"
-          : column.references
-            ? "min-w-[8rem]"
-            : column.type === "time"
-              ? "min-w-[7.5rem]"
-              : "min-w-[7rem]";
+          : column.type === "time"
+            ? "min-w-[7rem]"
+            : "min-w-[6rem]";
 
   return (
     <span className={`block ${minWidth}`}>
@@ -750,12 +717,12 @@ function RowMenu({ onDelete }: { onDelete: () => void }) {
           menu.current.style.top = Math.min(rect.bottom + 4, window.innerHeight - 56) + "px";
         }
       }}
-      className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700">
+      className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
       その他
     </button>
     <div id={id} ref={menu} popover="auto"
       className="fixed right-auto bottom-auto m-0 w-32 rounded border border-slate-300 bg-white p-1 text-slate-900 shadow dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-      <button type="button" className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+      <button type="button" className="w-full rounded px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
         onClick={() => { menu.current?.hidePopover(); onDelete(); }}>
         削除
       </button>
@@ -924,7 +891,7 @@ export function DataTable({
                     {/* 必須区分はサーバの値に従う（プロファイル依存） */}
                     {column.requirement === "必須" && (
                       <span
-                        className="text-rose-600 dark:text-rose-400"
+                        className="text-rose-700 dark:text-rose-400"
                         aria-label="必須"
                       >
                         *
@@ -1011,7 +978,7 @@ export function DataTable({
                         onClick={() => onSave?.()}
                         disabled={!canSave || saving || Object.keys(edit.errors).length > 0}
                         title="Enter でも作成できます"
-                        className="rounded bg-sky-600 px-2 py-0.5 text-xs text-white disabled:opacity-50"
+                        className="rounded bg-sky-600 px-1.5 py-0.5 text-xs text-white disabled:opacity-50"
                       >
                         {saving ? "作成中…" : "作成"}
                       </button>
@@ -1020,7 +987,7 @@ export function DataTable({
                         onClick={() => onCancelEdit?.()}
                         disabled={saving}
                         title="Esc でも取消できます"
-                        className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+                        className="rounded border border-slate-300 px-1.5 py-0.5 text-xs dark:border-slate-700"
                       >
                         取消
                       </button>
@@ -1115,15 +1082,28 @@ export function DataTable({
                   ) : (
                     <td
                       key={column.name}
-                      className="max-w-[24rem] truncate px-2 py-1"
+                      className="px-2 py-1 align-top"
                     >
-                      <Cell
-                        column={column}
-                        row={row}
-                        spec={spec}
-                        datasetId={datasetId}
-                        targetSpec={specOf(column.reference_table)}
-                      />
+                      <div
+                        className={`truncate ${
+                          /(^|_)(url|website|email)$/.test(column.name)
+                            ? "max-w-[7.5rem]"
+                            : "max-w-[14rem]"
+                        }`}
+                        title={cellTitle(
+                          column,
+                          row,
+                          specOf(column.reference_table),
+                        )}
+                      >
+                        <Cell
+                          column={column}
+                          row={row}
+                          spec={spec}
+                          datasetId={datasetId}
+                          targetSpec={specOf(column.reference_table)}
+                        />
+                      </div>
                     </td>
                   ),
                 )}
@@ -1138,7 +1118,7 @@ export function DataTable({
                             disabled={
                               !canSave || saving || Object.keys(edit.errors).length > 0
                             }
-                            className="rounded bg-sky-600 px-2 py-0.5 text-xs text-white disabled:opacity-50"
+                            className="rounded bg-sky-600 px-1.5 py-0.5 text-xs text-white disabled:opacity-50"
                             title="Enter でも保存できます"
                           >
                             {saving ? "保存中…" : "保存"}
@@ -1148,7 +1128,7 @@ export function DataTable({
                             onClick={() => onCancelEdit?.()}
                             disabled={saving}
                             title="Esc でも取消できます"
-                            className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+                            className="rounded border border-slate-300 px-1.5 py-0.5 text-xs dark:border-slate-700"
                           >
                             取消
                           </button>
@@ -1173,7 +1153,7 @@ export function DataTable({
                             {(onCopyTrip || onCopyStop) && (
                               <button
                                 type="button"
-                                className="rounded border px-2 py-1 text-sm"
+                                className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                                 onClick={() => (onCopyTrip ?? onCopyStop)?.(row)}
                               >
                                 複製
@@ -1268,7 +1248,7 @@ export function DataTable({
                           ) : spec.table !== "stops" ? (
                             // 座標が無い行。**空欄にせず理由が分かるようにする**
                             <span
-                              className="cursor-help text-amber-600 dark:text-amber-400"
+                              className="cursor-help text-amber-800 dark:text-amber-400"
                               title="座標が設定されていないため地図に表示できません"
                             >
                               ⚠

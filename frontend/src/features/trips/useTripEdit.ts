@@ -40,10 +40,12 @@ function invalidateTrip(
   tripPk: number,
 ) {
   // 停車列が変われば Trip 配下すべてと一覧・概要が古くなる（UI 設計 17-3）
-  void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "trip", tripPk] });
-  void queryClient.invalidateQueries({ queryKey: queryKeys.tableAll(datasetId, "trips") });
-  void queryClient.invalidateQueries({ queryKey: queryKeys.tableAll(datasetId, "stop_times") });
-  void queryClient.invalidateQueries({ queryKey: queryKeys.datasetSummary(datasetId) });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "trip", tripPk] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.tableAll(datasetId, "trips") }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.tableAll(datasetId, "stop_times") }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.datasetSummary(datasetId) }),
+  ]);
 }
 
 export function useCopyTrip(datasetId: number) {
@@ -87,7 +89,7 @@ export function useTimeShift(datasetId: number) {
     },
     onSuccess: (result, variables) => {
       // dry_run では何も変わっていないのでキャッシュを捨てない
-      if (result.applied) invalidateTrip(queryClient, datasetId, variables.tripPk);
+      if (result.applied) void invalidateTrip(queryClient, datasetId, variables.tripPk);
     },
   });
 }

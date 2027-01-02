@@ -125,9 +125,9 @@ function ValidationCard({ summary, datasetId }: { summary: DatasetSummary; datas
       ) : (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            <dt className="text-rose-600 dark:text-rose-400">ERROR</dt>
+            <dt className="text-rose-700 dark:text-rose-400">ERROR</dt>
             <dd className="text-right tabular-nums">{validation.error_count.toLocaleString()}</dd>
-            <dt className="text-amber-600 dark:text-amber-400">WARNING</dt>
+            <dt className="text-amber-800 dark:text-amber-300">WARNING</dt>
             <dd className="text-right tabular-nums">{validation.warning_count.toLocaleString()}</dd>
             <dt className="text-sky-700 dark:text-sky-400">INFO</dt>
             <dd className="text-right tabular-nums">{validation.info_count.toLocaleString()}</dd>
@@ -303,7 +303,7 @@ export function DatasetDetailPage() {
                 (summary.original_available ? (
                   <span className="ml-1 text-emerald-700 dark:text-emerald-400">✓ 保持中</span>
                 ) : (
-                  <span className="ml-1 text-rose-600 dark:text-rose-400">✖ 見つかりません</span>
+                  <span className="ml-1 text-rose-700 dark:text-rose-400">✖ 見つかりません</span>
                 ))}
             </div>
           </dl>

@@ -150,7 +150,7 @@ export function ImportPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 lg:min-h-[calc(100dvh-11.25rem)]">
       <header>
         <h1 className="text-lg font-semibold">GTFS を取り込む</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -210,7 +210,7 @@ export function ImportPage() {
       )}
 
       {/* --- フォーム ------------------------------------------------------ */}
-      <section className="rounded border border-slate-200 p-4 dark:border-slate-800">
+      <section className="flex flex-1 flex-col rounded border border-slate-200 p-4 dark:border-slate-800">
         <ImportSourceForm
           state={source}
           onChange={setSource}

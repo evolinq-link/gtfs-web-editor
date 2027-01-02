@@ -295,7 +295,7 @@ export function NewGtfsWizard() {
             aria-current={step === item ? "step" : undefined}
             className={`rounded border px-2 py-1 ${
               step === item
-                ? "border-sky-600 bg-sky-600 font-medium text-white"
+                ? "border-sky-700 bg-sky-700 font-medium text-white"
                 : step > item
                   ? "border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                   : "border-slate-300 text-slate-500 dark:border-slate-700"
@@ -430,7 +430,7 @@ export function NewGtfsWizard() {
           </p>
 
           <label className="block text-sm">
-            名称 <span className="text-rose-600">*</span>
+            名称 <span className="text-rose-700">*</span>
             <input
               type="text"
               value={datasetName}

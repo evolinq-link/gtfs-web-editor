@@ -281,7 +281,7 @@ function Field({
       <span className="text-slate-600 dark:text-slate-300">
         {column.label}
         {column.requirement === "必須" && (
-          <span className="ml-1 text-rose-600 dark:text-rose-400">*</span>
+          <span className="ml-1 text-rose-700 dark:text-rose-400">*</span>
         )}
       </span>
       {column.enum_values.length > 0 ? (

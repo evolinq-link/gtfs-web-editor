@@ -236,11 +236,12 @@ export function ImportSourceForm({
   };
 
   return (
-    <div>
-      <fieldset disabled={disabled}>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <fieldset disabled={disabled} className="contents">
         <legend className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           取り込み元
         </legend>
+        <div className="flex min-h-0 flex-1 flex-col">
         <div className="mt-1 flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-1.5">
             <input
@@ -359,7 +360,7 @@ export function ImportSourceForm({
         )}
 
         {state.source === "upload" && (
-          <div className="mt-3">
+          <div className="mt-3 flex min-h-[12rem] flex-1 flex-col">
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
@@ -375,7 +376,7 @@ export function ImportSourceForm({
                 dragging.current = false;
                 pickFile(event.dataTransfer.files[0] ?? null);
               }}
-              className="flex w-full flex-col items-center justify-center rounded border-2 border-dashed border-slate-300 px-4 py-8 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="flex min-h-[12rem] w-full flex-1 flex-col items-center justify-center rounded border-2 border-dashed border-slate-300 px-4 py-8 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
             >
               {state.file === null ? (
                 <>
@@ -435,6 +436,7 @@ export function ImportSourceForm({
             </p>
           </div>
         )}
+        </div>
       </fieldset>
 
       <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">

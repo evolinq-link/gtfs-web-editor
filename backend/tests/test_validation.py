@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import zipfile
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -21,9 +20,8 @@ from app.gtfs.validation.codes import Code
 from app.gtfs.validation.context import ValidationContext
 from app.gtfs.validation.runner import describe_rules, run_validation
 from app.integrations.archive import SafeZipArchive
-from app.models import Dataset
-from app.models.gtfs.core import CalendarDate, Service
-from app.models.gtfs.optional import FeedInfo
+from app.models import Dataset, DatasetFile
+from app.models.gtfs.optional import FeedInfo, Transfer
 from app.models.validation import ValidationIssue
 from app.services import import_service, validation_service
 from tests.conftest import requires_db
@@ -762,68 +760,56 @@ def test_recommended_column_clears_after_setting_a_value(
 def test_empty_file_clears_after_adding_rows(
     db_session: Session, dataset: Dataset, tmp_path: Path
 ) -> None:
-    """**行を足したら「データ行がありません」が消える。**
+    """**Export が書かない空ファイルを「存在する」と扱わない。**
 
-    台帳（`dataset_files.row_count`）は取り込み時の値なので、画面から足した行は
-    そこに反映されない。台帳だけを見ると指摘が消えず、消しようがない。
-
-    取り込み時に空だったファイル（header だけ）へ後から行を足す状況を作る。
+    取り込み時にヘッダだけだったファイル（台帳 0 件 + 行なし）は、Export では
+    0 行ファイルとして ZIP から除かれる。Validation だけが「ファイルはあるが
+    データ行がありません (EMPTY_FILE)」と指摘し続けると、出力 ZIP と食い違う。
+    Export と同じく「無いファイル」として扱い、推奨ファイルなら欠落の
+    WARNING にし、行を足せば消えることを確かめる。
     """
     import_and_validate(db_session, dataset, "mini_feed_jp4", tmp_path)
-
-    # 取り込み時点で空だった状態にする（台帳 0 件 + 行なし）
-    db_session.execute(
-        text(
-            "DELETE FROM calendar_dates WHERE service_pk IN "
-            "(SELECT pk FROM services WHERE dataset_id = :ds)"
-        ),
-        {"ds": dataset.id},
-    )
-    db_session.execute(
-        text(
-            "UPDATE dataset_files SET row_count = 0 "
-            "WHERE dataset_id = :ds AND filename = 'calendar_dates.txt'"
-        ),
-        {"ds": dataset.id},
+    db_session.add(
+        DatasetFile(
+            dataset_id=dataset.id,
+            filename="transfers.txt",
+            present=True,
+            recognized=True,
+            header_columns=["from_stop_id", "to_stop_id", "transfer_type"],
+            unknown_columns=[],
+            row_count=0,
+        )
     )
     db_session.flush()
 
     before = validation_service.validate_dataset(db_session, dataset, trigger="manual")
-    empty = {
-        issue.filename
+    codes_before = {
+        issue.code
         for issue in db_session.scalars(
             select(ValidationIssue).where(
-                ValidationIssue.run_id == before.id, ValidationIssue.code == "EMPTY_FILE"
+                ValidationIssue.run_id == before.id,
+                ValidationIssue.filename == "transfers.txt",
             )
         )
     }
-    assert "calendar_dates.txt" in empty
+    assert "MISSING_RECOMMENDED_FILE" in codes_before
+    assert "EMPTY_FILE" not in codes_before
 
-    # 画面から例外日を 1 件足す（台帳は 0 のまま）
-    service = db_session.scalars(select(Service).where(Service.dataset_id == dataset.id)).first()
-    assert service is not None
-    db_session.add(
-        CalendarDate(
-            service_pk=service.pk,
-            dataset_id=dataset.id,
-            date=date(2026, 5, 3),
-            exception_type=2,
-            extra_fields={},
-        )
-    )
+    # 画面から乗換を 1 件足す（台帳は 0 のまま）
+    db_session.add(Transfer(dataset_id=dataset.id, transfer_type=0))
     db_session.flush()
 
     after = validation_service.validate_dataset(db_session, dataset, trigger="manual")
-    still_empty = {
-        issue.filename
+    transfer_issues = {
+        issue.code
         for issue in db_session.scalars(
             select(ValidationIssue).where(
-                ValidationIssue.run_id == after.id, ValidationIssue.code == "EMPTY_FILE"
+                ValidationIssue.run_id == after.id,
+                ValidationIssue.filename == "transfers.txt",
             )
         )
     }
-
-    assert "calendar_dates.txt" not in still_empty
+    assert transfer_issues == set()
 
 
 def test_jp3_profile_does_not_apply_jp4_only_requirements(

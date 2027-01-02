@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.errors import NotFoundError
 from app.gtfs.csv_reader import FileMeta
 from app.gtfs.issues import IssueCollector
-from app.gtfs.spec import get_spec, profile_for_version
+from app.gtfs.spec import GtfsSpec, get_spec, profile_for_version
 from app.gtfs.tables import get_table
 from app.gtfs.validation.context import ValidationContext
 from app.gtfs.validation.runner import VALIDATOR_VERSION, run_validation
@@ -53,6 +53,7 @@ def build_context(
     `dataset_files` と `row_counts` から復元する（原本 ZIP を読み直さない）。
     """
     resolved_profile = profile or resolve_profile(dataset)
+    spec = get_spec(resolved_profile)
 
     if present_files is None or file_metas is None:
         files = session.scalars(
@@ -60,15 +61,8 @@ def build_context(
                 DatasetFile.dataset_id == dataset.id, DatasetFile.present.is_(True)
             )
         ).all()
-        # **取り込み台帳が無い Dataset でも「ファイルがある」と判定する。**
-        # 手で作った Dataset と複製（設計書 E-11）には `dataset_files` の行が
-        # 無い。台帳だけを見ると必須ファイルが全部欠けていることになり、
-        # データが揃っているのに 8 件の ERROR が出る。**Export が書くもの**が
-        # 「ある」ファイルなので、行があるテーブルを含める
-        present_files = frozenset(item.filename for item in files) | _files_with_rows(
-            session, dataset.id, resolved_profile
-        )
-        file_metas = {
+        ledger_present = frozenset(item.filename for item in files)
+        ledger_metas = {
             item.filename: FileMeta(
                 filename=item.filename,
                 encoding=item.encoding or "utf-8",
@@ -80,11 +74,28 @@ def build_context(
             )
             for item in files
         }
+        db_files = _files_with_rows(session, dataset.id, resolved_profile)
+        candidates = ledger_present | db_files
+    else:
+        ledger_present = frozenset(present_files)
+        ledger_metas = dict(file_metas)
+        db_files = _files_with_rows(session, dataset.id, resolved_profile)
+        candidates = ledger_present
+
+    # **Export が書かないファイルを「存在する」と扱わない。**
+    #
+    # 出力は 0 行のテーブルをファイルごと除く（`writer/exporter.py`）。
+    # 台帳だけを見ると、取り込み時にヘッダだけだった `transfers.txt` が
+    # 残り、ZIP には無いのに「データ行がありません (EMPTY_FILE)」と指摘され
+    # 続ける。Export と同じ判断（行が無ければファイルも無い）に揃える。
+    omitted = _files_exported_empty(spec, db_files, candidates)
+    present_files = frozenset(name for name in candidates if name not in omitted)
+    file_metas = {name: meta for name, meta in ledger_metas.items() if name not in omitted}
 
     return ValidationContext(
         session=session,
         dataset_id=dataset.id,
-        spec=get_spec(resolved_profile),
+        spec=spec,
         collector=collector or IssueCollector(),
         present_files=present_files,
         file_metas=file_metas,
@@ -92,6 +103,30 @@ def build_context(
         gtfs_jp_version=dataset.gtfs_jp_version,
         fare_attributes_exempt=dataset.fare_attributes_exempt,
     )
+
+
+def _files_exported_empty(
+    spec: GtfsSpec,
+    files_with_rows: frozenset[str],
+    candidates: frozenset[str],
+) -> set[str]:
+    """表に 1 行も無いため Export が ZIP に含めないファイル名。
+
+    テーブルを持たないファイル（未認識の Tier D など）はそのまま残す。
+    """
+    omitted: set[str] = set()
+    for file_spec in spec.files:
+        if file_spec.filename not in candidates:
+            continue
+        if file_spec.filename in files_with_rows:
+            continue
+        if file_spec.table is None:
+            continue
+        info = get_table(file_spec.table)
+        if info is None or info.virtual_spec is file_spec:
+            continue
+        omitted.add(file_spec.filename)
+    return omitted
 
 
 def _files_with_rows(session: Session, dataset_id: int, profile: str) -> frozenset[str]:
