@@ -878,10 +878,12 @@ export function TableViewerPage() {
           </span>
         </h1>
         <span className="text-sm text-slate-600 dark:text-slate-300">
-          {displayedRowCount !== undefined
+          {displayedRowCount !== undefined && !refreshing
             ? `全 ${displayedRowCount.toLocaleString()} 行`
             : ""}
-          {filteredTotal !== null ? ` / 条件一致 ${filteredTotal.toLocaleString()} 件` : ""}
+          {filteredTotal !== null && !refreshing
+            ? ` / 条件一致 ${filteredTotal.toLocaleString()} 件`
+            : ""}
         </span>
         {refreshing && (
           <span role="status" className="text-xs text-slate-600 dark:text-slate-300">
