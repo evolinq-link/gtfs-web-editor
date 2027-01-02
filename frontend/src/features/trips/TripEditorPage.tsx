@@ -14,6 +14,7 @@ import { queryKeys } from "../../lib/queryKeys";
 import { useCancelOnEscape } from "../../lib/useCancelOnEscape";
 import { useDatasetSummary } from "../datasets/useDatasets";
 import { useTripMap } from "../map/useGeoData";
+import type { TripMap } from "../map/useGeoData";
 import { CreateShapeForTripDialog } from "../shapes/CreateShapeForTripDialog";
 import { ReferencePicker } from "../tables/ReferencePicker";
 import { useBulkDeleteRows, useUpdateRow } from "../tables/useTableMutations";
@@ -219,10 +220,36 @@ function TripEditorPageContent() {
     const version = tripRow.version;
     const pks = [...selectedStopTimes];
     bulkDeleteStopTimes.mutate(
-      { rows: pks.map((pk) => ({ pk, version })) },
+      {
+        rows: pks.map((pk) => ({
+          pk,
+          version,
+          // 同じ便の複数行を消すと親 version が都度進むため、まとめて削除でも
+          // 最新 version を引き継ぐ（`useBulkDeleteRows` の parentKey 単位）。
+          parentKey: tripPk,
+        })),
+      },
       {
         onSuccess: (result) => {
           setSelectedStopTimes(new Set());
+          const failedPks = new Set(result.failures.map((failure) => failure.pk));
+          const removedPks = new Set(pks.filter((pk) => !failedPks.has(pk)));
+          if (removedPks.size > 0) {
+            // 再取得を待たずに行を消し、古い行が残って見える状態を避ける。
+            // 取得結果が戻れば invalidate でサーバの内容に揃える。
+            queryClient.setQueryData<TripMap>(
+              queryKeys.tripMap(datasetId, tripPk),
+              (previous) =>
+                previous
+                  ? {
+                      ...previous,
+                      stops: previous.stops.filter(
+                        (stop) => !removedPks.has(stop.stop_time_pk),
+                      ),
+                    }
+                  : previous,
+            );
+          }
           // `useBulkDeleteRows` は汎用の一覧しか無効化しない。この画面は
           // `trips/{pk}/map` を見ているので、これも合わせて捨てる。
           // 削除で親 Trip の version が進むため、version を取得する単行も捨てる
@@ -231,6 +258,15 @@ function TripEditorPageContent() {
           });
           void queryClient.invalidateQueries({
             queryKey: queryKeys.tableAll(datasetId, "trips"),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.datasetSummary(datasetId),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.tripStopTimes(datasetId, tripPk),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.tableAll(datasetId, "stop_times"),
           });
           if (result.failures.length > 0) {
             toast.showError(

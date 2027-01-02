@@ -44,8 +44,8 @@ export const STOPS_TABLE_COLUMNS: StopsTableColumn[] = [
   },
   { name: "stop_id", label: "stop_id", placeholder: "自動", minWidth: "min-w-24" },
   { name: "stop_code", label: "stop_code", placeholder: "自動", minWidth: "min-w-24" },
-  { name: "stop_lat", label: "緯度", placeholder: "自動", minWidth: "min-w-28" },
-  { name: "stop_lon", label: "経度", placeholder: "自動", minWidth: "min-w-28" },
+  { name: "stop_lat", label: "緯度", placeholder: "例: 36.7", minWidth: "min-w-28" },
+  { name: "stop_lon", label: "経度", placeholder: "例: 137.2", minWidth: "min-w-28" },
   {
     name: "location_type",
     label: "種別",

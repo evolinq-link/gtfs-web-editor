@@ -861,6 +861,11 @@ export function TableViewerPage() {
   const filterQuery = filtersToQuery(filters);
   const hasActiveQuery = keyword !== "" || filters.length > 0;
   const filteredTotal = hasActiveQuery ? (data?.total ?? null) : null;
+  // 件数は行と同じ応答（`rowsQuery.data.total`）から取る。概要の集計は
+  // 別クエリなので、作成・削除直後に片方だけ先に新しくなると「古い件数と
+  // 新しい行」が混在して見える。行と件数を同じタイミングで切り替える。
+  const displayedRowCount =
+    (!hasActiveQuery ? data?.total : undefined) ?? rowCountCache;
 
   return (
     <div className="table-workspace space-y-3">
@@ -873,7 +878,9 @@ export function TableViewerPage() {
           </span>
         </h1>
         <span className="text-sm text-slate-600 dark:text-slate-300">
-          {rowCountCache !== undefined ? `全 ${rowCountCache.toLocaleString()} 行` : ""}
+          {displayedRowCount !== undefined
+            ? `全 ${displayedRowCount.toLocaleString()} 行`
+            : ""}
           {filteredTotal !== null ? ` / 条件一致 ${filteredTotal.toLocaleString()} 件` : ""}
         </span>
         {refreshing && (
@@ -957,7 +964,7 @@ export function TableViewerPage() {
                 !stopsDraftDirty &&
                 !stopsApplying
               }
-              hasExistingStops={(rowCountCache ?? 0) > 0}
+              hasExistingStops={(displayedRowCount ?? 0) > 0}
               onApplied={() => {
                 void rowsQuery.refetch();
                 void summary.refetch();

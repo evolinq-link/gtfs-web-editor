@@ -659,7 +659,7 @@ def test_table_preview_returns_auto_values_without_writing(
     response = post_table(
         client,
         f"/api/datasets/{empty_dataset.id}/stops/table/preview",
-        [{"stop_name": "表入力の停留所"}],
+        [{"stop_name": "表入力の停留所", "stop_lat": 36.7, "stop_lon": 137.2}],
     )
 
     assert response.status_code == 200, response.text
@@ -673,32 +673,53 @@ def test_table_preview_returns_auto_values_without_writing(
     assert item["values"]["stop_id"] == "1"
     assert item["values"]["stop_name"] == "表入力の停留所"
     assert item["values"]["location_type"] == 0
-    assert item["values"]["stop_lat"] == pytest.approx(35.681236)
-    assert item["values"]["stop_lon"] == pytest.approx(139.767125)
+    assert item["values"]["stop_lat"] == pytest.approx(36.7)
+    assert item["values"]["stop_lon"] == pytest.approx(137.2)
 
     after = client.get(f"/api/datasets/{empty_dataset.id}/stops").json()["total"]
     assert after == before, "preview は書き込んではならない"
 
 
-def test_table_apply_creates_groups_and_updates_existing(
+def test_table_preview_does_not_invent_tokyo_coordinates(
+    client: TestClient, empty_dataset: Dataset
+) -> None:
+    """画面の新規行に座標を入力しなければ、東京駅の座標を勝手に補わない。"""
+    response = post_table(
+        client,
+        f"/api/datasets/{empty_dataset.id}/stops/table/preview",
+        [{"stop_name": "座標のない停留所"}],
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["created"] == 0
+    item = body["items"][0]
+    assert item["action"] == "error"
+    assert item["errors"]
+    assert item["values"].get("stop_lat") is None
+    assert item["values"].get("stop_lon") is None
+
+
+def test_table_apply_creates_groups_and_rejects_existing_stop_id_on_new_row(
     client: TestClient, dataset: Dataset
 ) -> None:
     response = post_table(
         client,
         f"/api/datasets/{dataset.id}/stops/table/apply",
         [
-            {"stop_name": "表入力の共通停留所"},
-            {"stop_name": "表入力の共通停留所"},
-            {"stop_id": "S2", "stop_name": "市役所前（表形式で更新）"},
+            {"stop_name": "表入力の共通停留所", "stop_lat": 36.7, "stop_lon": 137.2},
+            {"stop_name": "表入力の共通停留所", "stop_lat": 36.7, "stop_lon": 137.2},
+            {"stop_id": "S2", "stop_name": "市役所前（表形式で上書き）"},
         ],
     )
 
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["created"] == 2
-    assert body["updated"] == 1
-    assert body["errors"] == []
-    assert [item["action"] for item in body["items"]] == ["create", "create", "update"]
+    assert body["updated"] == 0
+    assert len(body["errors"]) == 1
+    assert [item["action"] for item in body["items"]] == ["create", "create", "error"]
+    assert "既に使われています" in body["items"][2]["errors"][0]
 
     common = client.get(
         f"/api/datasets/{dataset.id}/stops",
@@ -709,10 +730,10 @@ def test_table_apply_creates_groups_and_updates_existing(
     assert ids[0].endswith("_001")
     assert ids[1].endswith("_002")
 
-    updated = client.get(
+    existing = client.get(
         f"/api/datasets/{dataset.id}/stops", params={"page_size": 50, "q": "S2"}
     ).json()["items"][0]
-    assert updated["stop_name"] == "市役所前（表形式で更新）"
+    assert existing["stop_name"] != "市役所前（表形式で上書き）"
 
 
 def test_table_edit_updates_existing_row_and_rejects_stale_version(
@@ -798,10 +819,10 @@ def test_table_apply_reports_row_errors_and_keeps_valid_rows(
         client,
         f"/api/datasets/{dataset.id}/stops/table/apply",
         [
-            {"stop_name": "正常な停留所"},
+            {"stop_name": "正常な停留所", "stop_lat": 36.7, "stop_lon": 137.2},
             {"stop_code": "99"},
-            {"stop_id": "DUP", "stop_name": "重複1"},
-            {"stop_id": "DUP", "stop_name": "重複2"},
+            {"stop_id": "DUP", "stop_name": "重複1", "stop_lat": 36.7, "stop_lon": 137.2},
+            {"stop_id": "DUP", "stop_name": "重複2", "stop_lat": 36.7, "stop_lon": 137.2},
         ],
     )
 
@@ -831,7 +852,7 @@ def test_stop_access_roundtrips_through_table_and_excel(
     response = post_table(
         client,
         f"/api/datasets/{dataset.id}/stops/table/apply",
-        [{"stop_name": "アクセス停留所", "stop_access": 1}],
+        [{"stop_name": "アクセス停留所", "stop_access": 1, "stop_lat": 36.7, "stop_lon": 137.2}],
     )
     assert response.status_code == 200, response.text
     item = response.json()["items"][0]
@@ -885,7 +906,7 @@ def test_excel_export_writes_formula_like_text_as_string_and_roundtrips(
     response = post_table(
         client,
         f"/api/datasets/{dataset.id}/stops/table/apply",
-        [{"stop_name": "=1+1"}],
+        [{"stop_name": "=1+1", "stop_lat": 36.7, "stop_lon": 137.2}],
     )
     assert response.status_code == 200, response.text
     stop_id = response.json()["items"][0]["stop_id"]

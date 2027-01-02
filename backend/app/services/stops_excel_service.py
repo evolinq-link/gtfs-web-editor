@@ -16,17 +16,22 @@
 SAVEPOINT を張り、**必ず最後にロールバックする** — 検証だけを apply と
 全く同じコード経路で行い、Preview 専用の判定ロジックを別に持たない。
 
-**新規作成の必須項目は停留所名(stop_name)だけにする。** 一覧性のある
-Excel から素早く登録できることを優先し、以下は空欄なら Import 側で埋める
-（画面の「+ 新規」と違い、1 件ずつ確認しながら入れる操作ではないため）。
+**Excel 取り込みの新規作成は停留所名(stop_name)だけでも作れるようにする。**
+一覧性のある Excel から素早く登録できることを優先し、以下は空欄なら Import
+側で埋める（画面の表形式入力では座標を勝手に補わず、必須エラーにする）。
 
   - stop_id … Dataset 内で使われていない連番（1 起算）。**同じ停留所名が
     連続する行は 1 グループとして扱い**、そのグループに 1 つだけ連番を
     割り当てて「連番_001」「連番_002」...と枝番を振る（同じ場所の複数
     のりばを、名前だけ入れて上から並べたシートという想定）。連続しない
     （1 行だけの）名前はそのまま連番を裸で使う
-  - stop_lat / stop_lon … 東京都のおおよその位置（東京駅）
+  - stop_lat / stop_lon … Excel 取り込みでは東京都のおおよその位置（東京駅）
   - location_type … 0（停留所・のりば）
+
+  ただし画面の表形式入力では、東京駅の座標を勝手に補わない。誤った位置の
+  まま保存されるより、必須エラーで止めて利用者に地図から選ばせるほうが安全
+  である（親を指定した行は親の位置を引き継ぐ）。また、表形式入力の新規行で
+  既存の stop_id を指定した場合は、既存行の更新ではなく重複エラーにする。
 """
 
 from __future__ import annotations
@@ -86,9 +91,8 @@ COLUMNS = (
 # 内部 pk への解決は 2 パス目で行う）
 _REFERENCE_COLUMNS = frozenset({"parent_station", "level_id"})
 
-# 新規作成時、空欄なら埋める既定値（東京駅）。緯度経度は必須項目にしない
-# 代わりに、明らかにダミーと分かる位置を入れる（0, 0 のような値は海上に
-# 落ちて気付きにくい）
+# Excel 取り込みの新規作成時、座標が空欄なら埋める既定値（東京駅）。
+# 画面の表形式入力ではこの既定値を使わず、必須エラーにして入力を求める。
 _DEFAULT_LAT = 35.681236
 _DEFAULT_LON = 139.767125
 
@@ -327,6 +331,26 @@ def _mark_duplicate_stop_ids(parsed: list[_ParsedRow]) -> None:
                 item.error = f"stop_id「{stop_id}」がシート内で重複しています（{numbers} 行目）。"
 
 
+def _mark_existing_stop_ids_for_new_rows(
+    session: Session, dataset_id: int, rows: list[_ParsedRow]
+) -> None:
+    """画面の新規行で既存 stop_id を指定したら重複エラーにする。
+
+    Excel 取り込みは「既存 stop_id は更新」と文書化しているが、画面の表で
+    新規行に入力した ID を既存行の更新として扱うと、利用者が新しい停留所を
+    作ったつもりで既存の停留所を上書きしてしまう。編集行は `_pk` を持つので
+    ここでは対象にしない。
+    """
+    for row in rows:
+        if row.error is not None or row.pk is not None:
+            continue
+        stop_id = row.values.get("stop_id")
+        if not stop_id:
+            continue
+        if _find_stop_pk(session, dataset_id, str(stop_id)) is not None:
+            row.error = f"stop_id「{stop_id}」は既に使われています。"
+
+
 def _parse_rows(content: bytes) -> tuple[list[_ParsedRow], list[str]]:
     """アップロードされた Excel を行データへ分ける。
 
@@ -538,7 +562,12 @@ def _row_item(row: _ParsedRow) -> dict[str, Any]:
 
 
 def _apply_rows(
-    session: Session, dataset: Dataset, rows: list[_ParsedRow], *, actor: User | None
+    session: Session,
+    dataset: Dataset,
+    rows: list[_ParsedRow],
+    *,
+    actor: User | None,
+    table_input: bool = False,
 ) -> dict[str, Any]:
     created = 0
     updated = 0
@@ -546,6 +575,8 @@ def _apply_rows(
     stop_id_to_pk: dict[Any, int] = {}
     items: dict[int, dict[str, Any]] = {row.row_number: _row_item(row) for row in rows}
 
+    if table_input:
+        _mark_existing_stop_ids_for_new_rows(session, dataset.id, rows)
     _assign_auto_stop_ids(session, dataset, rows)
     # 採番後に重複が無いことを再確認する（採番結果も含めて一意）
     _mark_duplicate_stop_ids(rows)
@@ -582,6 +613,11 @@ def _apply_rows(
                 updated += 1
                 action = "update"
             elif existing_pk is not None:
+                if table_input:
+                    raise ValidationError(
+                        f"stop_id「{stop_id}」は既に使われています。",
+                        details={"field": "stop_id", "value": stop_id},
+                    )
                 current = gtfs_read_service.get_model_row(session, dataset, "stops", existing_pk)
                 snapshots[row.row_number] = _stop_snapshot(current)
                 payload["version"] = current.version
@@ -591,10 +627,27 @@ def _apply_rows(
                 updated += 1
                 action = "update"
             else:
-                # 新規作成の必須項目は stop_name だけにする（モジュール
-                # docstring 参照）。空欄はここで埋めてから create_row へ渡す
-                payload.setdefault("stop_lat", _DEFAULT_LAT)
-                payload.setdefault("stop_lon", _DEFAULT_LON)
+                if not table_input:
+                    # Excel 取り込みの新規作成は stop_name だけで作れるよう、
+                    # 空欄の位置・種別を補う（画面の表形式入力では補わない）。
+                    payload.setdefault("stop_lat", _DEFAULT_LAT)
+                    payload.setdefault("stop_lon", _DEFAULT_LON)
+                else:
+                    # 親を指定して位置を空欄にした新規行は、親の位置を引き継ぐ。
+                    parent_id = row.values.get("parent_station")
+                    if parent_id and (
+                        "stop_lat" not in payload or "stop_lon" not in payload
+                    ):
+                        parent_pk = stop_id_to_pk.get(parent_id) or _find_stop_pk(
+                            session, dataset.id, str(parent_id)
+                        )
+                        if parent_pk is not None:
+                            parent = session.get(Stop, parent_pk)
+                            if parent is not None:
+                                if "stop_lat" not in payload and parent.stop_lat is not None:
+                                    payload["stop_lat"] = parent.stop_lat
+                                if "stop_lon" not in payload and parent.stop_lon is not None:
+                                    payload["stop_lon"] = parent.stop_lon
                 payload.setdefault("location_type", 0)
                 result = gtfs_write_service.create_row(
                     session, dataset, "stops", payload, actor=actor
@@ -761,7 +814,9 @@ def preview_table(
     parsed = _parse_table_rows(rows)
     outer = session.begin_nested()
     try:
-        result = _apply_rows(session, dataset, parsed, actor=None)
+        result = _apply_rows(
+            session, dataset, parsed, actor=None, table_input=True
+        )
     finally:
         with contextlib.suppress(SQLAlchemyError):
             outer.rollback()
@@ -774,7 +829,7 @@ def apply_table(
     """画面の表形式入力を stops へ書き込む。"""
     dataset_service.ensure_editable(dataset)
     parsed = _parse_table_rows(rows)
-    return _apply_rows(session, dataset, parsed, actor=actor)
+    return _apply_rows(session, dataset, parsed, actor=actor, table_input=True)
 
 
 __all__ = [
