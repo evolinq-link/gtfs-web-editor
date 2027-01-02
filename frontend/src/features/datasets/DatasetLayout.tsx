@@ -171,7 +171,8 @@ export function DatasetLayout() {
 
   return (
     <div className="dataset-layout grid gap-6 md:grid-cols-[14rem_1fr]">
-      <aside className="dataset-sidebar space-y-4">
+      <aside className="dataset-sidebar">
+        <div className="dataset-sidebar-body space-y-4">
         <div>
           <Link
             to={`/datasets/${datasetId}`}
@@ -349,7 +350,8 @@ export function DatasetLayout() {
             })}
           </nav>
         </details>
-        <div className="sticky bottom-0 border-t border-slate-200 bg-white px-2 py-2 dark:border-slate-700 dark:bg-slate-900">
+        </div>
+        <div className="dataset-sidebar-footer sticky bottom-0 mt-4 border-t border-slate-200 bg-white px-2 py-2 dark:border-slate-700 dark:bg-slate-900">
           <p className="hidden text-xs text-slate-700 dark:text-slate-300 lg:block">項目が多い場合はメニュー内をスクロール</p>
           <Link to="/manual" className="text-sm font-medium text-sky-800 underline dark:text-sky-300">使い方ガイド</Link>
         </div>

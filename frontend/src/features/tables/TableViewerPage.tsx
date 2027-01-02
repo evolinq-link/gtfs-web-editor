@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useBlocker, useLocation, useNavigate, useNavigation, useParams, useSearchParams } from "react-router-dom";
 
 import type { ColumnSpec, TableRow, TableSpec } from "../../api/types";
@@ -205,6 +205,7 @@ export function TableViewerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, datasetId, table]);
   const [deleteTarget, setDeleteTarget] = useState<TableRow | null>(null);
+  const [discardEditOpen, setDiscardEditOpen] = useState(false);
   const [pickingLocation, setPickingLocation] = useState(false);
   const [holidayOpen, setHolidayOpen] = useState(false);
   // 便の一覧から「形状を作成」を開いたときの対象行（`trips` 専用 / 要件21）
@@ -365,8 +366,10 @@ export function TableViewerPage() {
 
   const applySuggestion = editing.applySuggestion;
   useEffect(() => {
+    // 既存行の編集に、新規作成用の提案を混ぜない
+    if (!creatingNew) return;
     applySuggestion(suggestedValues);
-  }, [suggestedValues, applySuggestion]);
+  }, [creatingNew, suggestedValues, applySuggestion]);
 
   const suggestedNote = useMemo(() => {
     const names = Object.keys(suggestedValues);
@@ -471,7 +474,16 @@ export function TableViewerPage() {
   const createRow = useCreateRow(datasetId, spec?.resource ?? "", table);
   const [preparingSave, setPreparingSave] = useState(false);
   const saving = preparingSave || updateRow.isPending || createRow.isPending;
-  useCancelOnEscape(editing.edit !== null && !saving, editing.cancel);
+  const cancelEdit = editing.cancel;
+  const requestCancelEdit = useCallback(() => {
+    if (saving) return;
+    if (dirty) setDiscardEditOpen(true);
+    else cancelEdit();
+  }, [cancelEdit, dirty, saving]);
+  useCancelOnEscape(editing.edit !== null && !saving, requestCancelEdit);
+  useEffect(() => {
+    if (editing.edit === null) setDiscardEditOpen(false);
+  }, [editing.edit]);
   const editColumnNames = Object.keys(editing.edit?.values ?? {});
   const displayColumns = editing.edit === null
     ? visibleColumns : [...new Set([...visibleColumns, ...editColumnNames])];
@@ -710,21 +722,65 @@ export function TableViewerPage() {
 
   if (specQuery.isError || summary.isError || !spec) {
     const error = specQuery.error ?? summary.error;
+    const tables = specsQuery.data?.tables.filter((item) => !item.menu_hidden) ?? [];
+    const projectId = summary.data?.dataset.project?.id;
+    const backTo = projectId ? `/projects/${projectId}` : "/dashboard";
+    const backLabel = projectId ? "Dataset 一覧へ" : "ダッシュボードへ";
     return (
-      <div className="space-y-2">
-        <div className="rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+      <div className="space-y-3">
+        <div
+          role="alert"
+          className="rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200"
+        >
           {ApiError.is(error) ? describeError(error).message : "テーブルを読み込めませんでした。"}
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (specQuery.isError) void specQuery.refetch();
-            if (summary.isError) void summary.refetch();
-          }}
-          className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-        >
-          再試行
-        </button>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            onClick={() => {
+              if (specQuery.isError) void specQuery.refetch();
+              if (summary.isError) void summary.refetch();
+            }}
+            className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            再試行
+          </button>
+          <Link
+            to={`/datasets/${datasetId}`}
+            className="rounded border border-slate-300 px-2 py-1 text-sky-700 hover:bg-slate-50 dark:border-slate-700 dark:text-sky-400 dark:hover:bg-slate-800"
+          >
+            Dataset の概要へ
+          </Link>
+          <Link
+            to={backTo}
+            className="text-sky-700 underline hover:no-underline dark:text-sky-400"
+          >
+            {backLabel}
+          </Link>
+        </div>
+        {!summary.isError && tables.length > 0 && (
+          <details className="rounded border border-slate-200 p-2 text-sm dark:border-slate-800">
+            <summary className="cursor-pointer text-slate-700 dark:text-slate-300">
+              テーブル一覧から選ぶ
+            </summary>
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+              {tables.map((item) => (
+                <li key={item.table}>
+                  <Link
+                    to={
+                      item.single_row
+                        ? `/datasets/${datasetId}/${item.resource}`
+                        : `/datasets/${datasetId}/tables/${item.table}`
+                    }
+                    className="text-sky-700 hover:underline dark:text-sky-400"
+                  >
+                    {item.label}（{item.table}）
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
     );
   }
@@ -1070,7 +1126,7 @@ export function TableViewerPage() {
           {creatingNew && suggestedNote !== null && <> {suggestedNote}</>}
           <SaveModeNotice mode="row" creating={creatingNew} extra="検索・絞り込み・ページ移動は保存または取消の後にできます。" />
           <button type="button" disabled={!canSave} onClick={() => saveDraft()} className="ml-auto rounded bg-sky-700 px-3 py-1.5 text-white disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-200">{creatingNew ? "作成" : "保存"}</button>
-          <button type="button" disabled={saving} onClick={editing.cancel} className="rounded border border-current px-3 py-1.5">取消</button>
+          <button type="button" disabled={saving} onClick={requestCancelEdit} className="rounded border border-current px-3 py-1.5">取消</button>
         </div>
       )}
 
@@ -1078,15 +1134,36 @@ export function TableViewerPage() {
         <ConfirmDialog open title="未保存の変更があります"
           confirmLabel="破棄して移動" cancelLabel="編集を続ける" destructive busy={saving || stopsApplying}
           onCancel={() => { if (!saving && !stopsApplying) blocker.reset(); }}
-          onConfirm={() => { if (!stopsApplying) { editing.cancel(); blocker.proceed(); } }}>
+          onConfirm={() => { if (!stopsApplying) { editing.cancel(); blocker.proceed(); } }}
+          footerActions={!stopsDraftDirty ? (
+            <button
+              type="button"
+              disabled={!canSave || saving}
+              onClick={() => saveDraft(blocker.proceed)}
+              className="rounded bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+            >
+              保存して移動
+            </button>
+          ) : undefined}>
           <p>編集内容を保存するか、破棄して移動してください。</p>
-          {!stopsDraftDirty && <button type="button" disabled={!canSave}
-            onClick={() => saveDraft(blocker.proceed)}
-            className="mt-3 rounded bg-sky-700 px-3 py-1.5 text-white disabled:opacity-50">
-            保存して移動
-          </button>}
         </ConfirmDialog>
       )}
+
+      <ConfirmDialog
+        open={discardEditOpen}
+        title="未保存の変更があります"
+        confirmLabel="変更を破棄"
+        cancelLabel="編集を続ける"
+        destructive
+        busy={saving}
+        onCancel={() => setDiscardEditOpen(false)}
+        onConfirm={() => {
+          setDiscardEditOpen(false);
+          editing.cancel();
+        }}
+      >
+        <p>保存していない変更を破棄して、編集を終了しますか？</p>
+      </ConfirmDialog>
 
       {initialLoading && <p role="status" className="text-sm text-slate-700 dark:text-slate-300">表の行を読み込み中…</p>}
 
@@ -1235,7 +1312,7 @@ export function TableViewerPage() {
               else saveRow();
             }}
             creating={isNewRow(editing.edit)}
-            onCancelEdit={editing.cancel}
+            onCancelEdit={requestCancelEdit}
             onRequestDelete={setDeleteTarget}
             saving={saving}
             canSave={canSave}

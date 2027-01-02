@@ -11,7 +11,7 @@ import { FilterableSelect } from "../../components/FilterableSelect";
 import { QueryError } from "../../components/QueryError";
 import { Skeleton } from "../../components/Skeleton";
 import { useDatasetSummary } from "../datasets/useDatasets";
-import { useAllTableRows, useTableRow, useTableRows } from "../tables/useTableData";
+import { useAllTableRows, useTableRows } from "../tables/useTableData";
 import {
   GIS_LAYER_COLORS,
   GIS_LAYER_GEOMETRY_KIND,
@@ -202,12 +202,24 @@ export function MapPage() {
   const routePk = searchParams.get("route_pk") ? Number(searchParams.get("route_pk")) : undefined;
   const tripPk = searchParams.get("trip_pk") ? Number(searchParams.get("trip_pk")) : undefined;
 
-  // 表から「🗺」で飛んできたとき、その座標へ寄せる（UI 設計 6-1）
-  const focusStopParam = Number(searchParams.get("focus_stop_pk"));
-  const focusStopPk = Number.isSafeInteger(focusStopParam) && focusStopParam > 0 ? focusStopParam : null;
-  const focusedStopQuery = useTableRow(datasetId, "stops", "stops", focusStopPk);
+  // 表から「🗺」で飛んできたとき、その座標へ寄せる（UI 設計 6-1）。
+  // URL には内部 pk ではなく利用者が読める GTFS の stop_id を載せる。
+  const focusStopIdParam = searchParams.get("focus_stop_id")?.trim() ?? "";
+  const focusStopId = focusStopIdParam === "" ? null : focusStopIdParam;
+  const focusedStopQuery = useTableRows(
+    datasetId,
+    "stops",
+    "stops",
+    {
+      pageSize: 1,
+      filters: focusStopId
+        ? [{ column: "stop_id", op: "eq", value: focusStopId }]
+        : undefined,
+    },
+    focusStopId !== null,
+  );
   const focusedStop = useMemo<StopPoint | null>(() => {
-    const row = focusedStopQuery.data;
+    const row = focusedStopQuery.data?.items[0];
     if (!row || typeof row.stop_lat !== "number" || typeof row.stop_lon !== "number") return null;
     return {
       pk: row.pk,

@@ -22,6 +22,8 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   /** 確定ボタンを無効にする。行き止まりにしないため理由も併記する。 */
   disabledReason?: string | null;
+  /** 確定・取消の前に並べる追加操作（「保存して移動」など）。 */
+  footerActions?: ReactNode;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -35,6 +37,7 @@ export function ConfirmDialog({
   cancelLabel = "キャンセル",
   destructive = false,
   disabledReason = null,
+  footerActions,
   busy = false,
   onConfirm,
   onCancel,
@@ -98,7 +101,8 @@ export function ConfirmDialog({
           </p>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700">
+          {footerActions}
           <button
             type="button"
             ref={cancelRef}

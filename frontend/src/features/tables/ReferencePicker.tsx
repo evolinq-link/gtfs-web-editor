@@ -61,11 +61,16 @@ interface ReferencePickerProps {
 function labelOf(row: TableRow, spec: TableSpec | undefined): { id: string; name: string } {
   const idColumn = spec?.primary_gtfs_id;
   const nameColumn = spec?.display_column;
-  const id = idColumn && typeof row[idColumn] === "string" ? row[idColumn] : `#${row.pk}`;
-  const name =
-    nameColumn && nameColumn !== idColumn && typeof row[nameColumn] === "string"
-      ? row[nameColumn]
-      : "";
+  const idValue = idColumn ? row[idColumn] : undefined;
+  const id =
+    typeof idValue === "string"
+      ? idValue
+      : typeof idValue === "number"
+        ? String(idValue)
+        : "";
+  const nameValue =
+    nameColumn && nameColumn !== idColumn ? row[nameColumn] : undefined;
+  const name = typeof nameValue === "string" ? nameValue : "";
   return { id, name };
 }
 
@@ -174,7 +179,9 @@ export function ReferencePicker({
   const pick = (row: TableRow) => {
     const { id, name } = labelOf(row, spec);
     const next = emit === "pk" ? String(row.pk) : id;
-    setPickedLabel(name && name !== id ? name + " / " + id : id);
+    setPickedLabel(
+      name && name !== id ? (id ? name + " / " + id : name) : id || name || "（名称未設定）",
+    );
     onChange(next);
     setKeyword("");
     setOpen(false);
@@ -190,7 +197,11 @@ export function ReferencePicker({
    * のように pk が出て、何を指しているのか分からない。
    */
   const shownValue =
-    emit === "pk" ? (value === "" ? "" : (pickedLabel ?? valueLabel ?? `#${value}`)) : value;
+    emit === "pk"
+      ? value === ""
+        ? ""
+        : (pickedLabel ?? valueLabel ?? "（選択済み）")
+      : value;
 
   return (
     <div ref={boxRef} className="relative inline-block">
@@ -284,23 +295,30 @@ export function ReferencePicker({
             )}
             {rows.map((row, index) => {
               const { id, name } = labelOf(row, spec);
-              const primary = spec?.display_is_name === false ? id : name || id;
-              const secondary = primary === id ? name || null : id;
+              const primary =
+                (spec?.display_is_name === false ? id : name || id) ||
+                name ||
+                id ||
+                "（名称未設定）";
+              const secondary =
+                id && primary !== id ? id : !id && name ? null : name || null;
+              const selectable = emit === "pk" || id !== "";
               return (
                 <li key={row.pk}>
                   <button
                     type="button"
                     role="option"
-                    aria-selected={value === id}
+                    aria-selected={id !== "" && value === id}
+                    disabled={!selectable}
                     onClick={() => pick(row)}
                     onMouseEnter={() => setActiveIndex(index)}
                     className={`flex w-full items-baseline gap-2 px-2 py-1 text-left ${
                       index === activeIndex
                         ? "bg-sky-50 dark:bg-sky-950"
-                        : value === id
+                        : id !== "" && value === id
                           ? "bg-sky-50 dark:bg-sky-950"
                           : "hover:bg-slate-100 dark:hover:bg-slate-800"
-                    }`}
+                    } disabled:cursor-not-allowed disabled:opacity-50`}
                   >
                     {/* 表と同じ規則で主従を決める（参照先の spec が持つ） */}
                     <span className="truncate font-medium">{primary}</span>

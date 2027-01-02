@@ -28,4 +28,54 @@ describe("行編集の保存契約", () => {
     expect(validateCell(date, "20260230")).not.toBeNull();
     expect(validateCell(date, "")).not.toBeNull();
   });
+
+  it("新規行は必須未入力のまま作成可能にせず、提案で解消したエラーを更新する", () => {
+    const routeId = {
+      ...title,
+      name: "route_id",
+      type: "text",
+      requirement: "必須",
+      max_length: null,
+    } as ColumnSpec;
+    const routeType = {
+      ...title,
+      name: "route_type",
+      type: "enum",
+      requirement: "必須",
+      enum_values: [{ value: 3, label: "バス" }],
+    } as ColumnSpec;
+    const { result } = renderHook(() => useRowEditing());
+
+    act(() => result.current.startNew([routeId, routeType]));
+    expect(result.current.edit?.errors.route_id).toBe("必須項目です");
+    expect(result.current.edit?.errors.route_type).toBe("必須項目です");
+
+    act(() => result.current.applySuggestion({ route_id: "61" }));
+    expect(result.current.edit?.values.route_id).toBe("61");
+    expect(result.current.edit?.errors.route_id).toBeUndefined();
+    expect(result.current.edit?.errors.route_type).toBe("必須項目です");
+  });
+
+  it("手入力・クリアした列は再提案で上書きしない", () => {
+    const routeId = {
+      ...title,
+      name: "route_id",
+      type: "text",
+      requirement: "必須",
+      max_length: null,
+    } as ColumnSpec;
+    const { result } = renderHook(() => useRowEditing());
+
+    act(() => result.current.startNew([routeId]));
+    act(() => result.current.applySuggestion({ route_id: "61" }));
+    expect(result.current.edit?.values.route_id).toBe("61");
+
+    act(() => result.current.change(routeId, ""));
+    expect(result.current.edit?.values.route_id).toBe("");
+    expect(result.current.edit?.errors.route_id).toBe("必須項目です");
+
+    act(() => result.current.applySuggestion({ route_id: "61" }));
+    expect(result.current.edit?.values.route_id).toBe("");
+    expect(result.current.edit?.errors.route_id).toBe("必須項目です");
+  });
 });

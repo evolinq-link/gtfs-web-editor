@@ -809,14 +809,16 @@ export function StopsTableEntry({
                       }`}
                     >
                       {row.original && originalRow ? (
-                        <span className="inline-flex flex-wrap items-center gap-1">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
                           {hasCoords && (
                             <Link
                               to={`/datasets/${datasetId}/map?focus_lat=${encodeURIComponent(
                                 String(lat),
                               )}&focus_lon=${encodeURIComponent(
                                 String(lon),
-                              )}&focus_stop_pk=${row.original.pk}`}
+                              )}&focus_stop_id=${encodeURIComponent(
+                                row.original.values.stop_id ?? "",
+                              )}`}
                               aria-label="地図で見る"
                               className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                             >

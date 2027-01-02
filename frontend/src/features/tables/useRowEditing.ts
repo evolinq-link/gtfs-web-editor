@@ -41,6 +41,29 @@ export interface EditState {
    * 「まだ提案のままの欄」だけを差し替えるための記録である。
    */
   suggested?: Record<string, string>;
+  /**
+   * 利用者が触れた列（入力・消去した列）。
+   *
+   * 一度でも手を入れた列は、自動提案が再取得されても上書きしない。
+   * 「空欄だから提案で埋める」だけだと、利用者が消した必須項目を
+   * 提案が勝手に戻してしまい、エラー表示と入力値が食い違う。
+   */
+  touched: Record<string, boolean>;
+  /** 自動提案で値が変わった直後の再検証に使う列定義。 */
+  columns: ColumnSpec[];
+}
+
+/** 指定した列すべてを検証する。新規行の初期状態と提案適用後に使う。 */
+function validateValues(
+  columns: ColumnSpec[],
+  values: Record<string, string>,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const column of columns) {
+    const error = validateCell(column, values[column.name] ?? "");
+    if (error !== null) errors[column.name] = error;
+  }
+  return errors;
 }
 
 /** 表示用の値を編集用の文字列にする。参照列は pk を入れる。 */
@@ -217,7 +240,20 @@ export function useRowEditing() {
     for (const column of columns) {
       values[column.name] = source ? toInputValue(column, source) : (column.default_value ?? "");
     }
-    setEdit({ pk: NEW_ROW_PK, version: 0, original: null, initialValues: values, values, errors: {}, serverErrors: {} });
+    setEdit({
+      pk: NEW_ROW_PK,
+      version: 0,
+      original: null,
+      initialValues: values,
+      values,
+      // **空の必須項目も最初から誤りとして扱う。** 作成ボタンを有効にすると、
+      // 押してからサーバに断られるまで理由が分からず、必須の選択肢を
+      // 選んでいない行まで作成できてしまう。
+      errors: validateValues(columns, values),
+      serverErrors: {},
+      touched: {},
+      columns,
+    });
   };
 
   const start = (row: TableRow, columns: ColumnSpec[]) => {
@@ -225,7 +261,17 @@ export function useRowEditing() {
     for (const column of columns) {
       values[column.name] = toInputValue(column, row);
     }
-    setEdit({ pk: row.pk, version: row.version ?? 0, original: row, initialValues: values, values, errors: {}, serverErrors: {} });
+    setEdit({
+      pk: row.pk,
+      version: row.version ?? 0,
+      original: row,
+      initialValues: values,
+      values,
+      errors: {},
+      serverErrors: {},
+      touched: {},
+      columns,
+    });
   };
 
   const change = (column: ColumnSpec, value: string) => {
@@ -245,6 +291,9 @@ export function useRowEditing() {
         values: { ...previous.values, [column.name]: value },
         errors,
         serverErrors,
+        // 一度でも触った列は、あとから届いた提案で上書きしない。
+        // とくに空欄に戻した必須項目を提案が復活させるのを防ぐ。
+        touched: { ...previous.touched, [column.name]: true },
       };
     });
   };
@@ -264,20 +313,44 @@ export function useRowEditing() {
     setEdit((previous) => {
       if (previous === null) return previous;
       const before = previous.suggested ?? {};
+      const touched = previous.touched;
+      const columns = new Map(
+        previous.columns.map((column) => [column.name, column]),
+      );
       const values = { ...previous.values };
+      const errors = { ...previous.errors };
+      const serverErrors = { ...previous.serverErrors };
       let changed = false;
 
       for (const [name, value] of Object.entries(next)) {
+        // **手入力・クリアした列は提案で戻さない。**
+        if (touched[name]) continue;
         const current = values[name] ?? "";
         if (current !== "" && current !== before[name]) continue;
         if (current === value) continue;
         values[name] = value;
         changed = true;
+
+        // 提案で必須エラーが解消されたら、その場で表示も更新する
+        const column = columns.get(name);
+        if (column) {
+          const error = validateCell(column, value);
+          if (error === null) delete errors[name];
+          else errors[name] = error;
+        }
+        delete serverErrors[name];
       }
 
       // 同じ提案が再度届いただけなら再描画しない（無限ループを作らない）
       if (!changed && JSON.stringify(before) === JSON.stringify(next)) return previous;
-      return { ...previous, values, suggested: next };
+      return {
+        ...previous,
+        values,
+        errors,
+        serverErrors,
+        suggested: next,
+        touched,
+      };
     });
   }, []);
 
