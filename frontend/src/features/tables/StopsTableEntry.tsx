@@ -32,6 +32,8 @@ interface StopsTableEntryProps {
   editable: boolean;
   disabledReason: string | null;
   visibleStops: TableRow[];
+  /** 検索・絞り込みで 0 件になったときは空入力行を出さない。 */
+  allowBlankRows?: boolean;
   selected: Set<number>;
   onToggleSelect: (pk: number) => void;
   onToggleAll: (pks: number[]) => void;
@@ -61,6 +63,7 @@ export function StopsTableEntry({
   editable,
   disabledReason,
   visibleStops,
+  allowBlankRows = true,
   selected,
   onToggleSelect,
   onToggleAll,
@@ -75,7 +78,7 @@ export function StopsTableEntry({
   const scrollRef = useRef<HTMLDivElement>(null);
   const newRow = useCallback(() => emptyStopsRow(nextKeyRef.current++), []);
   const rowsFromVisible = useCallback(
-    (stops: TableRow[]) => {
+    (stops: TableRow[], allowBlanks = true) => {
       const loaded = stops.flatMap((row) =>
         typeof row.version === "number"
           ? [existingStopsRow(nextKeyRef.current++, { ...row, version: row.version })]
@@ -83,11 +86,15 @@ export function StopsTableEntry({
       );
       return loaded.length > 0
         ? loaded
-        : Array.from({ length: INITIAL_ROWS }, () => newRow());
+        : allowBlanks
+          ? Array.from({ length: INITIAL_ROWS }, () => newRow())
+          : [];
     },
     [newRow],
   );
-  const [rows, setRows] = useState<StopsTableRow[]>(() => rowsFromVisible(visibleStops));
+  const [rows, setRows] = useState<StopsTableRow[]>(() =>
+    rowsFromVisible(visibleStops, allowBlankRows),
+  );
   const [preview, setPreview] = useState<{ signature: string; result: StopsTableResult } | null>(
     null,
   );
@@ -119,7 +126,8 @@ export function StopsTableEntry({
       ),
     [visibleStops],
   );
-  const loadedVisibleSignature = useRef(visibleSignature);
+  const effectiveSignature = `${allowBlankRows ? "blanks" : "empty"}:${visibleSignature}`;
+  const loadedVisibleSignature = useRef(effectiveSignature);
   const busy = applying || savingRowKey !== null;
 
   const dirty = active.length > 0;
@@ -131,9 +139,9 @@ export function StopsTableEntry({
   // 検索・削除・反映後の再取得で表示中の停留所が変わったら、未編集のときだけ
   // 表へ読み込み直す。未保存の入力を外部の更新で黙って捨てない。
   useEffect(() => {
-    if (visibleSignature === loadedVisibleSignature.current) return;
+    if (effectiveSignature === loadedVisibleSignature.current) return;
     if (dirty) return;
-    loadedVisibleSignature.current = visibleSignature;
+    loadedVisibleSignature.current = effectiveSignature;
     const blanks = rows.filter((row) => !row.original && isRowEmpty(row));
     const loaded = visibleStops.flatMap((row) =>
       typeof row.version === "number"
@@ -143,13 +151,22 @@ export function StopsTableEntry({
     setRows(
       loaded.length > 0
         ? [...loaded, ...blanks]
-        : blanks.length > 0
-          ? blanks
-          : rowsFromVisible([]),
+        : allowBlankRows
+          ? blanks.length > 0
+            ? blanks
+            : rowsFromVisible([], true)
+          : [],
     );
     setPasteError(null);
     setLastResult(null);
-  }, [dirty, rows, rowsFromVisible, visibleSignature, visibleStops]);
+  }, [
+    allowBlankRows,
+    dirty,
+    effectiveSignature,
+    rows,
+    rowsFromVisible,
+    visibleStops,
+  ]);
 
   useEffect(() => {
     if (focusTarget === null || busy) return;
@@ -648,6 +665,16 @@ export function StopsTableEntry({
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td
+                  colSpan={STOPS_TABLE_COLUMNS.length + 2}
+                  className="px-2 py-6 text-center text-slate-500 dark:text-slate-400"
+                >
+                  条件に一致する停留所がありません。
+                </td>
+              </tr>
+            )}
             {rows.map((row, rowIndex) => {
               const item = previewByKey.get(row.key);
               const badge = actionLabel(item?.action ?? null);
@@ -779,7 +806,7 @@ export function StopsTableEntry({
                             }
                             className={`${
                               column.name === "stop_lat" ? "w-28" : "w-full"
-                            } rounded border border-slate-300 bg-white px-1 py-0.5 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:placeholder:text-slate-500 ${
+                            } rounded border border-slate-300 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900 ${
                               autoWhenEmpty !== ""
                                 ? "placeholder:text-sky-700 placeholder:italic dark:placeholder:text-sky-300"
                                 : ""

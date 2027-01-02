@@ -631,6 +631,17 @@ function EditCell({
   const isWeekday = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/.test(
     column.name,
   );
+  // 列挙は選択中のラベルを省略させない。select は文字サイズを少し小さくし、
+  // 一番長い選択肢が収まる幅を確保する（例: 「2. 電話予約が必要」）。
+  const enumTextWidth = Math.max(
+    0,
+    ...column.enum_values.map((item) =>
+      [...enumOptionLabel(item)].reduce(
+        (width, char) => width + (char.charCodeAt(0) > 0x2e80 ? 12 : 7),
+        0,
+      ),
+    ),
+  );
   const minWidth =
     column.type === "date"
       ? "min-w-[8.5rem]"
@@ -639,13 +650,24 @@ function EditCell({
         : column.enum_values.length > 0
           ? "min-w-[4.5rem]"
           : column.type === "time"
-            ? "min-w-[7rem]"
-            : "min-w-[6rem]";
+            ? "min-w-[6.5rem]"
+            : "min-w-[5.5rem]";
 
   return (
-    <span className={`block ${minWidth}`}>
+    <span
+      className={`block ${minWidth}`}
+      style={
+        column.enum_values.length > 0
+          ? { minWidth: `${Math.max(72, enumTextWidth + 24)}px` }
+          : undefined
+      }
+    >
       {column.enum_values.length > 0 ? (
-        <select {...shared} className={shared.className} onChange={(event) => onChange(event.target.value)}>
+        <select
+          {...shared}
+          className={shared.className.replace("text-sm", "text-xs")}
+          onChange={(event) => onChange(event.target.value)}
+        >
           <option value="" disabled={column.requirement === "必須"}>
             {column.requirement === "必須" ? "選択" : "（なし）"}
           </option>

@@ -40,7 +40,8 @@ function invalidate(
 ) {
   // 行の変更は他のテーブル（参照先・Trip Editor・地図・Validation 件数）にも
   // 波及するため Dataset 配下をまとめて無効化する。
-  void queryClient.invalidateQueries({ queryKey: queryKeys.dataset(datasetId) });
+  // 呼び出し側が完了を待てるよう Promise を返す（作成直後の件数ズレ防止）。
+  return queryClient.invalidateQueries({ queryKey: queryKeys.dataset(datasetId) });
 }
 
 export function useUpdateRow(datasetId: number, resource: string, table: string) {
@@ -53,10 +54,10 @@ export function useUpdateRow(datasetId: number, resource: string, table: string)
         version: payload.version,
       }),
     onSuccess: () => {
-      invalidate(queryClient, datasetId, table);
       void queryClient.invalidateQueries({
         queryKey: ["dataset", datasetId, "references"],
       });
+      return invalidate(queryClient, datasetId, table);
     },
   });
 }
@@ -101,8 +102,8 @@ export function useDeleteRow(datasetId: number, resource: string, table: string)
         },
       ),
     onSuccess: () => {
-      invalidate(queryClient, datasetId, table);
       void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "references"] });
+      return invalidate(queryClient, datasetId, table);
     },
   });
 }
@@ -164,8 +165,8 @@ export function useBulkDeleteRows(datasetId: number, resource: string, table: st
     },
     // 途中で失敗しても一覧は必ず合わせ直す
     onSettled: () => {
-      invalidate(queryClient, datasetId, table);
       void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "references"] });
+      return invalidate(queryClient, datasetId, table);
     },
   });
 }

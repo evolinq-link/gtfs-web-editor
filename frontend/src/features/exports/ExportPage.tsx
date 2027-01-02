@@ -10,6 +10,7 @@ import { useI18n } from "../../i18n/context";
 import type { MessageKey } from "../../i18n/context";
 import { describeError } from "../../lib/errors";
 import { disabledReason } from "../../lib/permissionReason";
+import { queryKeys } from "../../lib/queryKeys";
 import { useInitialChoice } from "../../lib/useInitialChoice";
 import { useDatasetSummary } from "../datasets/useDatasets";
 import { useJob } from "../imports/useImport";
@@ -146,12 +147,29 @@ export function ExportPage() {
     if (current.status === "completed") {
       finishedJobId.current = current.id;
       const exportId = Number(current.result?.["export_id"]);
-      void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "exports"] });
-      if (Number.isFinite(exportId)) {
-        void api
-          .get<ExportRow>(`/api/datasets/${datasetId}/exports/${exportId}`)
-          .then((row) => setLatest(row));
-      }
+      const exportsKey = ["dataset", datasetId, "exports"] as const;
+      // 事前検査で Validation の最新結果も変わる。履歴だけでなく概要・品質チェックも
+      // 取り直さないと、出力後に古い指摘が残って画面と ZIP が食い違って見える。
+      void (async () => {
+        try {
+          if (Number.isFinite(exportId)) {
+            await queryClient.cancelQueries({ queryKey: exportsKey });
+            const [row, list] = await Promise.all([
+              api.get<ExportRow>(`/api/datasets/${datasetId}/exports/${exportId}`),
+              api.get<ExportRow[]>(`/api/datasets/${datasetId}/exports`),
+            ]);
+            setLatest(row);
+            // 一覧の再取得を待たず、新しい ZIP の行を履歴へ反映する
+            queryClient.setQueryData<ExportRow[]>(exportsKey, list);
+          } else {
+            await queryClient.invalidateQueries({ queryKey: exportsKey });
+          }
+        } catch {
+          void queryClient.invalidateQueries({ queryKey: exportsKey });
+        }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.datasetSummary(datasetId) });
+        void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "validation"] });
+      })();
       toast.showSuccess(t("export.result"));
     } else if (current.status === "failed") {
       finishedJobId.current = current.id;

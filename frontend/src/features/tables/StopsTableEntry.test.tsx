@@ -91,6 +91,12 @@ describe("StopsTableEntry", () => {
     });
   });
 
+  it("検索0件では空の入力行を出さず、該当なしを表示する", () => {
+    renderEntry({ visibleStops: [], allowBlankRows: false });
+    expect(screen.queryByRole("textbox", { name: /停留所名/ })).toBeNull();
+    expect(screen.getByText("条件に一致する停留所がありません。")).toBeInTheDocument();
+  });
+
   it("地図で選んだ位置を行の緯度・経度へ入れ、取消では変えない", async () => {
     vi.mocked(api.post).mockResolvedValue({ created: 0, updated: 0, errors: [], items: [] });
     renderEntry({

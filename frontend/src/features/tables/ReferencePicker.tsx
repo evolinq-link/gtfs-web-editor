@@ -329,7 +329,7 @@ export function ReferencePicker({
         placeholder={spec ? `${spec.label}を検索` : "検索"}
         aria-expanded={open}
         aria-label={spec ? `${spec.label}を選ぶ` : "参照先を選ぶ"}
-        className="w-44 max-w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="reference-picker-input w-44 max-w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
       />
 
       {open &&
