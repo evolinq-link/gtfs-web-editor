@@ -33,7 +33,7 @@ import { MapBoundsWatcher } from "./MapBoundsWatcher";
 import { MapTileLayer, TileErrorNotice } from "./MapTileLayer";
 import { describeDatasetShapes, describeRouteShapes } from "./shapeVisibility";
 import { useTileLoadState } from "./useTileLoadState";
-import { featuresToPoints, tripStopsToPoints } from "./mapPoints";
+import { featuresToPoints } from "./mapPoints";
 import type { StopPoint } from "./mapPoints";
 import { FocusedStopLayer, ShapesLayer, StopsLayer } from "./StopsLayer";
 import { useDatasetBounds, useGeoShapes, useGeoStops, useRouteMap, useTripMap } from "./useGeoData";
@@ -282,10 +282,17 @@ export function MapPage() {
     [schoolFeatures, schoolCategories, schoolCategoriesExcluded],
   );
 
-  const stopsQuery = useGeoStops(datasetId, bounds, {}, showStops && !scoped);
+  // **絞り込み中も Dataset の登録済み停留所（標柱単位）をすべて表示する。**
+  // 選んだ便に停車が無いことがあるため、絞り込みで停留所を 0 件にしない。
+  const stopsQuery = useGeoStops(datasetId, bounds, {}, showStops);
   const shapesQuery = useGeoShapes(datasetId, bounds, showShapes && !scoped);
   const tripMap = useTripMap(datasetId, tripPk);
   const routeMap = useRouteMap(datasetId, routePk && !tripPk ? routePk : undefined);
+  const scopedNoStops =
+    scoped &&
+    (tripPk
+      ? tripMap.data !== undefined && tripMap.data.stops.length === 0
+      : routeMap.data !== undefined && routeMap.data.stops.features.length === 0);
 
   const routeOptions = useRouteOptions(datasetId);
   const tripOptions = useTripOptions(datasetId, routePk);
@@ -317,22 +324,10 @@ export function MapPage() {
   // --- 描画するもの -------------------------------------------------------
   // **参照を安定させる。** レイヤは `points` の同一性で作り直すため、
   // 毎レンダーで新しい配列を渡すと数千点のマーカーを作り直してしまう
-  const { stopPoints, showSequence } = useMemo<{
-    stopPoints: StopPoint[];
-    showSequence: boolean;
-  }>(() => {
-    if (tripPk && tripMap.data) {
-      // Trip 表示のときだけ停車順のラベルを出す
-      return { stopPoints: tripStopsToPoints(tripMap.data.stops), showSequence: true };
-    }
-    if (routePk && routeMap.data) {
-      return { stopPoints: featuresToPoints(routeMap.data.stops.features), showSequence: false };
-    }
-    if (showStops && stopsQuery.data) {
-      return { stopPoints: featuresToPoints(stopsQuery.data.features), showSequence: false };
-    }
-    return { stopPoints: [], showSequence: false };
-  }, [tripPk, tripMap.data, routePk, routeMap.data, showStops, stopsQuery.data]);
+  const stopPoints = useMemo<StopPoint[]>(() => {
+    if (!showStops || !stopsQuery.data) return [];
+    return featuresToPoints(stopsQuery.data.features);
+  }, [showStops, stopsQuery.data]);
 
   const lines = useMemo(() => {
     if (tripPk && tripMap.data?.shape?.geometry) {
@@ -372,7 +367,7 @@ export function MapPage() {
   // **打ち切りの理由を層ごとに分ける。** 「制限しています」だけでは
   // 何がどれだけ隠れているのか分からない。
   const truncationReasons: string[] = [];
-  if (!scoped && stopsQuery.data?.truncated) {
+  if (showStops && stopsQuery.data?.truncated) {
     const total = stopsQuery.data.total_in_bbox;
     truncationReasons.push(
       `停留所${total !== null ? `（表示範囲内 ${total.toLocaleString()} 件）` : ""}`,
@@ -429,18 +424,19 @@ export function MapPage() {
     ((showStops && stopsQuery.isPending) || (showShapes && shapesQuery.isPending));
   const mapLoading = scoped ? (tripPk ? tripLoading : routeLoading) : baseLoading;
   const mapRefreshing = scoped
-    ? tripPk
-      ? tripMap.isFetching && tripMap.data !== undefined
-      : routeMap.isFetching && routeMap.data !== undefined
+    ? (tripPk
+        ? tripMap.isFetching && tripMap.data !== undefined
+        : routeMap.isFetching && routeMap.data !== undefined) ||
+      (showStops && stopsQuery.isFetching && stopsQuery.data !== undefined)
     : (showStops && stopsQuery.isFetching && stopsQuery.data !== undefined) ||
       (showShapes && shapesQuery.isFetching && shapesQuery.data !== undefined);
-  const scopedDataReady = tripPk ? tripMap.data !== undefined : routeMap.data !== undefined;
-  const stopsReady = scoped ? scopedDataReady : !showStops || stopsQuery.data !== undefined;
-  const allStops = scoped ? null : summary.data?.row_counts.stops ?? null;
+  const stopsReady = !showStops || stopsQuery.data !== undefined;
+  const allStops = summary.data?.row_counts.stops ?? null;
   const mapFailedWithoutData = scoped
-    ? tripPk
-      ? tripMap.isError && tripMap.data === undefined
-      : routeMap.isError && routeMap.data === undefined
+    ? (tripPk
+        ? tripMap.isError && tripMap.data === undefined
+        : routeMap.isError && routeMap.data === undefined) ||
+      (showStops && stopsQuery.isError && stopsQuery.data === undefined)
     : (showStops && stopsQuery.isError && stopsQuery.data === undefined) ||
       (showShapes && shapesQuery.isError && shapesQuery.data === undefined);
 
@@ -468,7 +464,6 @@ export function MapPage() {
               type="checkbox"
               checked={showStops}
               onChange={(event) => setShowStops(event.target.checked)}
-              disabled={scoped}
             />
             停留所
             <span className="ml-auto tabular-nums text-xs text-[var(--ui-text-muted)]">
@@ -759,7 +754,7 @@ export function MapPage() {
               );
             })}
             <ShapesLayer lines={lines} highlight={scoped} />
-            <StopsLayer points={stopPoints} datasetId={datasetId} showSequence={showSequence} />
+            <StopsLayer points={stopPoints} datasetId={datasetId} />
             {showStops && focusedStop && <FocusedStopLayer point={focusedStop} datasetId={datasetId} />}
           </LeafletMap>
           {tileState.failed && <TileErrorNotice onRetry={tileState.retry} />}
@@ -795,6 +790,11 @@ export function MapPage() {
             error={stopsQuery.error}
             onRetry={() => void stopsQuery.refetch()}
           />
+        )}
+        {scopedNoStops && showStops && (
+          <p className="text-xs text-[var(--ui-text-muted)]">
+            この{tripPk ? "便" : "路線"}には停車がありません。地図には登録済みの全停留所（標柱単位）を表示しています。
+          </p>
         )}
         {shapesQuery.isError && (
           <QueryError

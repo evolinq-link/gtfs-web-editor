@@ -38,7 +38,7 @@ export function StopPickerLayer({
       const selected = selectedPksRef.current.has(point.pk);
       const marker = L.circleMarker([point.lat, point.lon], {
         renderer,
-        radius: selected ? 8 : 5,
+        radius: selected ? 9 : 6,
         weight: selected ? 3 : 2,
         color: selected ? "#1d4ed8" : "#ffffff",
         fillColor: selected
@@ -53,10 +53,16 @@ export function StopPickerLayer({
         L.DomEvent.stopPropagation(event);
         onPickRef.current(point);
       });
-      marker.bindTooltip(point.stopName || point.stopId, {
-        direction: "top",
-        opacity: 0.95,
+      marker.on("mouseover", () => {
+        map.getContainer().style.cursor = "pointer";
       });
+      marker.on("mouseout", () => {
+        map.getContainer().style.cursor = "";
+      });
+      marker.bindTooltip(
+        `${point.stopName || "(名称なし)"}（${point.stopId}）`,
+        { direction: "top", opacity: 0.95 },
+      );
       markers.push(marker);
       // 同じ pk が重複して渡っても marker は 1 つに保つ
       if (!markersByPk.has(point.pk)) {
@@ -78,7 +84,7 @@ export function StopPickerLayer({
       const selected = selectedPks.has(pk);
       const point = byPk.get(pk);
       marker.setStyle({
-        radius: selected ? 8 : 5,
+        radius: selected ? 9 : 6,
         weight: selected ? 3 : 2,
         color: selected ? "#1d4ed8" : "#ffffff",
         fillColor: selected
@@ -132,7 +138,7 @@ export function SelectedStopsLayer({
     const markers = grouped.map(({ point, sequences }) => {
       const marker = L.circleMarker([point.lat, point.lon], {
         renderer,
-        radius: 8,
+        radius: 9,
         weight: 3,
         color: "#ffffff",
         fillColor: "#f59e0b",

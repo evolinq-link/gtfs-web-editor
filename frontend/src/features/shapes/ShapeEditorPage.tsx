@@ -32,7 +32,7 @@ import { StopsLayer } from "../map/StopsLayer";
 import { StopPickerLayer, SelectedStopsLayer } from "../map/StopPickerLayer";
 import { featuresToPoints, tripStopsToPoints } from "../map/mapPoints";
 import type { StopPoint } from "../map/mapPoints";
-import { useGeoStops, useTripMap } from "../map/useGeoData";
+import { useDatasetBounds, useGeoStops, useTripMap } from "../map/useGeoData";
 import type { Bounds } from "../map/useGeoData";
 import { CreateTripFromStopsDialog } from "../trips/CreateTripFromStopsDialog";
 import { ShapeEditLayer } from "./ShapeEditLayer";
@@ -126,6 +126,35 @@ function FitToTripStops({
   return null;
 }
 
+/**
+ * 停留所を選ぶモードに入ったとき、登録済みの停留所全体が見える位置へ寄せる。
+ *
+ * 形状が空で便にも停車が無いと、地図が日本全体のままになり、停留所が
+ * 小さな点の集まりになって選べない。Dataset の外接矩形が届いたら 1 度寄せる。
+ */
+function FitToStopsBounds({
+  request,
+  bounds,
+}: {
+  request: number;
+  bounds: Bounds | null;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (request === 0 || bounds === null) return;
+    map.fitBounds(
+      [
+        [bounds.minLat, bounds.minLon],
+        [bounds.maxLat, bounds.maxLon],
+      ],
+      { padding: [32, 32] },
+    );
+  }, [request, bounds, map]);
+
+  return null;
+}
+
 const MODE_LABELS: Record<EditMode, string> = {
   select: "移動",
   append: "末尾に追加",
@@ -195,6 +224,7 @@ export function ShapeEditorPage() {
   const [stopFilter, setStopFilter] = useState("");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [fitStopsRequest, setFitStopsRequest] = useState(0);
   /**
    * 「経路」モードで選んだ点（複数 / 要件21・22）。
    *
@@ -211,6 +241,17 @@ export function ShapeEditorPage() {
   const recalcDist = useRecalcShapeDist(datasetId, shapePk);
 
   const tripMap = useTripMap(datasetId, contextTripPk ?? undefined);
+  const datasetBounds = useDatasetBounds(datasetId);
+  const stopsBounds = useMemo<Bounds | null>(() => {
+    const bounds = datasetBounds.data?.bounds;
+    if (!bounds) return null;
+    return {
+      minLon: bounds.min_lon,
+      minLat: bounds.min_lat,
+      maxLon: bounds.max_lon,
+      maxLat: bounds.max_lat,
+    };
+  }, [datasetBounds.data]);
   const readonly = summary.data?.dataset.is_readonly ?? false;
   const editable = canEdit && !readonly;
   const stopCandidates = useGeoStops(
@@ -289,6 +330,11 @@ export function ShapeEditorPage() {
   const handlePickStop = useCallback((point: StopPoint) => {
     setPickedStops((previous) => addStop(previous, point));
   }, []);
+
+  // 停留所選択に入ったら、登録済みの停留所全体が見える位置へ寄せる
+  useEffect(() => {
+    if (pickStops) setFitStopsRequest((previous) => previous + 1);
+  }, [pickStops]);
 
   // **モードを離れたら選択も捨てる。** 経路の選択は「経路」モードでしか
   // 使わないので、他のモードへ切り替えたら次に戻ったとき選び直させる
@@ -637,6 +683,14 @@ export function ShapeEditorPage() {
                   地図の停留所、または下の一覧をクリックした順に停車します。同じ停留所は続けて
                   追加できません。離れた位置でもう一度選ぶと循環・折り返しとして追加されます。
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setFitStopsRequest((previous) => previous + 1)}
+                  disabled={stopsBounds === null}
+                  className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50 hover:bg-[var(--ui-surface-subtle)]"
+                >
+                  停留所全体を表示
+                </button>
                 {stopCandidates.isPending && (
                   <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                     停留所を読み込み中…
@@ -1328,6 +1382,7 @@ export function ShapeEditorPage() {
               <MapBoundsWatcher
                 onChange={(next) => setMapBounds(next)}
               />
+              <FitToStopsBounds request={fitStopsRequest} bounds={stopsBounds} />
               <FitToDraft points={draft.original} />
               {tripMap.data && (
                 <FitToTripStops
