@@ -52,10 +52,10 @@ export function ProjectMembersCard({ projectId }: { projectId: number }) {
   const toast = useToast();
 
   return (
-    <section className="rounded border border-slate-200 dark:border-slate-800">
+    <section className="rounded border border-[var(--ui-border)]">
       <div className="flex flex-wrap items-center gap-2 px-4 py-2">
         <h2 className="text-sm font-semibold">メンバー</h2>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-[var(--ui-text-muted)]">
           {members.data
             ? `${members.data.length} 人がこの Project に所属`
             : "この Project にアクセスできるユーザー"}
@@ -63,20 +63,20 @@ export function ProjectMembersCard({ projectId }: { projectId: number }) {
         <button
           type="button"
           onClick={() => setOpen((previous) => !previous)}
-          className="ml-auto rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="ml-auto rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
         >
           {open ? "閉じる" : "管理する"}
         </button>
       </div>
 
       {open && (
-        <div className="space-y-3 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div className="space-y-3 border-t border-[var(--ui-border)] px-4 py-3">
           {members.isPending && (
             <ListSkeleton rows={3} label="メンバーを読み込み中…" />
           )}
 
           {members.isError && (
-            <p className="text-sm text-rose-700 dark:text-rose-400">
+            <p className="text-sm text-[var(--state-error-text)]">
               {ApiError.is(members.error)
                 ? describeError(members.error).message
                 : "メンバーを取得できませんでした。"}
@@ -84,7 +84,7 @@ export function ProjectMembersCard({ projectId }: { projectId: number }) {
           )}
 
           {members.data && members.data.length > 0 && (
-            <ul className="divide-y divide-slate-200 rounded border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <ul className="divide-y divide-[var(--ui-border)] rounded border border-[var(--ui-border)]">
               {members.data.map((member) => (
                 <li
                   key={member.id}
@@ -108,7 +108,7 @@ export function ProjectMembersCard({ projectId }: { projectId: number }) {
                         },
                       )
                     }
-                    className="rounded border border-slate-300 px-1.5 py-0.5 text-xs disabled:opacity-50 dark:border-slate-600 dark:bg-slate-950"
+                    className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs disabled:opacity-50"
                   >
                     {(Object.keys(ROLE_LABELS) as ProjectMemberRole[]).map((role) => (
                       <option key={role} value={role}>
@@ -119,7 +119,7 @@ export function ProjectMembersCard({ projectId }: { projectId: number }) {
                   <button
                     type="button"
                     onClick={() => setRemoveTarget(member)}
-                    className="ml-auto rounded px-2 py-1 text-xs text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                    className="ml-auto rounded px-2 py-1 text-xs text-[var(--state-error-text)] hover:bg-[var(--state-error-bg)]"
                   >
                     解除
                   </button>
@@ -142,13 +142,13 @@ export function ProjectMembersCard({ projectId }: { projectId: number }) {
             }
           />
 
-          <div className="rounded border border-slate-200 px-3 py-2 text-xs dark:border-slate-800">
+          <div className="rounded border border-[var(--ui-border)] px-3 py-2 text-xs">
             <p className="font-medium">役割の内容</p>
             <dl className="mt-1 grid gap-1">
               {(Object.keys(ROLE_LABELS) as ProjectMemberRole[]).map((role) => (
                 <div key={role} className="flex gap-2">
-                  <dt className="w-16 shrink-0 text-slate-500">{ROLE_LABELS[role]}</dt>
-                  <dd className="text-slate-600 dark:text-slate-400">
+                  <dt className="w-16 shrink-0 text-[var(--ui-text-muted)]">{ROLE_LABELS[role]}</dt>
+                  <dd className="text-[var(--ui-text-muted)]">
                     {ROLE_DESCRIPTIONS[role]}
                   </dd>
                 </div>
@@ -236,9 +236,9 @@ function AddMemberForm({
   }, [open]);
 
   return (
-    <div className="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+    <div className="flex flex-wrap items-end gap-2 border-t border-[var(--ui-border)] pt-3">
       <div ref={boxRef} className="relative">
-        <label className="block text-xs text-slate-600 dark:text-slate-300">
+        <label className="block text-xs text-[var(--ui-text-muted)]">
           ユーザーを選ぶ
         </label>
         <input
@@ -250,16 +250,16 @@ function AddMemberForm({
           }}
           onFocus={() => setOpen(true)}
           placeholder="ユーザー名・メールで検索"
-          className="mt-0.5 w-56 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="mt-0.5 w-56 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
         />
         {open && (
           <ul
             role="listbox"
-            className="absolute left-0 top-full z-20 mt-1 max-h-56 w-72 overflow-y-auto rounded border border-slate-300 bg-white py-1 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
+            className="absolute left-0 top-full z-20 mt-1 max-h-56 w-72 overflow-y-auto rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] py-1 text-xs shadow-lg bg-[var(--ui-surface)]"
           >
-            {loading && <li className="px-2 py-1 text-slate-500">検索中…</li>}
+            {loading && <li className="px-2 py-1 text-[var(--ui-text-muted)]">検索中…</li>}
             {!loading && candidates.length === 0 && (
-              <li className="px-2 py-1 text-slate-500">該当なし</li>
+              <li className="px-2 py-1 text-[var(--ui-text-muted)]">該当なし</li>
             )}
             {candidates.map((user) => {
               const already = existingUserIds.has(user.id);
@@ -275,13 +275,13 @@ function AddMemberForm({
                       setKeyword("");
                       setOpen(false);
                     }}
-                    className="flex w-full items-baseline justify-between gap-2 px-2 py-1 text-left hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
+                    className="flex w-full items-baseline justify-between gap-2 px-2 py-1 text-left hover:bg-[var(--state-neutral-bg)] disabled:opacity-40"
                   >
                     <span>
                       <span className="font-medium">{user.username}</span>
-                      <span className="ml-1 text-slate-500">{user.email}</span>
+                      <span className="ml-1 text-[var(--ui-text-muted)]">{user.email}</span>
                     </span>
-                    {already && <span className="text-slate-400">追加済み</span>}
+                    {already && <span className="text-[var(--ui-disabled-text)]">追加済み</span>}
                   </button>
                 </li>
               );
@@ -291,14 +291,14 @@ function AddMemberForm({
       </div>
 
       <div>
-        <label htmlFor="new-member-role" className="block text-xs text-slate-600 dark:text-slate-300">
+        <label htmlFor="new-member-role" className="block text-xs text-[var(--ui-text-muted)]">
           役割
         </label>
         <select
           id="new-member-role"
           value={role}
           onChange={(event) => setRole(event.target.value as ProjectMemberRole)}
-          className="mt-0.5 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="mt-0.5 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
         >
           {(Object.keys(ROLE_LABELS) as ProjectMemberRole[]).map((value) => (
             <option key={value} value={value}>
@@ -316,7 +316,7 @@ function AddMemberForm({
           onAdd(selected.id, role);
           setSelected(null);
         }}
-        className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+        className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
       >
         {busy ? "追加中…" : "+ 追加"}
       </button>

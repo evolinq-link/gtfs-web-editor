@@ -49,10 +49,10 @@ export function GisLayersCard({
   const enabledCount = layers.filter((layer) => layer.enabled).length;
 
   return (
-    <section className="rounded border border-slate-200 dark:border-slate-800">
+    <section className="rounded border border-[var(--ui-border)]">
       <div className="flex flex-wrap items-center gap-2 px-4 py-2">
         <h2 className="text-sm font-semibold">GIS分析データ</h2>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-[var(--ui-text-muted)]">
           {enabledCount > 0
             ? `${enabledCount} / ${GIS_LAYER_TYPES.length} 種類を表示中`
             : "Basicプランの機能。地図に人口・学校・医療機関等を重ねて表示できます"}
@@ -60,15 +60,15 @@ export function GisLayersCard({
         <button
           type="button"
           onClick={() => setOpen((previous) => !previous)}
-          className="ml-auto rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="ml-auto rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
         >
           {open ? "閉じる" : "設定する"}
         </button>
       </div>
 
       {open && (
-        <div className="space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
-          <p className="rounded border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
+        <div className="space-y-2 border-t border-[var(--ui-border)] px-4 py-3">
+          <p className="rounded border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] px-3 py-2 text-xs text-[var(--ui-accent)]">
             対象データは全国共通で管理されています。ここでは、この Project の地図で
             どの種別・どの都道府県までを表示するかだけを決めます。
           </p>
@@ -147,7 +147,7 @@ function GisLayerRow({
   };
 
   return (
-    <div className="rounded border border-slate-200 dark:border-slate-800">
+    <div className="rounded border border-[var(--ui-border)]">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -158,7 +158,7 @@ function GisLayerRow({
           />
           {GIS_LAYER_LABELS[layer.layer_type]}
         </label>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-[var(--ui-text-muted)]">
           {layer.enabled
             ? layer.prefecture_codes.length > 0
               ? `${layer.prefecture_codes.length} 都道府県`
@@ -168,19 +168,19 @@ function GisLayerRow({
         <button
           type="button"
           onClick={() => setExpanded((previous) => !previous)}
-          className="ml-auto rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="ml-auto rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
         >
           {expanded ? "閉じる" : "エリアを選ぶ"}
         </button>
       </div>
 
       {expanded && (
-        <div className="space-y-2 border-t border-slate-200 px-3 py-2 dark:border-slate-800">
+        <div className="space-y-2 border-t border-[var(--ui-border)] px-3 py-2">
           <div>
-            <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mb-1 text-xs text-[var(--ui-text-muted)]">
               対象の都道府県（{prefectureCodes.length} 件選択中）
             </p>
-            <div className="grid max-h-48 grid-cols-2 gap-x-3 gap-y-0.5 overflow-y-auto rounded border border-slate-100 p-2 sm:grid-cols-3 dark:border-slate-800">
+            <div className="grid max-h-48 grid-cols-2 gap-x-3 gap-y-0.5 overflow-y-auto rounded border border-[var(--ui-border)] p-2 sm:grid-cols-3">
               {PREFECTURES.map((pref) => (
                 <label key={pref.code} className="flex items-center gap-1.5 text-xs">
                   <input
@@ -223,7 +223,7 @@ function GisLayerRow({
                     ] as const
                   ).map(([field, label]) => (
                     <label key={field} className="block text-xs">
-                      <span className="text-slate-500">{label}</span>
+                      <span className="text-[var(--ui-text-muted)]">{label}</span>
                       <input
                         type="number"
                         step="0.0001"
@@ -232,7 +232,7 @@ function GisLayerRow({
                         onChange={(event) =>
                           setBbox({ ...bbox, [field]: Number(event.target.value) })
                         }
-                        className="mt-0.5 w-full rounded border border-slate-300 px-1.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+                        className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-1.5 py-1 text-xs bg-[var(--ui-surface)]"
                       />
                     </label>
                   ))}
@@ -247,11 +247,11 @@ function GisLayerRow({
               onClick={save}
               disabled={!canEdit || !dirty || update.isPending}
               title={reason ?? undefined}
-              className="rounded bg-sky-600 px-3 py-1 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-3 py-1 text-xs font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
             >
               {update.isPending ? "保存中…" : "保存"}
             </button>
-            {reason && <span className="text-xs text-slate-500 dark:text-slate-400">{reason}</span>}
+            {reason && <span className="text-xs text-[var(--ui-text-muted)]">{reason}</span>}
           </div>
         </div>
       )}

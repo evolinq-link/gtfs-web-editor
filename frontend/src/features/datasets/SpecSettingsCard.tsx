@@ -62,9 +62,9 @@ export function SpecSettingsCard({ dataset }: { dataset: Dataset }) {
   });
 
   return (
-    <section className="rounded border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] p-3 bg-[var(--ui-surface)]">
       <div className="mb-2 flex items-baseline gap-2">
-        <h2 className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+        <h2 className="text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
           仕様の版
         </h2>
         {!editing && (
@@ -73,7 +73,7 @@ export function SpecSettingsCard({ dataset }: { dataset: Dataset }) {
             onClick={() => setEditing(true)}
             disabled={reason !== null}
             title={reason ?? "版・検証プロファイル・出力する版を変更します"}
-            className="ml-auto rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="ml-auto rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)] disabled:opacity-40"
           >
             変更
           </button>
@@ -92,11 +92,11 @@ export function SpecSettingsCard({ dataset }: { dataset: Dataset }) {
       ) : (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            <dt className="text-slate-500 dark:text-slate-400">取り込み元</dt>
+            <dt className="text-[var(--ui-text-muted)]">取り込み元</dt>
             <dd>{dataset.gtfs_jp_version ? VERSION_LABELS[dataset.gtfs_jp_version] : "—"}</dd>
-            <dt className="text-slate-500 dark:text-slate-400">検証</dt>
+            <dt className="text-[var(--ui-text-muted)]">検証</dt>
             <dd>{dataset.validation_profile ? PROFILE_LABELS[dataset.validation_profile] : "—"}</dd>
-            <dt className="text-slate-500 dark:text-slate-400">出力</dt>
+            <dt className="text-[var(--ui-text-muted)]">出力</dt>
             <dd>
               {dataset.export_target_spec
                 ? EXPORT_LABELS[dataset.export_target_spec]
@@ -104,18 +104,18 @@ export function SpecSettingsCard({ dataset }: { dataset: Dataset }) {
             </dd>
             {dataset.fare_attributes_exempt && (
               <>
-                <dt className="text-slate-500 dark:text-slate-400">運賃</dt>
+                <dt className="text-[var(--ui-text-muted)]">運賃</dt>
                 <dd>複雑な運賃のみ（fare_attributes.txt は不要）</dd>
               </>
             )}
           </dl>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
             版の判定は推定です。誤りがあれば「変更」で直せます。
           </p>
           {revalidate && (
             <p
               role="status"
-              className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+              className="mt-2 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-2 py-1 text-xs text-[var(--state-warning-text)]"
             >
               検証プロファイルが変わりました。品質チェックの結果は前のプロファイルのままです。{" "}
               <Link to={`/datasets/${dataset.id}/validation`} className="underline">
@@ -173,11 +173,11 @@ function SpecForm({
   return (
     <div className="mt-2 flex flex-col gap-2 text-sm">
       <label className="flex flex-col gap-0.5">
-        <span className="text-xs text-slate-500 dark:text-slate-400">取り込み元の版</span>
+        <span className="text-xs text-[var(--ui-text-muted)]">取り込み元の版</span>
         <select
           value={version}
           onChange={(event) => setVersion(event.target.value as GtfsJpVersion)}
-          className="rounded border border-slate-300 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-900"
+          className="rounded border border-[var(--ui-border)] px-1.5 py-1 bg-[var(--ui-surface)]"
         >
           {(Object.keys(VERSION_LABELS) as GtfsJpVersion[]).map((value) => (
             <option key={value} value={value}>
@@ -187,13 +187,13 @@ function SpecForm({
         </select>
       </label>
       <label className="flex flex-col gap-0.5">
-        <span className="text-xs text-slate-500 dark:text-slate-400">検証プロファイル</span>
+        <span className="text-xs text-[var(--ui-text-muted)]">検証プロファイル</span>
         <select
           value={profile}
           onChange={(event) =>
             setProfile(event.target.value as ValidationProfile | typeof FOLLOW_VERSION)
           }
-          className="rounded border border-slate-300 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-900"
+          className="rounded border border-[var(--ui-border)] px-1.5 py-1 bg-[var(--ui-surface)]"
         >
           <option value={FOLLOW_VERSION}>取り込み元の版に合わせる</option>
           {(Object.keys(PROFILE_LABELS) as ValidationProfile[]).map((value) => (
@@ -202,16 +202,16 @@ function SpecForm({
             </option>
           ))}
         </select>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-[var(--ui-text-muted)]">
           必須の区分と検査の内容が変わります。変更後は品質チェックをやり直してください。
         </span>
       </label>
       <label className="flex flex-col gap-0.5">
-        <span className="text-xs text-slate-500 dark:text-slate-400">出力する版（既定）</span>
+        <span className="text-xs text-[var(--ui-text-muted)]">出力する版（既定）</span>
         <select
           value={target}
           onChange={(event) => setTarget(event.target.value as ExportTargetSpec)}
-          className="rounded border border-slate-300 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-900"
+          className="rounded border border-[var(--ui-border)] px-1.5 py-1 bg-[var(--ui-surface)]"
         >
           {(Object.keys(EXPORT_LABELS) as ExportTargetSpec[]).map((value) => (
             <option key={value} value={value}>
@@ -229,7 +229,7 @@ function SpecForm({
         />
         <span>
           複雑な運賃のみ（fare_attributes.txt は不要）
-          <span className="block text-xs text-slate-500 dark:text-slate-400">
+          <span className="block text-xs text-[var(--ui-text-muted)]">
             GTFS-JP 4.0 で「本仕様では表現できない複雑な運賃のみ」の場合に選びます。
             このとき fare_attributes.txt の欠落を ERROR にしません。
           </span>
@@ -239,7 +239,7 @@ function SpecForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700"
+          className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs"
         >
           取消
         </button>
@@ -247,7 +247,7 @@ function SpecForm({
           type="button"
           onClick={save}
           disabled={update.isPending}
-          className="rounded bg-sky-600 px-2 py-1 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded bg-[var(--ui-accent)] px-2 py-1 text-xs font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
         >
           {update.isPending ? "保存中…" : "保存"}
         </button>

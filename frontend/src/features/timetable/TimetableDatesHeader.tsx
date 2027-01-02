@@ -48,7 +48,7 @@ export function TimetableDatesHeader({
     typeof feedVersion === "string" && feedVersion !== "" ? feedVersion : null;
 
   return (
-    <div className="shrink-0 text-right text-xs text-slate-500 dark:text-slate-400">
+    <div className="shrink-0 text-right text-xs text-[var(--ui-text-muted)]">
       <p>
         {t(`${namespace}.generatedOn` as MessageKey)}: {todayLabel()}
       </p>

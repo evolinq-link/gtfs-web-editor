@@ -43,9 +43,9 @@ const STATUS_LABELS: Record<GisImportBatch["status"], string> = {
 };
 
 const STATUS_BADGES: Record<GisImportBatch["status"], string> = {
-  processing: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  completed: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  failed: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+  processing: "bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]",
+  completed: "bg-[var(--state-success-bg)] text-[var(--state-success-text)]",
+  failed: "bg-[var(--state-error-bg)] text-[var(--state-error-text)]",
 };
 
 const SOURCE_LABELS: Record<GisImportBatch["source"], string> = {
@@ -54,7 +54,7 @@ const SOURCE_LABELS: Record<GisImportBatch["source"], string> = {
 };
 
 const SOURCE_BADGES: Record<GisImportBatch["source"], string> = {
-  upload: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  upload: "bg-[var(--state-neutral-bg)] text-[var(--ui-text)] bg-[var(--ui-surface-subtle)]",
   api: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
 };
 
@@ -74,7 +74,7 @@ export function GisLayerImportsPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-base font-semibold">GISレイヤの取り込み</h1>
-          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">
             人口メッシュ・学校・医療機関などの全国共通データを、Shapefile(.zip)
             のまま取り込みます。Project で表示するかどうかは、各 Project の
             詳細画面で設定します。
@@ -83,28 +83,28 @@ export function GisLayerImportsPage() {
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+          className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
         >
           + 取り込む
         </button>
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-3 overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)]">
         {batches.isPending ? (
           <TableSkeleton rows={4} columns={6} label="取り込み履歴を読み込み中…" />
         ) : batches.isError ? (
-          <div className="px-4 py-8 text-center text-sm text-rose-700 dark:text-rose-400">
+          <div className="px-4 py-8 text-center text-sm text-[var(--state-error-text)]">
             {ApiError.is(batches.error)
               ? describeError(batches.error).message
               : "取り込み履歴を取得できませんでした。"}
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <p className="px-4 py-8 text-center text-sm text-[var(--ui-text-muted)]">
             まだ何も取り込んでいません。
           </p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-800">
+            <thead className="border-b border-[var(--ui-border)] text-left text-xs text-[var(--ui-text-muted)]">
               <tr>
                 <th className="px-3 py-2 font-medium">種別</th>
                 <th className="px-3 py-2 font-medium">都道府県</th>
@@ -118,7 +118,7 @@ export function GisLayerImportsPage() {
               {items.map((batch) => (
                 <tr
                   key={batch.id}
-                  className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+                  className="border-b border-[var(--ui-border)] last:border-0"
                 >
                   <td className="px-3 py-2 font-medium">{GIS_LAYER_LABELS[batch.layer_type]}</td>
                   <td className="px-3 py-2">{prefectureName(batch.prefecture_code)}</td>
@@ -128,7 +128,7 @@ export function GisLayerImportsPage() {
                     >
                       {SOURCE_LABELS[batch.source]}
                     </span>
-                    <div className="mt-0.5 text-xs text-slate-500">{batch.source_filename}</div>
+                    <div className="mt-0.5 text-xs text-[var(--ui-text-muted)]">{batch.source_filename}</div>
                   </td>
                   <td className="px-3 py-2">
                     <span
@@ -145,7 +145,7 @@ export function GisLayerImportsPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(batch)}
-                      className="rounded px-2 py-1 text-xs text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                      className="rounded px-2 py-1 text-xs text-[var(--state-error-text)] hover:bg-[var(--state-error-bg)]"
                     >
                       削除
                     </button>
@@ -163,7 +163,7 @@ export function GisLayerImportsPage() {
             type="button"
             onClick={() => setPage((value) => Math.max(1, value - 1))}
             disabled={page <= 1}
-            className="rounded border border-slate-300 px-2 py-1 disabled:opacity-40 dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 disabled:opacity-40"
           >
             前へ
           </button>
@@ -171,7 +171,7 @@ export function GisLayerImportsPage() {
             type="button"
             onClick={() => setPage((value) => value + 1)}
             disabled={!batches.data.has_more}
-            className="rounded border border-slate-300 px-2 py-1 disabled:opacity-40 dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 disabled:opacity-40"
           >
             次へ
           </button>
@@ -309,7 +309,7 @@ function CreateGisImportDialog({
             </label>
             <label
               className={`flex items-center gap-1.5 ${
-                reinfolibConfigured ? "" : "text-slate-400"
+                reinfolibConfigured ? "" : "text-[var(--ui-disabled-text)]"
               }`}
             >
               <input
@@ -323,7 +323,7 @@ function CreateGisImportDialog({
             </label>
           </div>
           {!reinfolibConfigured && (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               自動取得はAPIキーが未設定のため利用できません(管理者にお問い合わせください)。
             </p>
           )}
@@ -337,7 +337,7 @@ function CreateGisImportDialog({
             id="gis-layer-type"
             value={layerType}
             onChange={(event) => setLayerType(event.target.value as typeof layerType)}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           >
             {(source === "fetch" ? REINFOLIB_SUPPORTED_LAYER_TYPES : GIS_LAYER_TYPES).map(
               (value) => (
@@ -348,7 +348,7 @@ function CreateGisImportDialog({
             )}
           </select>
           {source === "fetch" && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               標高・傾斜度メッシュは自動取得に対応していません(アップロードを使ってください)。
             </p>
           )}
@@ -362,7 +362,7 @@ function CreateGisImportDialog({
             id="gis-prefecture"
             value={prefectureCode}
             onChange={(event) => setPrefectureCode(event.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           >
             {PREFECTURES.map((pref) => (
               <option key={pref.code} value={pref.code}>
@@ -384,7 +384,7 @@ function CreateGisImportDialog({
               min={1995}
               max={CURRENT_YEAR}
               onChange={(event) => setYear(Number(event.target.value))}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
             />
           </div>
         )}
@@ -392,7 +392,7 @@ function CreateGisImportDialog({
         {source === "upload" ? (
           <div>
             <label htmlFor="gis-file" className="block text-sm font-medium">
-              Shapefile(.zip) <span className="text-red-600">*</span>
+              Shapefile(.zip) <span className="text-[var(--state-error-text)]">*</span>
             </label>
             <input
               id="gis-file"
@@ -402,18 +402,18 @@ function CreateGisImportDialog({
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               className="mt-1 w-full text-sm"
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               .shp / .shx / .dbf / .prj を含む一式を ZIP にまとめてください（座標系(.prj)は
               必須です）。上限 {formatBytes(MAX_UPLOAD_HINT)} 程度まで。
             </p>
             {file && (
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                 {file.name}（{formatBytes(file.size)}）
               </p>
             )}
           </div>
         ) : (
-          <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-3 py-2 text-xs text-[var(--state-warning-text)]">
             都道府県によっては、取得に数十分〜数時間かかることがあります(不動産情報
             ライブラリが都道府県単位の一括取得に対応していないため、地図タイル単位で
             少しずつ取得します)。完了までこの画面を開いたままにする必要はありません
@@ -424,7 +424,7 @@ function CreateGisImportDialog({
         {display && display.presentation !== "toast" && (
           <p
             role="alert"
-            className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+            className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-xs text-[var(--state-error-text)]"
           >
             {display.message}
           </p>

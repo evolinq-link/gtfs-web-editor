@@ -155,7 +155,7 @@ export function ImportPage() {
     <div className="flex flex-col gap-4 lg:min-h-[calc(100dvh-11.25rem)]">
       <header>
         <h1 className="text-lg font-semibold">GTFS を取り込む</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           {summary.data?.dataset.name ?? `Dataset #${datasetId}`}
         </p>
       </header>
@@ -170,12 +170,12 @@ export function ImportPage() {
       )}
 
       {!canImport && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-sm bg-[var(--ui-surface)]">
           取り込みの権限がありません（Project の編集者以上が必要です）。
         </p>
       )}
       {readonly && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-sm bg-[var(--ui-surface)]">
           この Dataset は読み取り専用です。取り込みはできません。
         </p>
       )}
@@ -206,13 +206,13 @@ export function ImportPage() {
       {job.data?.status === "failed" && <ImportFailurePanel job={job.data} />}
 
       {job.data?.status === "canceled" && (
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <p className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-3 py-2 text-sm text-[var(--state-warning-text)]">
           取り込みを中止しました。
         </p>
       )}
 
       {/* --- フォーム ------------------------------------------------------ */}
-      <section className="flex flex-1 flex-col rounded border border-slate-200 p-4 dark:border-slate-800">
+      <section className="flex flex-1 flex-col rounded border border-[var(--ui-border)] p-4">
         <ImportSourceForm
           state={source}
           onChange={setSource}
@@ -223,30 +223,53 @@ export function ImportPage() {
         />
 
         {/* --- 置き換え ---------------------------------------------------- */}
-        <label className="mt-4 flex items-start gap-2 text-sm">
+        <label
+          className={`mt-4 flex items-start gap-2 rounded-[var(--radius-card)] border px-3 py-2.5 text-sm ${
+            replace
+              ? "border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] text-[var(--state-warning-text)]"
+              : "border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] text-[var(--ui-text)]"
+          }`}
+        >
           <input
             type="checkbox"
             checked={replace}
             onChange={(event) => setReplace(event.target.checked)}
             disabled={!canImport || readonly || running}
-            className="mt-1"
+            className="mt-0.5"
           />
-          <span>
-            既存の GTFS データを置き換える
-            <span className="block text-xs text-amber-700 dark:text-amber-400">
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">既存の GTFS データを置き換える</span>
+            <span
+              className={`block text-xs ${
+                replace ? "text-[var(--state-warning-text)]" : "text-[var(--ui-text-muted)]"
+              }`}
+            >
               {replace
-                ? "⚠ この Dataset の GTFS データはすべて削除されます（画面で行った編集も失われます）。"
+                ? "この Dataset の GTFS データはすべて削除されます（画面で行った編集も失われます）。"
                 : "既存データを残したまま追記します。同じ ID があると重複エラーになります。"}
             </span>
+            {replace && (
+              <span className="mt-2 block border-t border-[var(--state-warning-border)] pt-2 text-xs">
+                置換対象:{" "}
+                {Object.entries(summary.data?.row_counts ?? {})
+                  .filter(([, count]) => count > 0)
+                  .sort(([, a], [, b]) => b - a)
+                  .slice(0, 5)
+                  .map(([table, count]) => `${table} ${count.toLocaleString()} 行`)
+                  .join(" / ") || "既存データなし"}
+                {Object.values(summary.data?.row_counts ?? {}).filter((count) => count > 0).length >
+                  5 && " ほか"}
+              </span>
+            )}
           </span>
         </label>
 
-        <div className="mt-4 flex items-center border-t border-slate-200 pt-3 dark:border-slate-800">
+        <div className="mt-4 flex items-center border-t border-[var(--ui-border)] pt-3">
           <button
             type="button"
             onClick={submit}
             disabled={!canSubmit || sending}
-            className="ml-auto rounded bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="ml-auto rounded bg-[var(--ui-accent)] px-4 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {sending ? "送信中…" : "取り込む"}
           </button>

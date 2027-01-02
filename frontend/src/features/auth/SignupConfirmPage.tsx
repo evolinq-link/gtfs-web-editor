@@ -71,22 +71,22 @@ export function SignupConfirmPage() {
   };
 
   return (
-    <div className="auth-page flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+    <div className="auth-page flex min-h-screen items-center justify-center bg-[var(--ui-surface-subtle)] px-4">
       <PublicLanguagePicker />
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <h1 className="text-lg font-semibold tracking-tight">登録の完了</h1>
         </div>
 
-        <div className="auth-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="auth-card rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 bg-[var(--ui-surface)]">
           {token === "" ? (
             <div className="flex flex-col gap-4">
-              <p className="text-sm text-red-700 dark:text-red-400">
+              <p className="text-sm text-[var(--state-error-text)]">
                 リンクが不正です。メール内のリンクからもう一度お試しください。
               </p>
               <Link
                 to="/signup"
-                className="text-center text-sm text-sky-700 underline dark:text-sky-400"
+                className="text-center text-sm text-[var(--ui-accent)] underline"
               >
                 サインアップをやり直す
               </Link>
@@ -111,16 +111,16 @@ export function SignupConfirmPage() {
                       (touched.username && usernameError !== null) ||
                       fieldMessages.username !== undefined
                     }
-                    className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
                   />
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                     3文字以上64文字以内。半角英数字と . _ @ - が使えます。
                   </p>
                   {touched.username && usernameError && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">{usernameError}</p>
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">{usernameError}</p>
                   )}
                   {fieldMessages.username && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">
                       {fieldMessages.username}
                     </p>
                   )}
@@ -144,18 +144,18 @@ export function SignupConfirmPage() {
                       (touched.organization && organizationError !== null) ||
                       fieldMessages.organization_name !== undefined
                     }
-                    className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
                   />
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                     他の利用者と同じ名前でも構いません。
                   </p>
                   {touched.organization && organizationError && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">
                       {organizationError}
                     </p>
                   )}
                   {fieldMessages.organization_name && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">
                       {fieldMessages.organization_name}
                     </p>
                   )}
@@ -177,14 +177,14 @@ export function SignupConfirmPage() {
                       (touched.password && passwordError !== null) ||
                       fieldMessages.password !== undefined
                     }
-                    className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
                   />
-                  <p className="mt-1 text-xs text-slate-500">12 文字以上で設定してください。</p>
+                  <p className="mt-1 text-xs text-[var(--ui-text-muted)]">12 文字以上で設定してください。</p>
                   {touched.password && passwordError && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">{passwordError}</p>
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">{passwordError}</p>
                   )}
                   {fieldMessages.password && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">
                       {fieldMessages.password}
                     </p>
                   )}
@@ -205,10 +205,10 @@ export function SignupConfirmPage() {
                       setTouched((current) => ({ ...current, confirmation: true }))
                     }
                     aria-invalid={touched.confirmation && confirmationError !== null}
-                    className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
                   />
                   {touched.confirmation && confirmationError && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">
                       {confirmationError}
                     </p>
                   )}
@@ -217,7 +217,7 @@ export function SignupConfirmPage() {
                 {display && (
                   <div
                     role="alert"
-                    className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+                    className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
                   >
                     <p className="font-medium">{display.title}</p>
                     <p className="mt-0.5">{display.message}</p>
@@ -230,13 +230,13 @@ export function SignupConfirmPage() {
                 <button
                   type="submit"
                   disabled={confirmSignup.isPending || blockedReason !== null}
-                  className="rounded bg-sky-600 px-3 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                  className="rounded bg-[var(--ui-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
                 >
                   {confirmSignup.isPending ? "登録中…" : "登録を完了する"}
                 </button>
 
                 {blockedReason && !confirmSignup.isPending && (
-                  <p role="status" className="text-xs text-slate-500 dark:text-slate-400">
+                  <p role="status" className="text-xs text-[var(--ui-text-muted)]">
                     {blockedReason}
                   </p>
                 )}

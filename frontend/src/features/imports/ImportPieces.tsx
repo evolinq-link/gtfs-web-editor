@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 
 import type { Job, RevisionRole } from "../../api/types";
+import { Icon } from "../../components/Icon";
 import { REVISION_ROLE_LABELS } from "../datasets/datasetStatus";
 import { RepositoryPicker } from "./RepositoryPicker";
 import { FEED_RID_LABELS, FEED_RID_ORDER, formatBytes } from "./useImport";
@@ -38,7 +39,7 @@ export function ImportProgressPanel({
   cancelDisabledReason?: string | null;
 }) {
   return (
-    <section className="rounded border border-sky-300 bg-sky-50 p-4 dark:border-sky-800 dark:bg-sky-950">
+    <section className="rounded border border-[var(--state-info-border)] bg-[var(--state-info-bg)] p-4">
       <div className="flex items-baseline gap-2">
         <h2 className="text-sm font-medium">取り込み中（{job.progress}%）</h2>
         {onCancel && (
@@ -47,28 +48,28 @@ export function ImportProgressPanel({
             onClick={onCancel}
             disabled={canceling || cancelDisabledReason !== null}
             title={cancelDisabledReason ?? "取り込みを途中で止めます（データは取り込み前のまま残ります）"}
-            className="ml-auto rounded border border-sky-400 px-2 py-0.5 text-xs hover:bg-sky-100 disabled:opacity-50 dark:border-sky-700 dark:hover:bg-sky-900"
+            className="ml-auto rounded border border-[var(--ui-accent)] px-2 py-0.5 text-xs hover:bg-[var(--ui-accent-soft)] disabled:opacity-50"
           >
             中止
           </button>
         )}
       </div>
       <div
-        className="mt-2 h-2 overflow-hidden rounded bg-sky-200 dark:bg-sky-900"
+        className="mt-2 h-2 overflow-hidden rounded bg-[var(--state-info-border)]"
         role="progressbar"
         aria-valuenow={job.progress}
         aria-valuemin={0}
         aria-valuemax={100}
       >
         <div
-          className="h-full bg-sky-600 transition-all"
+          className="h-full bg-[var(--ui-accent)] transition-all"
           style={{ width: `${job.progress}%` }}
         />
       </div>
-      <p className="mt-1 text-xs text-sky-900 dark:text-sky-200">
+      <p className="mt-1 text-xs text-[var(--ui-accent)]">
         {job.step ?? "準備中"}
       </p>
-      <p className="mt-1 text-xs text-sky-800 dark:text-sky-300">
+      <p className="mt-1 text-xs text-[var(--ui-accent)]">
         この画面を離れても取り込みは続きます（
         <Link to="/jobs" className="underline">
           処理一覧
@@ -82,19 +83,19 @@ export function ImportProgressPanel({
 // -----------------------------------------------------------------------------
 export function ImportFailurePanel({ job }: { job: Job }) {
   return (
-    <section className="rounded border border-rose-300 bg-rose-50 p-4 text-sm dark:border-rose-800 dark:bg-rose-950">
-      <h2 className="font-medium text-rose-900 dark:text-rose-200">
+    <section className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] p-4 text-sm">
+      <h2 className="font-medium text-[var(--state-error-text)]">
         取り込みに失敗しました
       </h2>
-      <p className="mt-1 text-rose-800 dark:text-rose-300">
+      <p className="mt-1 text-[var(--state-error-text)]">
         {job.error_message ?? "原因を特定できませんでした。"}
       </p>
       {job.error_code && (
-        <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-400">
+        <p className="mt-0.5 text-xs text-[var(--state-error-text)]">
           コード: {job.error_code}
         </p>
       )}
-      <p className="mt-2 text-xs text-rose-800 dark:text-rose-300">
+      <p className="mt-2 text-xs text-[var(--state-error-text)]">
         取り込みは途中まで反映されていません。原因を直して再実行してください。
       </p>
     </section>
@@ -116,24 +117,25 @@ export function ImportResultPanel({
   result: ImportResult;
 }) {
   return (
-    <section className="rounded border border-emerald-300 bg-emerald-50 p-4 text-sm dark:border-emerald-800 dark:bg-emerald-950">
-      <h2 className="font-medium text-emerald-900 dark:text-emerald-100">
-        ✓ 取り込みが完了しました（{result.duration_s.toFixed(1)} 秒）
+    <section className="rounded border border-[var(--state-success-border)] bg-[var(--state-success-bg)] p-4 text-sm">
+      <h2 className="inline-flex items-center gap-1.5 font-medium text-[var(--state-success-text)]">
+        <Icon name="check" size={16} />
+        取り込みが完了しました（{result.duration_s.toFixed(1)} 秒）
       </h2>
-      <dl className="mt-2 grid gap-x-4 gap-y-1 text-emerald-900 sm:grid-cols-[8rem_1fr] dark:text-emerald-100">
-        <dt className="text-xs text-emerald-800 dark:text-emerald-300">
+      <dl className="mt-2 grid gap-x-4 gap-y-1 text-[var(--state-success-text)] sm:grid-cols-[8rem_1fr]">
+        <dt className="text-xs text-[var(--state-success-text)]">
           版の判定
         </dt>
         <dd>
           {result.gtfs_jp_version ?? "不明"}
           {result.version_reason ? `（${result.version_reason}）` : ""}
           {!result.version_confident && (
-            <span className="ml-1 text-amber-700 dark:text-amber-400">
+            <span className="ml-1 text-[var(--state-warning-text)]">
               確度が低い判定です。Dataset の概要画面の「仕様の版」で直せます。
             </span>
           )}
         </dd>
-        <dt className="text-xs text-emerald-800 dark:text-emerald-300">
+        <dt className="text-xs text-[var(--state-success-text)]">
           取り込み量
         </dt>
         <dd className="tabular-nums">
@@ -143,30 +145,32 @@ export function ImportResultPanel({
             ? `（stop_times ${result.row_counts.stop_times.toLocaleString()} 行）`
             : ""}
         </dd>
-        <dt className="text-xs text-emerald-800 dark:text-emerald-300">
+        <dt className="text-xs text-[var(--state-success-text)]">
           品質チェック
         </dt>
         <dd>
           <span
-            className={
-              result.error_count > 0 ? "text-rose-700 dark:text-rose-400" : ""
-            }
+            className={`inline-flex items-center gap-1 ${
+              result.error_count > 0 ? "text-[var(--state-error-text)]" : "state-muted"
+            }`}
           >
-            ✖ ERROR {result.error_count.toLocaleString()}
+            <Icon name="alertCircle" size={14} />
+            ERROR {result.error_count.toLocaleString()}
           </span>{" "}
           <span
-            className={
+            className={`inline-flex items-center gap-1 ${
               result.warning_count > 0
-                ? "text-amber-700 dark:text-amber-400"
-                : ""
-            }
+                ? "text-[var(--state-warning-text)]"
+                : "state-muted"
+            }`}
           >
-            ⚠ WARNING {result.warning_count.toLocaleString()}
+            <Icon name="alertTriangle" size={14} />
+            WARNING {result.warning_count.toLocaleString()}
           </span>
         </dd>
         {result.unknown_files.length > 0 && (
           <>
-            <dt className="text-xs text-emerald-800 dark:text-emerald-300">
+            <dt className="text-xs text-[var(--state-success-text)]">
               未知のファイル
             </dt>
             {/* **捨てていないことを伝える。** Export で復元する（要件28） */}
@@ -182,7 +186,7 @@ export function ImportResultPanel({
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           to={`/datasets/${datasetId}/validation`}
-          className="rounded border border-emerald-400 px-2 py-1 text-xs hover:bg-emerald-100 dark:border-emerald-700 dark:hover:bg-emerald-900"
+          className="rounded border border-[var(--state-success-border)] px-2 py-1 text-xs hover:bg-[var(--state-success-bg)]"
         >
           品質チェックを見る
         </Link>
@@ -238,7 +242,7 @@ export function ImportSourceForm({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <fieldset disabled={disabled} className="contents">
-        <legend className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <legend className="text-xs font-semibold text-[var(--ui-text-muted)]">
           取り込み元
         </legend>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -262,7 +266,7 @@ export function ImportSourceForm({
             URL から取得
           </label>
           <label
-            className={`flex items-center gap-1.5 ${repositoryReason !== null ? "text-slate-400" : ""}`}
+            className={`flex items-center gap-1.5 ${repositoryReason !== null ? "text-[var(--ui-disabled-text)]" : ""}`}
             title={repositoryReason ?? repository?.label}
           >
             <input
@@ -274,7 +278,7 @@ export function ImportSourceForm({
             />
             リポジトリ
             {repository?.feed_count != null && (
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[var(--ui-text-muted)]">
                 （{repository.feed_count.toLocaleString()} フィード）
               </span>
             )}
@@ -288,7 +292,7 @@ export function ImportSourceForm({
               selected={state.feed}
               onSelect={(feed) => onChange({ ...state, feed })}
             />
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               取り込み元は
               {repository.catalog_url ? (
                 <a
@@ -315,7 +319,7 @@ export function ImportSourceForm({
                 onChange={(event) =>
                   onChange({ ...state, rid: event.target.value as FeedRid })
                 }
-                className="mt-0.5 block w-48 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 block w-48 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
               >
                 {FEED_RID_ORDER.map((value) => (
                   <option key={value} value={value}>
@@ -323,7 +327,7 @@ export function ImportSourceForm({
                   </option>
                 ))}
               </select>
-              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+              <span className="mt-0.5 block text-xs text-[var(--ui-text-muted)]">
                 現在以外を選ぶと、有効期間などの情報はこの画面には出ません
                 （リポジトリ側が「現在の版」の情報しか返さないため）。
               </span>
@@ -343,7 +347,7 @@ export function ImportSourceForm({
                       null) as RevisionRole | null,
                   })
                 }
-                className="mt-0.5 block w-48 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 block w-48 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
               >
                 <option value="">未設定</option>
                 {Object.entries(REVISION_ROLE_LABELS).map(([value, label]) => (
@@ -352,7 +356,7 @@ export function ImportSourceForm({
                   </option>
                 ))}
               </select>
-              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+              <span className="mt-0.5 block text-xs text-[var(--ui-text-muted)]">
                 現行 / 改正前 / 改正後を分けておくと、後で見分けやすくなります。
               </span>
             </label>
@@ -360,7 +364,7 @@ export function ImportSourceForm({
         )}
 
         {state.source === "upload" && (
-          <div className="mt-3 flex min-h-[12rem] flex-1 flex-col">
+          <div className="mt-3 flex flex-1 flex-col">
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
@@ -376,19 +380,23 @@ export function ImportSourceForm({
                 dragging.current = false;
                 pickFile(event.dataTransfer.files[0] ?? null);
               }}
-              className="flex min-h-[12rem] w-full flex-1 flex-col items-center justify-center rounded border-2 border-dashed border-slate-300 px-4 py-8 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="dropzone"
             >
+              <Icon name="upload" size={28} className="text-[var(--ui-accent)]" />
               {state.file === null ? (
                 <>
-                  <span>
+                  <span className="text-sm font-medium">
                     ZIP ファイルをここにドロップ、またはクリックして選択
                   </span>
-                  <span className="mt-1 text-xs text-slate-500">gtfs.zip</span>
+                  <span className="text-xs text-[var(--ui-text-muted)]">
+                    GTFS ZIP（.zip）
+                    {maxSize > 0 ? ` / 上限 ${formatBytes(maxSize)}` : ""}
+                  </span>
                 </>
               ) : (
                 <>
                   <span className="font-medium">{state.file.name}</span>
-                  <span className="mt-1 text-xs text-slate-500">
+                  <span className="text-xs text-[var(--ui-text-muted)]">
                     {formatBytes(state.file.size)}
                   </span>
                 </>
@@ -403,13 +411,15 @@ export function ImportSourceForm({
             />
 
             {tooLarge && (
-              <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
-                ✖ ファイルが大きすぎます（上限 {formatBytes(maxSize)}）。
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--state-error-text)]">
+                <Icon name="alertCircle" size={14} />
+                ファイルが大きすぎます（上限 {formatBytes(maxSize)}）。
               </p>
             )}
             {wrongType && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                ⚠ ZIP ファイルではないようです。拡張子と中身を確認してください。
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--state-warning-text)]">
+                <Icon name="alertTriangle" size={14} />
+                ZIP ファイルではないようです。拡張子と中身を確認してください。
               </p>
             )}
           </div>
@@ -426,10 +436,10 @@ export function ImportSourceForm({
                   onChange({ ...state, url: event.target.value })
                 }
                 placeholder="https://example.com/gtfs.zip"
-                className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
               />
             </label>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               内部アドレス（プライベート
               IP・localhost）は安全のため拒否されます。 取得のタイムアウトは{" "}
               {limits?.download_timeout ?? 300} 秒です。
@@ -439,7 +449,7 @@ export function ImportSourceForm({
         </div>
       </fieldset>
 
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-3 text-xs text-[var(--ui-text-muted)]">
         {limits
           ? `上限: ファイル ${formatBytes(limits.max_upload_size)} / 展開後 ${formatBytes(
               limits.max_extracted_size,

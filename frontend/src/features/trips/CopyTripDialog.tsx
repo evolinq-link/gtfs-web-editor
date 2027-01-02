@@ -103,11 +103,11 @@ export function CopyTripDialog({
             value={newTripId}
             onChange={(event) => setNewTripId(event.target.value)}
             placeholder={`${tripId}_copy（空欄なら自動採番）`}
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
           />
         </label>
         {firstDeparture === null ? (
-          <p className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          <p className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-2 py-1 text-xs text-[var(--state-warning-text)]">
             この便には停車がまだ無いため、時刻を合わせた複製はできません。停車を追加してから
             お試しください（そのままの時刻で複製されます）。
           </p>
@@ -121,13 +121,13 @@ export function CopyTripDialog({
               value={newDeparture}
               onChange={(event) => setNewDeparture(event.target.value)}
               className={`mt-0.5 w-full rounded border px-2 py-1 tabular-nums ${
-                timeError ? "border-rose-500" : "border-slate-300 dark:border-slate-700"
-              } dark:bg-slate-900`}
+                timeError ? "border-[var(--state-error-border)]" : "border-[var(--ui-border)]"
+              } bg-[var(--ui-surface)]`}
             />
             {timeError ? (
-              <span className="block text-xs text-rose-700 dark:text-rose-400">{timeError}</span>
+              <span className="block text-xs text-[var(--state-error-text)]">{timeError}</span>
             ) : (
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-[var(--ui-text-muted)]">
                 元は {firstDeparture}。
                 {deltaSeconds !== null && deltaSeconds !== 0
                   ? `残りの停車も同じ間隔で ${deltaSeconds > 0 ? "後ろ" : "前"}へずらします。`
@@ -144,11 +144,11 @@ export function CopyTripDialog({
           />
           運行頻度（frequencies）も複製する
         </label>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--ui-text-muted)]">
           運行日（service）と形状（shape）は<strong>元の便と共有</strong>します。
         </p>
         {copy.isError && (
-          <p className="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+          <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-2 py-1 text-xs text-[var(--state-error-text)]">
             {ApiError.is(copy.error) ? describeError(copy.error).message : "複製できませんでした。"}
           </p>
         )}

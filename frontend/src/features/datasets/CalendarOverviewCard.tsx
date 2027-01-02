@@ -250,14 +250,14 @@ export function CalendarOverviewCard({
     day?.services.some((item) => item.pk === targetPk) ? "running" : "closed";
 
   return (
-    <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+    <section className="rounded border border-[var(--ui-border)] p-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">運行日カレンダー</h2>
         {/* **祝日は日付を赤字で表す。** 運行するかどうかとは別の情報なので、
             マスの色（運行 / 運休）を変えず、日付の色と名前だけで示す */}
-        <span className="text-xs text-rose-800 dark:text-rose-300">祝日は日付を赤字で表示</span>
+        <span className="text-xs text-[var(--state-error-text)]">祝日は日付を赤字で表示</span>
         {holidays.isError && (
-          <span className="text-xs text-amber-700 dark:text-amber-400">
+          <span className="text-xs text-[var(--state-warning-text)]">
             （
             {ApiError.is(holidays.error)
               ? describeError(holidays.error).message
@@ -270,7 +270,7 @@ export function CalendarOverviewCard({
           <button
             type="button"
             onClick={() => setOffset(offset - 1)}
-            className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs"
           >
             ← 前の月
           </button>
@@ -279,14 +279,14 @@ export function CalendarOverviewCard({
             onClick={() => setOffset(0)}
             disabled={offset === 0}
             title="今月に戻る"
-            className="rounded border border-slate-300 px-2 py-0.5 text-xs disabled:opacity-40 dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs disabled:opacity-40"
           >
             今月
           </button>
           <button
             type="button"
             onClick={() => setOffset(offset + 1)}
-            className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs"
           >
             次の月 →
           </button>
@@ -302,7 +302,7 @@ export function CalendarOverviewCard({
             onChange={(event) =>
               setRoutePk(event.target.value === "" ? "" : Number(event.target.value))
             }
-            className="rounded border border-slate-300 px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+            className="rounded border border-[var(--ui-border)] px-1 py-0.5 bg-[var(--ui-surface)]"
           >
             <option value="">すべての路線</option>
             {(overview.data?.routes ?? []).map((route) => (
@@ -313,7 +313,7 @@ export function CalendarOverviewCard({
           </select>
         </label>
         {routePk !== "" && (
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[var(--ui-text-muted)]">
             この路線が走る日だけを運行として塗ります。
           </span>
         )}
@@ -329,7 +329,7 @@ export function CalendarOverviewCard({
               setTargetPk(event.target.value === "" ? "" : Number(event.target.value));
               setSelected(null);
             }}
-            className="rounded border border-slate-300 px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+            className="rounded border border-[var(--ui-border)] px-1 py-0.5 bg-[var(--ui-surface)]"
           >
             <option value="">（選ばない・見るだけ）</option>
             {(overview.data?.services ?? []).map((item) => (
@@ -340,13 +340,13 @@ export function CalendarOverviewCard({
           </select>
         </label>
         {targetPk === "" ? (
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[var(--ui-text-muted)]">
             運行日を選ぶと、日をクリックして運行 / 運休を切り替えられます。
           </span>
         ) : reason ? (
-          <span className="text-slate-500 dark:text-slate-400">{reason}</span>
+          <span className="text-[var(--ui-text-muted)]">{reason}</span>
         ) : (
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[var(--ui-text-muted)]">
             日をクリックして、下のラジオで切り替えます。運休の日も押せます。
           </span>
         )}
@@ -366,18 +366,18 @@ export function CalendarOverviewCard({
       <div className="@container mt-3 w-full">
         {months.map((month) => (
           <div key={`${month.getFullYear()}-${month.getMonth()}`}>
-            <h3 className="mb-1 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <h3 className="mb-1 text-sm font-semibold text-[var(--ui-text-muted)]">
               {month.getFullYear()} 年 {month.getMonth() + 1} 月
             </h3>
-            <div className="grid grid-cols-7 gap-px bg-slate-200 text-xs dark:bg-slate-800">
+            <div className="grid grid-cols-7 gap-px bg-slate-200 text-xs bg-[var(--ui-surface-subtle)]">
               {WEEK_LABELS.map((label, index) => (
                 <div
                   key={label}
-                  className={`bg-slate-50 px-1 py-1 text-center dark:bg-slate-900 ${
+                  className={`bg-[var(--ui-surface-subtle)] px-1 py-1 text-center bg-[var(--ui-surface)] ${
                     index === 5
-                      ? "text-sky-700 dark:text-sky-400"
+                      ? "text-[var(--ui-accent)]"
                       : index === 6
-                        ? "text-rose-800 dark:text-rose-300"
+                        ? "text-[var(--state-error-text)]"
                         : ""
                   }`}
                 >
@@ -390,7 +390,7 @@ export function CalendarOverviewCard({
                   return (
                     <div
                       key={`empty-${index}`}
-                      className="min-h-[clamp(4.5rem,9cqw,8rem)] bg-slate-50 dark:bg-slate-950"
+                      className="min-h-[clamp(4.5rem,9cqw,8rem)] bg-[var(--ui-surface-subtle)]"
                     />
                   );
                 }
@@ -413,8 +413,8 @@ export function CalendarOverviewCard({
                     // 出さない — 休みのマスに路線名が並ぶと、動く日が埋もれる
                     className={`min-w-0 min-h-[clamp(4.5rem,9cqw,8rem)] px-1.5 py-1 text-left align-top ${
                       running
-                        ? "bg-white hover:bg-sky-50 dark:bg-slate-900 dark:hover:bg-sky-950"
-                        : "bg-slate-300 text-slate-600 hover:bg-slate-400 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
+                        ? "bg-[var(--ui-surface)] hover:bg-[var(--ui-accent-soft)] bg-[var(--ui-surface)]"
+                        : "bg-slate-300 text-[var(--ui-text-muted)] hover:bg-slate-400 bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]"
                     } ${chosen ? "ring-2 ring-sky-500" : ""}`}
                     // **運休の日は文字を出さない。** そのぶん、日付と理由は
                     // マウスを載せたときと読み上げに残す（押す先が分からなくならない）
@@ -426,7 +426,7 @@ export function CalendarOverviewCard({
                           別の軸の情報なので、マスの色は変えず数字だけ赤くする */}
                       <span
                         className={`font-medium ${
-                          holiday ? "text-rose-800 dark:text-rose-300" : ""
+                          holiday ? "text-[var(--state-error-text)]" : ""
                         }`}
                       >
                         {Number(key.slice(6, 8))}
@@ -434,16 +434,17 @@ export function CalendarOverviewCard({
                       {/* **動く日にだけ印を付ける。** 運休の日に灰色の点を置くと、
                           休みのマスが読むものだらけになる（見たいのは動く日である） */}
                       {isTarget && (
-                        <span aria-hidden className="text-emerald-600 dark:text-emerald-400">
-                          ●
-                        </span>
+                        <span
+                          aria-hidden
+                          className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--state-success-text)]"
+                        />
                       )}
                     </span>
 
                     {/* **色だけで区別しない。** 祝日は名前も出す（読み上げにも残る） */}
                     {holiday && (
                       <span
-                        className="mt-0.5 block truncate text-[11px] text-rose-800 dark:text-rose-300"
+                        className="mt-0.5 block truncate text-[11px] text-[var(--state-error-text)]"
                         title={holiday.name}
                       >
                         {holiday.name}
@@ -471,14 +472,14 @@ export function CalendarOverviewCard({
                           >
                             {route.name.replace(/\s+/g, " ").trim()}
                             {routePk !== "" && (
-                              <span className="ml-1 text-slate-500 dark:text-slate-400">
+                              <span className="ml-1 text-[var(--ui-text-muted)]">
                                 {route.trip_count} 便
                               </span>
                             )}
                           </span>
                         ))}
                         {visibleRoutes.length > 3 && (
-                          <span className="block text-slate-500 dark:text-slate-400">
+                          <span className="block text-[var(--ui-text-muted)]">
                             ほか {visibleRoutes.length - 3} 路線
                           </span>
                         )}
@@ -495,13 +496,13 @@ export function CalendarOverviewCard({
 
       {/* --- 選んだ日 ------------------------------------------------------ */}
       {selected && (
-        <div className="mt-3 rounded border border-sky-200 bg-sky-50 p-2 text-xs dark:border-sky-900 dark:bg-sky-950">
+        <div className="mt-3 rounded border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] p-2 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <strong>
               {selected.slice(0, 4)}/{selected.slice(4, 6)}/{selected.slice(6, 8)}
             </strong>
             {holidayByDate.get(selected) && (
-              <span className="text-rose-800 dark:text-rose-300">
+              <span className="text-[var(--state-error-text)]">
                 祝日: {holidayByDate.get(selected)?.name}
               </span>
             )}
@@ -515,7 +516,7 @@ export function CalendarOverviewCard({
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="ml-auto rounded border border-slate-300 px-2 py-0.5 dark:border-slate-700"
+              className="ml-auto rounded border border-[var(--ui-border)] px-2 py-0.5"
             >
               閉じる
             </button>
@@ -550,12 +551,12 @@ export function CalendarOverviewCard({
 
           {/* --- 切り替え（対象を選んでいるときだけ）-------------------------- */}
           {targetPk === "" ? (
-            <p className="mt-1 text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-[var(--ui-text-muted)]">
               上の「直す運行日」を選ぶと、この日を運行 / 運休に切り替えられます。
             </p>
           ) : (
             <fieldset className="mt-2" disabled={reason !== null || busy}>
-              <legend className="text-slate-600 dark:text-slate-300">
+              <legend className="text-[var(--ui-text-muted)]">
                 {target?.service_id} のこの日
               </legend>
               <div className="mt-1 flex flex-wrap items-center gap-3">
@@ -595,18 +596,18 @@ export function CalendarOverviewCard({
                       onSuccess: () => toast.showSuccess("例外を消しました（曜日設定どおり）"),
                     })
                   }
-                  className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40 dark:border-slate-700"
+                  className="rounded border border-[var(--ui-border)] px-2 py-0.5 disabled:opacity-40"
                 >
                   例外を消す
                 </button>
-                {busy && <span className="text-slate-500">保存中…</span>}
+                {busy && <span className="text-[var(--ui-text-muted)]">保存中…</span>}
               </div>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-[var(--ui-text-muted)]">
                 切り替えは <code>calendar_dates.txt</code> の例外日として保存されます。曜日
                 そのものを変えるには{" "}
                 <Link
                   to={`/datasets/${datasetId}/services/${targetPk}`}
-                  className="text-sky-700 underline dark:text-sky-400"
+                  className="text-[var(--ui-accent)] underline"
                 >
                   運行日エディタ
                 </Link>{" "}

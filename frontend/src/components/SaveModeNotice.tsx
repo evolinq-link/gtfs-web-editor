@@ -44,8 +44,8 @@ export function SaveModeNotice({
     ? { headline: "作成するまでサーバへ書き込みません", keys: "Enter で作成 / Esc で取消" }
     : TEXT[mode];
   return (
-    <p className="text-sm text-slate-700 dark:text-slate-300">
-      <strong className="text-slate-700 dark:text-slate-300">{text.headline}</strong>
+    <p className="text-sm text-[var(--ui-text)]">
+      <strong className="text-[var(--ui-text)]">{text.headline}</strong>
       <span className="mx-1">·</span>
       {text.keys}
       {extra ? `。${extra}` : ""}

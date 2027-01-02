@@ -321,7 +321,7 @@ export function ZoneMapEditor({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-slate-600 dark:text-slate-300">
+        <span className="text-[var(--ui-text-muted)]">
           {selected.size > 0 ? `${selected.size} 停留所を選択中` : "マーカーを押して選びます"}
         </span>
 
@@ -331,7 +331,7 @@ export function ZoneMapEditor({
           onChange={(event) =>
             setRangeStart(event.target.value ? Number(event.target.value) : null)
           }
-          className="rounded border border-slate-300 px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+          className="rounded border border-[var(--ui-border)] px-1 py-0.5 bg-[var(--ui-surface)]"
         >
           <option value="">ここから（範囲選択）</option>
           {stops.map((stop) => (
@@ -344,7 +344,7 @@ export function ZoneMapEditor({
           value=""
           disabled={rangeStart === null}
           onChange={(event) => selectRange(Number(event.target.value))}
-          className="rounded border border-slate-300 px-1 py-0.5 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+          className="rounded border border-[var(--ui-border)] px-1 py-0.5 disabled:opacity-50 bg-[var(--ui-surface)]"
         >
           <option value="">ここまで</option>
           {stops.map((stop) => (
@@ -357,7 +357,7 @@ export function ZoneMapEditor({
         <button
           type="button"
           onClick={() => onSelectedChange(new Set(stops.map((stop) => stop.pk)))}
-          className="rounded border border-slate-300 px-2 py-0.5 dark:border-slate-700"
+          className="rounded border border-[var(--ui-border)] px-2 py-0.5"
         >
           この路線を全選択
         </button>
@@ -367,7 +367,7 @@ export function ZoneMapEditor({
             onSelectedChange(new Set());
             setRangeStart(null);
           }}
-          className="rounded border border-slate-300 px-2 py-0.5 dark:border-slate-700"
+          className="rounded border border-[var(--ui-border)] px-2 py-0.5"
         >
           選択を解除
         </button>
@@ -379,7 +379,7 @@ export function ZoneMapEditor({
           onChange={(event) => setZoneInput(event.target.value)}
           placeholder="ゾーン名（例: A）"
           list="zone-map-options"
-          className="w-36 rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+          className="w-36 rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
         />
         <datalist id="zone-map-options">
           {/* 候補は表示名を出す。素の zone_id（停留所コード）を打たせない */}
@@ -397,7 +397,7 @@ export function ZoneMapEditor({
             previewAssign.isPending
           }
           onClick={() => requestAssign(zoneInput.trim())}
-          className="rounded bg-sky-600 px-2 py-1 text-white disabled:opacity-50"
+          className="rounded bg-[var(--ui-accent)] px-2 py-1 text-white disabled:opacity-50"
         >
           選択をこのゾーンにする
         </button>
@@ -407,7 +407,7 @@ export function ZoneMapEditor({
             !editable || selected.size === 0 || assign.isPending || previewAssign.isPending
           }
           onClick={() => requestAssign(null)}
-          className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700"
+          className="rounded border border-[var(--ui-border)] px-2 py-1"
         >
           ゾーンを外す
         </button>
@@ -415,7 +415,7 @@ export function ZoneMapEditor({
 
       {/* 上書き前に見せる（要件16）。別の路線の運賃設定を気付かず変えないようにする */}
       {assignPlan && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <div className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-2 text-xs text-[var(--state-warning-text)]">
           <p>
             {assignPlan.updated} 停留所を
             {assignPlan.zoneId ? `${assignPlan.zoneId} に設定` : "未設定に"}します。うち
@@ -441,14 +441,14 @@ export function ZoneMapEditor({
               onClick={() =>
                 assign.mutate({ zone_id: assignPlan.zoneId, stop_pks: assignPlan.stopPks })
               }
-              className="rounded bg-sky-600 px-2 py-1 text-white disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-2 py-1 text-white disabled:opacity-50"
             >
               {assign.isPending ? "適用中…" : "上書きして適用する"}
             </button>
             <button
               type="button"
               onClick={() => setAssignPlan(null)}
-              className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700"
+              className="rounded border border-[var(--ui-border)] px-2 py-1"
             >
               取消
             </button>
@@ -468,7 +468,7 @@ export function ZoneMapEditor({
               )
             }
             title={`${entry.label} の停留所を選ぶ`}
-            className="inline-flex items-center gap-1 rounded border border-slate-300 px-1.5 py-0.5 dark:border-slate-700"
+            className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-1.5 py-0.5"
           >
             <span
               aria-hidden
@@ -476,7 +476,7 @@ export function ZoneMapEditor({
               style={{ backgroundColor: zoneColor(zoneId) }}
             />
             {entry.label}
-            <span className="text-slate-500 dark:text-slate-400">{entry.count}</span>
+            <span className="text-[var(--ui-text-muted)]">{entry.count}</span>
           </button>
         ))}
         <span className="inline-flex items-center gap-1">
@@ -492,7 +492,7 @@ export function ZoneMapEditor({
       <div className="relative w-full">
         <div
           ref={containerRef}
-          className="h-[26rem] w-full rounded border border-slate-200 dark:border-slate-800"
+          className="h-[26rem] w-full rounded border border-[var(--ui-border)]"
         />
         {tileState.failed && <TileErrorNotice onRetry={tileState.retry} compact />}
       </div>
@@ -503,7 +503,7 @@ export function ZoneMapEditor({
         </div>
       )}
       {stops.every((stop) => stop.stop_lat === null) && stops.length > 0 && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-[var(--state-warning-text)]">
           この路線に座標付きの停留所がありません。停留所の座標を先に設定してください。
         </p>
       )}

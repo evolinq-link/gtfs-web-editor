@@ -329,7 +329,7 @@ export function ReferencePicker({
         placeholder={spec ? `${spec.label}を検索` : "検索"}
         aria-expanded={open}
         aria-label={spec ? `${spec.label}を選ぶ` : "参照先を選ぶ"}
-        className="reference-picker-input w-44 max-w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="reference-picker-input w-44 max-w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
       />
 
       {open &&
@@ -338,22 +338,22 @@ export function ReferencePicker({
           <ul
             ref={listRef}
             style={dropdownStyle}
-            className="z-20 overflow-y-auto rounded border border-slate-300 bg-white py-1 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
+            className="z-20 overflow-y-auto rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] py-1 text-xs shadow-lg bg-[var(--ui-surface)]"
             role="listbox"
           >
-            {searching && <li className="px-2 py-1 text-slate-500">検索中…</li>}
+            {searching && <li className="px-2 py-1 text-[var(--ui-text-muted)]">検索中…</li>}
             {!searching && error && (
-              <li className="px-2 py-1 text-rose-700 dark:text-rose-400">
+              <li className="px-2 py-1 text-[var(--state-error-text)]">
                   候補を取得できませんでした。
                   {emit === "gtfs_id" && "ID を直接入力できます。"}
               </li>
             )}
             {!searching && !error && rows.length === 0 && (
-              <li className="px-2 py-1 text-slate-500">
+              <li className="px-2 py-1 text-[var(--ui-text-muted)]">
                 該当なし
                 {keyword.trim() && `（「${keyword.trim()}」）`}
                 {spec && spec.keyword_search_columns.length > 0 && (
-                  <span className="block text-slate-400">
+                  <span className="block text-[var(--ui-disabled-text)]">
                     検索対象: {spec.keyword_search_columns.join(" / ")}
                   </span>
                 )}
@@ -380,16 +380,16 @@ export function ReferencePicker({
                     onMouseEnter={() => setActiveIndex(index)}
                     className={`flex w-full items-baseline gap-2 px-2 py-1 text-left ${
                       index === activeIndex
-                        ? "bg-sky-50 dark:bg-sky-950"
+                        ? "bg-[var(--ui-accent-soft)]"
                         : id !== "" && value === id
-                          ? "bg-sky-50 dark:bg-sky-950"
-                          : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                          ? "bg-[var(--ui-accent-soft)]"
+                          : "hover:bg-[var(--ui-surface-subtle)]"
                     } disabled:cursor-not-allowed disabled:opacity-50`}
                   >
                     {/* 表と同じ規則で主従を決める（参照先の spec が持つ） */}
                     <span className="truncate font-medium">{primary}</span>
                     {secondary && (
-                      <span className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      <span className="truncate text-xs text-[var(--ui-text-muted)]">
                         {secondary}
                       </span>
                     )}

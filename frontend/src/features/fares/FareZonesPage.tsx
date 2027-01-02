@@ -425,11 +425,11 @@ export function FareZonesPage() {
     <div className="space-y-4">
       <header>
         <h1 className="text-lg font-semibold">ゾーン制運賃</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           停留所にゾーンを付け、ゾーン間の運賃を決めます（例: エリア A → エリア B は 300 円）。
           <Link
             to={`/datasets/${datasetId}/fares`}
-            className="ml-2 text-sky-700 hover:underline dark:text-sky-400"
+            className="ml-2 text-[var(--ui-accent)] hover:underline"
           >
             運賃の入口へ戻る
           </Link>
@@ -437,7 +437,7 @@ export function FareZonesPage() {
       </header>
 
       {/* --- 1. ゾーンの割り当て（路線ごと）-------------------------------- */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+      <section className="rounded border border-[var(--ui-border)] p-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">1. 停留所にゾーンを付ける</h2>
           <label className="ml-auto flex items-center gap-1 text-xs">
@@ -450,14 +450,14 @@ export function FareZonesPage() {
           </label>
           {/* **地図と一覧で同じ路線・同じ並び・同じ選択を使う。** 切り替えても
               選択が消えないので、地図で選んで一覧で確かめる作業ができる */}
-          <div className="inline-flex overflow-hidden rounded border border-slate-300 text-xs dark:border-slate-700">
+          <div className="inline-flex overflow-hidden rounded border border-[var(--ui-border)] text-xs">
             {(["map", "table"] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setMode(value)}
                 className={`px-2 py-0.5 ${
-                  mode === value ? "bg-slate-200 font-medium dark:bg-slate-700" : ""
+                  mode === value ? "bg-slate-200 font-medium" : ""
                 }`}
               >
                 {value === "map" ? "地図で選ぶ" : "一覧で選ぶ"}
@@ -487,20 +487,20 @@ export function FareZonesPage() {
             />
           </label>
           {routePk !== "" && (
-            <span className="text-slate-500 dark:text-slate-400">
+            <span className="text-[var(--ui-text-muted)]">
               {routeStops.data?.stops.length ?? 0} 停留所を**停車順**に並べています。
             </span>
           )}
         </div>
 
         {routePk === "" ? (
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
             路線を選ぶと、その路線の停留所が停車順に出ます。
           </p>
         ) : (
           <>
             {/* --- Excel で出し入れする（一番速い道）------------------------ */}
-            <div className="mt-2 rounded border border-slate-200 p-2 dark:border-slate-800">
+            <div className="mt-2 rounded border border-[var(--ui-border)] p-2">
               <FareExcelImportExport
                 datasetId={datasetId}
                 routePk={routePk}
@@ -519,7 +519,7 @@ export function FareZonesPage() {
 
             {/* --- 選択への操作（地図・一覧で共通）------------------------- */}
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-slate-600 dark:text-slate-300">
+              <span className="text-[var(--ui-text-muted)]">
                 {selected.size > 0 ? `${selected.size} 停留所を選択中` : "停留所を選びます"}
               </span>
               <input
@@ -528,7 +528,7 @@ export function FareZonesPage() {
                 placeholder="ゾーン名（例: 西町～石金）"
                 list="fare-zone-options"
                 title="選んだ範囲から名前を入れます。書き換えればそのまま使います"
-                className="w-56 rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+                className="w-56 rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
               />
               {suggestedZoneName !== "" && zoneInput !== suggestedZoneName && (
                 <button
@@ -538,7 +538,7 @@ export function FareZonesPage() {
                     setAppliedSuggestion(suggestedZoneName);
                   }}
                   title="選んだ範囲の名前に戻します"
-                  className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700"
+                  className="rounded border border-[var(--ui-border)] px-2 py-1"
                 >
                   {suggestedZoneName} にする
                 </button>
@@ -560,7 +560,7 @@ export function FareZonesPage() {
                 }
                 onClick={() => requestAssign(zoneInput.trim())}
                 title={reason ?? "選んだ停留所にゾーンを設定します"}
-                className="rounded bg-sky-600 px-2 py-1 text-white disabled:opacity-50"
+                className="rounded bg-[var(--ui-accent)] px-2 py-1 text-white disabled:opacity-50"
               >
                 {previewAssign.isPending ? "確認中…" : "このゾーンにする"}
               </button>
@@ -574,7 +574,7 @@ export function FareZonesPage() {
                 }
                 onClick={() => requestAssign(null)}
                 title={reason ?? "選んだ停留所のゾーンを外します"}
-                className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-2 py-1"
               >
                 ゾーンを外す
               </button>
@@ -583,7 +583,7 @@ export function FareZonesPage() {
             {/* **上書き前に見せる（要件16）。** 別の路線の画面で既に別の
                 ゾーンが入っている停留所を、気付かず塗り替えないようにする */}
             {assignPlan && (
-              <div className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+              <div className="mt-2 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-2 text-xs text-[var(--state-warning-text)]">
                 <p>
                   {assignPlan.updated} 停留所を
                   {assignPlan.zoneId ? `${assignPlan.zoneId} に設定` : "未設定に"}します。うち
@@ -609,14 +609,14 @@ export function FareZonesPage() {
                     onClick={() =>
                       assign.mutate({ zone_id: assignPlan.zoneId, stop_pks: assignPlan.stopPks })
                     }
-                    className="rounded bg-sky-600 px-2 py-1 text-white disabled:opacity-50"
+                    className="rounded bg-[var(--ui-accent)] px-2 py-1 text-white disabled:opacity-50"
                   >
                     {assign.isPending ? "適用中…" : "上書きして適用する"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setAssignPlan(null)}
-                    className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700"
+                    className="rounded border border-[var(--ui-border)] px-2 py-1"
                   >
                     取消
                   </button>
@@ -626,7 +626,7 @@ export function FareZonesPage() {
 
             {/* **ゾーンが無い停留所を数えて出す。** 表を埋めても運賃が引けない */}
             {setup.data && setup.data.stops_without_zone > 0 && (
-              <p className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+              <p className="mt-2 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-2 py-1 text-xs text-[var(--state-warning-text)]">
                 {/* **路線で絞っているときはその路線の件数。** 絞っていなければ
                     Dataset 全体（切り替えの起点は setup.data.route_pk が持つ） */}
                 {setup.data.route_pk !== null ? "この路線で" : "Dataset 全体で"}
@@ -662,9 +662,9 @@ export function FareZonesPage() {
             )}
 
             {mode === "table" && (
-              <div className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+              <div className="mt-2 overflow-x-auto rounded border border-[var(--ui-border)]">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-left dark:bg-slate-900">
+                  <thead className="bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
                     <tr>
                       <th className="w-8 px-2 py-1">
                         <input
@@ -690,7 +690,7 @@ export function FareZonesPage() {
                   </thead>
                   <tbody>
                     {(routeStops.data?.stops ?? []).map((stop) => (
-                      <tr key={stop.pk} className="border-t border-slate-100 dark:border-slate-800">
+                      <tr key={stop.pk} className="border-t border-[var(--ui-border)]">
                         <td className="px-2 py-1">
                           <input
                             type="checkbox"
@@ -706,14 +706,14 @@ export function FareZonesPage() {
                             aria-label="この停留所を選択"
                           />
                         </td>
-                        <td className="px-2 py-1 tabular-nums text-slate-500 dark:text-slate-400">
+                        <td className="px-2 py-1 tabular-nums text-[var(--ui-text-muted)]">
                           {stop.sequence}
                         </td>
                         <td className="px-2 py-1">
                           {/* **名称を主に出す。** 名前が無い行だけ ID を出す（空欄にしない） */}
                           {stop.stop_name || stop.stop_id}
                           {showIds && stop.stop_name && (
-                            <span className="ml-1 tabular-nums text-slate-500 dark:text-slate-400">
+                            <span className="ml-1 tabular-nums text-[var(--ui-text-muted)]">
                               （{stop.stop_id}）
                             </span>
                           )}
@@ -731,7 +731,7 @@ export function FareZonesPage() {
                               {stop.zone_label ?? stop.zone_id}
                             </span>
                           ) : (
-                            <span className="text-slate-400">（未設定）</span>
+                            <span className="text-[var(--ui-disabled-text)]">（未設定）</span>
                           )}
                         </td>
                       </tr>
@@ -740,7 +740,7 @@ export function FareZonesPage() {
                     {!routeStops.isPending &&
                       (routeStops.data?.stops.length ?? 0) === 0 && (
                         <tr>
-                          <td colSpan={4} className="px-2 py-4 text-center text-slate-500">
+                          <td colSpan={4} className="px-2 py-4 text-center text-[var(--ui-text-muted)]">
                             この路線に停車する停留所がありません（便が無い路線です）。
                           </td>
                         </tr>
@@ -754,11 +754,11 @@ export function FareZonesPage() {
       </section>
 
       {/* --- 2. 運賃表 ---------------------------------------------------- */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+      <section className="rounded border border-[var(--ui-border)] p-3">
         <h2 className="text-sm font-semibold">
           2. ゾーン間の運賃
           {setup.data?.route_pk !== null && setup.data?.route_pk !== undefined && (
-            <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+            <span className="ml-1 text-xs font-normal text-[var(--ui-text-muted)]">
               （
               {routeOptions.find((route) => route.pk === setup.data?.route_pk)?.label ?? "この路線"}{" "}
               のみ）
@@ -769,20 +769,20 @@ export function FareZonesPage() {
             それぞれ独自のゾーンを作ると、Dataset 全体では上限（40）を超えて
             表が出せなくなることがある（1 路線あたりは 20〜30 でも合計で超える） */}
         {setup.data?.route_pk !== null && setup.data?.route_pk !== undefined && (
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
             この路線に絞って表示しています。設定もこの路線の規則として書きます
             （他の路線の運賃表は変わりません）。
           </p>
         )}
 
         {zones.length === 0 ? (
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
             まだゾーンがありません。上で停留所にゾーンを付けると、ここに表が出ます。
           </p>
         ) : setup.data && !setup.data.matrix_editable ? (
           /* **表を描かない。** ゾーンが停留所と同じ数だけあるデータ（対キロ制）
              では、ゾーン × ゾーンの表は 100 万個の入力欄になる */
-          <div className="mt-1 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          <div className="mt-1 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-2 text-xs text-[var(--state-warning-text)]">
             <p>
               {setup.data.route_pk !== null ? "この路線は" : "このデータは"}ゾーンが{" "}
               <strong>{setup.data.zone_count.toLocaleString()} 件</strong>、ゾーン規則が{" "}
@@ -803,7 +803,7 @@ export function FareZonesPage() {
               対キロ制のまま使うなら、この画面では編集しません —{" "}
               <Link
                 to={`/datasets/${datasetId}/fares/distance`}
-                className="font-medium text-sky-700 underline hover:no-underline dark:text-sky-400"
+                className="font-medium text-[var(--ui-accent)] underline hover:no-underline"
               >
                 専用画面（対キロ制・距離帯）
               </Link>
@@ -822,7 +822,7 @@ export function FareZonesPage() {
                 if (window.confirm(message)) clearZones.mutate(rules > 0);
               }}
               title={reason ?? "ゾーンを白紙に戻して、まとめ直します"}
-              className="mt-2 rounded border border-amber-500 px-2 py-1 disabled:opacity-50"
+              className="mt-2 rounded border border-[var(--state-warning-border)] px-2 py-1 disabled:opacity-50"
             >
               {clearZones.isPending ? "解除中…" : "ゾーンを全部外してやり直す"}
             </button>
@@ -847,7 +847,7 @@ export function FareZonesPage() {
                   onChange={(event) => setFillValue(event.target.value)}
                   inputMode="decimal"
                   placeholder="200"
-                  className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                  className="w-20 rounded border border-[var(--ui-border)] px-1 py-0.5 text-right tabular-nums bg-[var(--ui-surface)]"
                 />
                 円
               </label>
@@ -856,11 +856,11 @@ export function FareZonesPage() {
                 onClick={fillAll}
                 disabled={!fillValid || reason !== null}
                 title="全マスをこの金額で埋めます（違うマスはあとで直します）"
-                className="rounded border border-slate-300 px-2 py-1 disabled:opacity-50 dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-2 py-1 disabled:opacity-50"
               >
                 全マスを埋める
               </button>
-              <span className="text-slate-500 dark:text-slate-400">
+              <span className="text-[var(--ui-text-muted)]">
                 行の「＝」で、その行（{symmetric && "・対称なら列も"}）を一括入力の金額で埋めます。
               </span>
             </div>
@@ -869,7 +869,7 @@ export function FareZonesPage() {
               <table className="text-xs">
                 <thead>
                   <tr>
-                    <th className="px-2 py-1 text-left text-slate-500 dark:text-slate-400">
+                    <th className="px-2 py-1 text-left text-[var(--ui-text-muted)]">
                       出発 ＼ 到着
                     </th>
                     {zones.map((zone) => (
@@ -890,7 +890,7 @@ export function FareZonesPage() {
                             disabled={!fillValid || reason !== null}
                             title={`${origin.label} の行を一括入力の金額で埋めます`}
                             aria-label={`${origin.label} の行を埋める`}
-                            className="rounded border border-slate-300 px-1 text-[10px] font-normal disabled:opacity-40 dark:border-slate-700"
+                            className="rounded border border-[var(--ui-border)] px-1 text-[10px] font-normal disabled:opacity-40"
                           >
                             ＝
                           </button>
@@ -908,7 +908,7 @@ export function FareZonesPage() {
                             inputMode="decimal"
                             placeholder="—"
                             aria-label={`${origin.label} から ${destination.label} の運賃`}
-                            className="w-16 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900"
+                            className="w-16 rounded border border-[var(--ui-border)] px-1 py-0.5 text-right tabular-nums disabled:opacity-60 bg-[var(--ui-surface)]"
                           />
                         </td>
                       ))}
@@ -920,7 +920,7 @@ export function FareZonesPage() {
 
             {/* --- 何が起きるか（要件16）------------------------------------ */}
             {plan && (
-              <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+              <div className="mt-3 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-2 text-xs text-[var(--state-warning-text)]">
                 <p>
                   {plan.pairs} 組 / 金額 {plan.fares.length} 種（
                   {plan.fares.map((fare) => fare.price).join("、")}）を
@@ -963,7 +963,7 @@ export function FareZonesPage() {
                 type="button"
                 onClick={() => preview.mutate()}
                 disabled={entries.length === 0 || reason !== null || preview.isPending}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
               >
                 {preview.isPending ? "確認中…" : "変更内容を確認"}
               </button>
@@ -972,15 +972,15 @@ export function FareZonesPage() {
                 onClick={() => apply.mutate()}
                 disabled={plan === null || reason !== null || apply.isPending}
                 title={plan === null ? "先に「変更内容を確認」を押してください" : undefined}
-                className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
               >
                 {apply.isPending ? "設定中…" : `${entries.length} 組を設定する`}
               </button>
               {reason && (
-                <span className="text-xs text-slate-500 dark:text-slate-400">{reason}</span>
+                <span className="text-xs text-[var(--ui-text-muted)]">{reason}</span>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               空欄の組は作りません（運賃が無い区間として残ります）。同じ金額の組は
               <code className="mx-1">fare_attributes</code>を 1 行にまとめます。
             </p>

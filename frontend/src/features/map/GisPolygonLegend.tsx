@@ -24,7 +24,7 @@ export function GisPolygonLegend({ features, color, colorProperty, unit = "" }: 
   );
 
   if (!scale) {
-    return <p className="text-xs text-slate-500 dark:text-slate-400">数値属性が見つかりませんでした。</p>;
+    return <p className="text-xs text-[var(--ui-text-muted)]">数値属性が見つかりませんでした。</p>;
   }
 
   const boundaries = [scale.min, ...scale.breaks, scale.max];
@@ -41,7 +41,7 @@ export function GisPolygonLegend({ features, color, colorProperty, unit = "" }: 
               className="inline-block h-3 w-4 shrink-0 rounded-sm border border-black/10"
               style={{ backgroundColor: color, opacity: fillOpacityOf(bucket) }}
             />
-            <span className="tabular-nums text-slate-600 dark:text-slate-400">
+            <span className="tabular-nums text-[var(--ui-text-muted)]">
               {Math.round(lower).toLocaleString()} 〜 {Math.round(upper).toLocaleString()}
               {unit}
             </span>

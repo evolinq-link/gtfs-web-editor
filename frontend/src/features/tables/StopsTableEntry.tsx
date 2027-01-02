@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { ApiError, api } from "../../api/client";
 import type { TableRow } from "../../api/types";
+import { Icon } from "../../components/Icon";
 import { describeError } from "../../lib/errors";
 import { useImeGuard } from "../../lib/imeEnter";
 import { useToast } from "../../components/toastContext";
@@ -34,6 +35,11 @@ interface StopsTableEntryProps {
   visibleStops: TableRow[];
   /** 検索・絞り込みで 0 件になったときは空入力行を出さない。 */
   allowBlankRows?: boolean;
+  /** 表示する列。省略時は全列（テスト・単独利用向け）。 */
+  visibleColumns?: string[];
+  /** 検索・絞り込みで 0 件になったときの案内。 */
+  emptyMessage?: string;
+  onClearSearch?: (() => void) | undefined;
   selected: Set<number>;
   onToggleSelect: (pk: number) => void;
   onToggleAll: (pks: number[]) => void;
@@ -64,6 +70,9 @@ export function StopsTableEntry({
   disabledReason,
   visibleStops,
   allowBlankRows = true,
+  visibleColumns,
+  emptyMessage,
+  onClearSearch,
   selected,
   onToggleSelect,
   onToggleAll,
@@ -76,6 +85,13 @@ export function StopsTableEntry({
   const ime = useImeGuard();
   const nextKeyRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const displayColumns = useMemo(
+    () =>
+      visibleColumns
+        ? STOPS_TABLE_COLUMNS.filter((column) => visibleColumns.includes(column.name))
+        : STOPS_TABLE_COLUMNS,
+    [visibleColumns],
+  );
   const newRow = useCallback(() => emptyStopsRow(nextKeyRef.current++), []);
   const rowsFromVisible = useCallback(
     (stops: TableRow[], allowBlanks = true) => {
@@ -524,48 +540,50 @@ export function StopsTableEntry({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col text-xs">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-800">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--ui-border)] px-3 py-2">
         <span className="text-sm font-medium">停留所を表形式で直接編集</span>
-        <span className="text-slate-500 dark:text-slate-400">
+        <span className="text-[var(--ui-text-muted)]">
           セルを直接入力できます。空欄にすると値を消去します。
         </span>
         <button
           type="button"
           onClick={addRow}
           disabled={!editable || busy || rows.length >= 3000}
-          className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          aria-label="+ 停留所を追加"
+          className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 hover:bg-[var(--ui-surface-subtle)]"
         >
-          + 停留所を追加
+          <Icon name="plus" size={14} />
+          停留所を追加
         </button>
         <button
           type="button"
           onClick={resetToVisible}
           disabled={!editable || busy}
-          className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2 py-1 hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
         >
           変更を破棄
         </button>
-        <span className="text-slate-500 dark:text-slate-400">
+        <span className="text-[var(--ui-text-muted)]">
           Enter で行を確定して次の行へ、Excel のセル範囲は Ctrl+V で貼り付けできます。
         </span>
         {previewing && (
-          <span role="status" className="ml-auto text-sky-700 dark:text-sky-300">
+          <span role="status" className="ml-auto text-[var(--ui-accent)]">
             確認中…
           </span>
         )}
       </div>
 
       {!editable && disabledReason !== null && (
-        <p className="shrink-0 px-3 py-1 text-amber-700 dark:text-amber-400">{disabledReason}</p>
+        <p className="shrink-0 px-3 py-1 text-[var(--state-warning-text)]">{disabledReason}</p>
       )}
 
       {(pasteError !== null || previewError !== null || (lastResult?.errors.length ?? 0) > 0) && (
         <div className="shrink-0 space-y-1 px-3 py-1">
           {pasteError !== null && (
-            <p role="alert" className="text-rose-700 dark:text-rose-300">{pasteError}</p>
+            <p role="alert" className="text-[var(--state-error-text)]">{pasteError}</p>
           )}
           {previewError !== null && (
-            <p className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            <p className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-2 py-1 text-[var(--state-warning-text)]">
               入力内容の確認に失敗しました:{" "}
               {ApiError.is(previewError)
                 ? describeError(previewError).message
@@ -576,7 +594,7 @@ export function StopsTableEntry({
             </p>
           )}
           {lastResult !== null && lastResult.errors.length > 0 && (
-            <p className="rounded border border-rose-300 bg-rose-50 px-2 py-1 text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100">
+            <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-2 py-1 text-[var(--state-error-text)]">
               前回の反映: 作成 {lastResult.created} 件 / 更新 {lastResult.updated} 件 / エラー{" "}
               {lastResult.errors.length} 件。エラーの行は表に残しています。
             </p>
@@ -585,7 +603,7 @@ export function StopsTableEntry({
       )}
 
       {currentPreview !== null && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-sky-200 bg-sky-50/60 px-3 py-1.5 dark:border-sky-900 dark:bg-sky-950/30">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--state-info-border)] bg-[var(--state-info-bg)] px-3 py-1.5">
           <span>
             この内容で{" "}
             <strong>作成 {currentPreview.created} 件</strong> /{" "}
@@ -593,13 +611,13 @@ export function StopsTableEntry({
             {previewErrors.length > 0 && (
               <>
                 {" / "}
-                <strong className="text-rose-700 dark:text-rose-400">
+                <strong className="text-[var(--state-error-text)]">
                   エラー {previewErrors.length} 件
                 </strong>
               </>
             )}
           </span>
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[var(--ui-text-muted)]">
             青い薄字は新規行の自動設定値です。入力すると上書きできます。
           </span>
           <button
@@ -611,7 +629,7 @@ export function StopsTableEntry({
                 ? "表示している内容で停留所を作成・更新します"
                 : "反映できる行がありません"
             }
-            className="ml-auto rounded bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:bg-slate-300 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
+            className="ml-auto rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent-hover)] disabled:bg-[var(--ui-disabled-bg)] disabled:text-[var(--ui-disabled-text)]"
           >
             {applying || savingRowKey !== null
               ? "反映中…"
@@ -625,13 +643,13 @@ export function StopsTableEntry({
         className="table-workspace-scroll relative max-h-[70vh] overflow-auto"
       >
         <table
-          className="w-full border-collapse text-xs"
+          className="data-table stops-edit-table w-full border-collapse text-[13px]"
           onPaste={handlePaste}
           onKeyDown={handleKeyDown}
         >
-          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+          <thead className="sticky top-0 z-10">
             <tr>
-              <th className="whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-left font-medium dark:border-slate-800">
+              <th className="whitespace-nowrap border-b border-[var(--ui-border)] px-2 py-1.5 text-left font-medium">
                 {visibleStops.length > 0 && (
                   <input
                     type="checkbox"
@@ -644,22 +662,24 @@ export function StopsTableEntry({
                 )}
                 <span className="align-middle">行</span>
               </th>
-              {STOPS_TABLE_COLUMNS.map((column) => (
+              {displayColumns.map((column) => (
                 <th
                   key={column.name}
                   scope="col"
-                  className="whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-left font-medium dark:border-slate-800"
+                  className={`whitespace-nowrap text-left font-semibold ${
+                    column.name === "stop_name" ? "primary-col" : ""
+                  } ${column.name === "stop_lat" || column.name === "stop_lon" ? "text-right" : ""}`}
                 >
                   {column.label}
                   {column.required && (
-                    <span className="ml-0.5 text-rose-700 dark:text-rose-400" aria-label="必須">
+                    <span className="ml-0.5 text-[var(--state-error-text)]" aria-label="必須">
                       *
                     </span>
                   )}
                 </th>
               ))}
               {/* 列が多く横に長い。操作（地図・複製・削除）は右端に固定して常に見せる */}
-              <th className="sticky right-0 border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-left font-medium dark:border-slate-800 dark:bg-slate-900">
+              <th className="action-col w-px text-right font-semibold">
                 操作
               </th>
             </tr>
@@ -668,10 +688,19 @@ export function StopsTableEntry({
             {rows.length === 0 && (
               <tr>
                 <td
-                  colSpan={STOPS_TABLE_COLUMNS.length + 2}
-                  className="px-2 py-6 text-center text-slate-500 dark:text-slate-400"
+                  colSpan={displayColumns.length + 2}
+                  className="px-3 py-10 text-center text-[var(--ui-text-muted)]"
                 >
-                  条件に一致する停留所がありません。
+                  <p>{emptyMessage ?? "条件に一致する停留所がありません。"}</p>
+                  {onClearSearch && (
+                    <button
+                      type="button"
+                      onClick={onClearSearch}
+                      className="mt-2 rounded border border-[var(--ui-border)] px-2.5 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
+                    >
+                      検索を解除
+                    </button>
+                  )}
                 </td>
               </tr>
             )}
@@ -696,11 +725,11 @@ export function StopsTableEntry({
                   <tr
                     className={
                       rowErrors.length > 0
-                        ? "border-b border-rose-200 bg-rose-50/50 dark:border-rose-900 dark:bg-rose-950/30"
-                        : "border-b border-slate-100 last:border-0 dark:border-slate-800"
+                        ? "border-b border-[var(--state-error-border)] bg-[var(--state-error-bg)]/50"
+                        : "border-b border-[var(--ui-border)] last:border-0"
                     }
                   >
-                    <td className="whitespace-nowrap px-2 py-0.5 align-top text-slate-500 dark:text-slate-400">
+                    <td className="whitespace-nowrap px-2 py-0.5 align-top text-[var(--ui-text-muted)]">
                       {row.original && (
                         <input
                           type="checkbox"
@@ -716,17 +745,17 @@ export function StopsTableEntry({
                         <span
                           className={`ml-1 rounded px-1 text-[10px] ${
                             item?.action === "create"
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                              ? "bg-[var(--state-success-bg)] text-[var(--state-success-text)]"
                               : item?.action === "update"
-                                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                                : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                                ? "bg-[var(--state-warning-bg)] text-[var(--state-warning-text)]"
+                                : "bg-[var(--state-error-bg)] text-[var(--state-error-text)]"
                           }`}
                         >
                           {badge}
                         </span>
                       )}
                     </td>
-                    {STOPS_TABLE_COLUMNS.map((column) => {
+                    {displayColumns.map((column) => {
                       const manual = row.values[column.name] ?? "";
                       const auto =
                         item !== undefined ? previewValueText(item.values[column.name]) : "";
@@ -763,9 +792,7 @@ export function StopsTableEntry({
                                 setCell(row.key, column.name, event.target.value)
                               }
                               title={autoLabel}
-                              className={`w-full rounded border border-slate-300 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900 ${
-                                column.minWidth
-                              }`}
+                              className={`cell-input ${column.minWidth}`}
                             >
                               <option value="">{emptyLabel}</option>
                               {options.map((option) => (
@@ -775,7 +802,7 @@ export function StopsTableEntry({
                               ))}
                             </select>
                             {column.autoSuggestion && !row.original && autoWhenEmpty !== "" && selected === undefined && (
-                              <span className="mt-0.5 block text-[10px] text-sky-700 dark:text-sky-300">
+                              <span className="mt-0.5 block text-[10px] text-[var(--ui-accent)]">
                                 自動
                               </span>
                             )}
@@ -788,6 +815,8 @@ export function StopsTableEntry({
                           data-stop-row={row.key}
                           data-stop-column={column.name}
                           className={`px-1 py-0.5 align-top ${
+                            column.name === "stop_name" ? "primary-col" : ""
+                          } ${
                             column.name === "stop_lat" ? "whitespace-nowrap" : ""
                           }`}
                         >
@@ -804,11 +833,15 @@ export function StopsTableEntry({
                             onChange={(event) =>
                               setCell(row.key, column.name, event.target.value)
                             }
-                            className={`${
-                              column.name === "stop_lat" ? "w-28" : "w-full"
-                            } rounded border border-slate-300 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900 ${
+                            className={`cell-input ${
+                              column.name === "stop_lat" || column.name === "stop_lon"
+                                ? "w-28 text-right tabular-nums"
+                                : "w-full"
+                            } ${
+                              column.name.endsWith("_id") ? "font-mono" : ""
+                            } ${
                               autoWhenEmpty !== ""
-                                ? "placeholder:text-sky-700 placeholder:italic dark:placeholder:text-sky-300"
+                                ? "placeholder:text-[var(--ui-accent)] placeholder:italic"
                                 : ""
                             } ${column.minWidth}`}
                           />
@@ -820,7 +853,7 @@ export function StopsTableEntry({
                               disabled={!editable || busy}
                               aria-label={`${rowIndex + 1}行目 地図から選ぶ`}
                               title="地図をクリックして緯度・経度を決めます"
-                              className="ml-1 rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                              className="ml-1 rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)] disabled:opacity-40"
                             >
                               地図から選ぶ
                             </button>
@@ -829,14 +862,12 @@ export function StopsTableEntry({
                       );
                     })}
                     <td
-                      className={`sticky right-0 z-[1] whitespace-nowrap px-1 py-0.5 align-top ${
-                        rowErrors.length > 0
-                          ? "bg-rose-50 dark:bg-rose-950"
-                          : "bg-white dark:bg-slate-950"
+                      className={`action-col whitespace-nowrap text-right align-top ${
+                        rowErrors.length > 0 ? "!bg-[var(--state-error-bg)]" : ""
                       }`}
                     >
                       {row.original && originalRow ? (
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <span className="row-actions inline-flex items-center gap-1 whitespace-nowrap">
                           {hasCoords && (
                             <Link
                               to={`/datasets/${datasetId}/map?focus_lat=${encodeURIComponent(
@@ -847,27 +878,31 @@ export function StopsTableEntry({
                                 row.original.values.stop_id ?? "",
                               )}`}
                               aria-label="地図で見る"
-                              className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                              title="地図で見る"
+                              className="rounded border border-[var(--ui-border)] p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                             >
-                              地図
+                              <Icon name="map" size={14} />
                             </Link>
                           )}
                           <button
                             type="button"
                             onClick={() => copyRow(row)}
                             disabled={!editable || busy}
-                            className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                            aria-label="複製"
+                            title="複製"
+                            className="rounded border border-[var(--ui-border)] p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                           >
-                            複製
+                            <Icon name="copy" size={14} />
                           </button>
                           <button
                             type="button"
                             onClick={() => onRequestDelete(originalRow)}
                             disabled={!editable || busy || dirty}
-                            title={dirty ? "未保存の変更を反映または破棄してから削除してください" : undefined}
-                            className="rounded border border-rose-300 px-1.5 py-0.5 text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950"
+                            title={dirty ? "未保存の変更を反映または破棄してから削除してください" : "削除"}
+                            aria-label="削除"
+                            className="rounded border border-[var(--ui-border)] p-1 text-[var(--ui-text-muted)] hover:border-[var(--state-error-border)] hover:bg-[var(--state-error-bg)] hover:text-[var(--state-error-text)]"
                           >
-                            削除
+                            <Icon name="trash" size={14} />
                           </button>
                         </span>
                       ) : (
@@ -876,7 +911,7 @@ export function StopsTableEntry({
                           onClick={() => removeRow(row.key)}
                           disabled={!editable || busy}
                           aria-label={`${rowIndex + 1}行目を入力表から外す`}
-                          className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                          className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                         >
                           外す
                         </button>
@@ -884,10 +919,10 @@ export function StopsTableEntry({
                     </td>
                   </tr>
                   {rowErrors.length > 0 && (
-                    <tr className="border-b border-rose-200 dark:border-rose-900">
+                    <tr className="border-b border-[var(--state-error-border)]">
                       <td
-                        colSpan={STOPS_TABLE_COLUMNS.length + 2}
-                        className="bg-rose-50 px-2 py-1 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                        colSpan={displayColumns.length + 2}
+                        className="bg-[var(--state-error-bg)] px-3 py-1 text-[var(--state-error-text)]"
                       >
                         {rowIndex + 1} 行目: {rowErrors.join(" / ")}
                       </td>

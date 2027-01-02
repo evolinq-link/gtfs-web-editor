@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { DATASET_STATUS_BADGES, DATASET_STATUS_LABELS } from "./datasetStatus";
 import { useDatasetSummary, useDatasets } from "./useDatasets";
+import { Icon } from "../../components/Icon";
 import { Skeleton } from "../../components/Skeleton";
 
 /**
@@ -45,7 +46,7 @@ export function DatasetSwitcher({ datasetId }: { datasetId: number }) {
   }
   if (summary.isError || !summary.data) {
     return (
-      <span className="text-sm text-rose-700 dark:text-rose-400">
+      <span className="text-sm text-[var(--state-error-text)]">
         Dataset #{datasetId}
       </span>
     );
@@ -57,35 +58,51 @@ export function DatasetSwitcher({ datasetId }: { datasetId: number }) {
     .sort((a, b) => b.id - a.id);
 
   return (
-    <div ref={boxRef} className="relative">
+    <div ref={boxRef} className="relative flex min-w-0 items-center gap-2">
+      {dataset.project && (
+        <>
+          <Link
+            to={`/projects/${dataset.project.id}`}
+            className="hidden min-w-0 flex-col rounded px-2 py-1 leading-tight hover:bg-[var(--ui-surface-subtle)] sm:flex"
+            title="プロジェクトを開く"
+          >
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ui-text-muted)]">
+              プロジェクト
+            </span>
+            <span className="max-w-36 truncate text-xs font-medium">{dataset.project.name}</span>
+          </Link>
+          <span aria-hidden className="text-[var(--ui-disabled-text)]">/</span>
+        </>
+      )}
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
-        className="flex max-w-xs items-center gap-1 rounded px-2 py-1 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+        aria-label={`データセットを切り替える（現在: ${dataset.name}）`}
+        className="flex max-w-xs min-w-0 items-center gap-1.5 rounded px-2 py-1 text-left hover:bg-[var(--ui-surface-subtle)]"
       >
-        <span className="flex min-w-0 items-baseline gap-1">
-          {dataset.project && (
-            <span className="shrink-0 text-slate-500 dark:text-slate-400">
-              {dataset.project.name} /
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ui-text-muted)]">
+            データセット
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-medium">{dataset.name}</span>
+            <span
+              className={`shrink-0 ${
+                DATASET_STATUS_BADGES[dataset.status] ??
+                DATASET_STATUS_BADGES.created
+              }`}
+            >
+              {DATASET_STATUS_LABELS[dataset.status] ?? dataset.status}
             </span>
-          )}
-          <span className="truncate font-medium">{dataset.name}</span>
+          </span>
         </span>
-        <span
-          className={`shrink-0 rounded px-1 py-0.5 text-[10px] ${
-            DATASET_STATUS_BADGES[dataset.status] ??
-            DATASET_STATUS_BADGES.created
-          }`}
-        >
-          {DATASET_STATUS_LABELS[dataset.status] ?? dataset.status}
-        </span>
-        <span className="shrink-0 text-slate-400">▾</span>
+        <Icon name="chevronDown" size={14} className="text-[var(--ui-text-muted)]" />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-md border border-slate-200 bg-white py-1 shadow-md dark:border-slate-700 dark:bg-slate-900">
-          <p className="px-3 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-[var(--radius-card)] border border-[var(--ui-border)] bg-[var(--ui-surface)] py-1 shadow-[var(--ui-shadow-overlay)]">
+          <p className="px-3 py-1 text-xs font-semibold text-[var(--ui-text-muted)]">
             {dataset.project?.name ?? "この Project"} の Dataset
           </p>
           <ul className="max-h-72 overflow-y-auto">
@@ -97,15 +114,15 @@ export function DatasetSwitcher({ datasetId }: { datasetId: number }) {
                     setOpen(false);
                     void navigate(`/datasets/${item.id}`);
                   }}
-                  className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800 ${
+                  className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[var(--ui-surface-subtle)] ${
                     item.id === datasetId
-                      ? "bg-slate-50 font-medium dark:bg-slate-800"
+                      ? "bg-[var(--ui-accent-soft)] font-medium text-[var(--ui-accent)]"
                       : ""
                   }`}
                 >
                   <span className="truncate">{item.name}</span>
                   <span
-                    className={`ml-auto shrink-0 rounded px-1 py-0.5 text-[10px] ${
+                    className={`ml-auto shrink-0 ${
                       DATASET_STATUS_BADGES[item.status] ??
                       DATASET_STATUS_BADGES.created
                     }`}
@@ -120,7 +137,7 @@ export function DatasetSwitcher({ datasetId }: { datasetId: number }) {
             <Link
               to={`/projects/${dataset.project.id}`}
               onClick={() => setOpen(false)}
-              className="mt-1 block border-t border-slate-200 px-3 py-1.5 text-xs text-sky-700 hover:underline dark:border-slate-700 dark:text-sky-400"
+              className="mt-1 block border-t border-[var(--ui-border)] px-3 py-1.5 text-xs text-[var(--ui-accent)] hover:underline"
             >
               Project の Dataset 一覧・新規作成へ
             </Link>

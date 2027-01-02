@@ -55,22 +55,17 @@ interface ExportRow {
 const SPECS: Depth[] = ["gtfs_jp_4", "gtfs_jp_3", "international", "as_imported"];
 
 const COMPLIANCE_BADGE: Record<ComplianceStatus, string> = {
-  compliant:
-    "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  errors:
-    "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200",
-  unverified:
-    "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100",
-  not_applicable:
-    "border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+  compliant: "badge badge-success",
+  errors: "badge badge-error",
+  unverified: "badge badge-warning",
+  not_applicable: "badge badge-neutral",
 };
 
 const COMPLIANCE_BOX: Record<ComplianceStatus, string> = {
-  compliant:
-    "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950",
-  errors: "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950",
-  unverified: "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950",
-  not_applicable: "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900",
+  compliant: "banner banner-success",
+  errors: "banner banner-error",
+  unverified: "banner banner-warning",
+  not_applicable: "banner",
 };
 
 function complianceLabelKey(status: ComplianceStatus): MessageKey {
@@ -193,17 +188,20 @@ export function ExportPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-lg font-semibold">{t("export.title")}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("export.lead")}</p>
+        <h1 className="text-xl font-bold">{t("export.title")}</h1>
+        <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">{t("export.lead")}</p>
       </header>
 
-      <section className="space-y-3 rounded border border-slate-200 p-4 dark:border-slate-800">
-        <fieldset className="space-y-1">
-          <legend className="text-sm font-medium">{t("export.targetSpec")}</legend>
+      <section className="app-card space-y-3 p-4">
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-xs font-semibold text-[var(--ui-text-muted)]">
+            {t("export.targetSpec")}
+          </legend>
           {SPECS.map((spec) => (
             <label
               key={spec}
-              className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+              className="select-card text-sm"
+              data-selected={targetSpec === spec ? "true" : "false"}
             >
               <input
                 type="radio"
@@ -214,7 +212,7 @@ export function ExportPage() {
               />
               <span>
                 <span className="font-medium">{t(`export.spec_${spec}` as MessageKey)}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">
+                <span className="block text-xs text-[var(--ui-text-muted)]">
                   {t(`export.spec_${spec}_detail` as MessageKey)}
                 </span>
               </span>
@@ -231,18 +229,18 @@ export function ExportPage() {
           />
           <span>
             {t("export.skipValidation")}
-            <span className="block text-xs text-slate-500 dark:text-slate-400">
+            <span className="block text-xs text-[var(--ui-text-muted)]">
               {t("export.skipValidationHint")}
             </span>
           </span>
         </label>
 
-        <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        <p className="banner">
           {t("export.scopeNotice")}
         </p>
 
         {/* **止めないことを先に言う。** 黙って出すと「検査に通った」と誤解される */}
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <p className="banner banner-info">
           {t("export.errorsNotice")}
         </p>
 
@@ -252,36 +250,32 @@ export function ExportPage() {
             onClick={() => run.mutate()}
             disabled={reason !== null || busy}
             title={reason ?? undefined}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {busy
               ? `${t("export.running")}${job.data?.step ? ` · ${job.data.step}` : ""}`
               : t("export.run")}
           </button>
-          {reason && <span className="text-xs text-slate-500 dark:text-slate-400">{reason}</span>}
+          {reason && <span className="text-xs text-[var(--ui-text-muted)]">{reason}</span>}
         </div>
 
         {failure && (
-          <p className="rounded border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">
+          <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-xs text-[var(--state-error-text)]">
             {t("export.failed")}: {failure}
           </p>
         )}
 
         {run.isError && (
-          <p className="text-xs text-rose-700 dark:text-rose-400">
+          <p className="text-xs text-[var(--state-error-text)]">
             {ApiError.is(run.error) ? describeError(run.error).message : t("errors.loadFailed")}
           </p>
         )}
 
         {latest && (
-          <div
-            className={`rounded border px-3 py-2 text-sm ${COMPLIANCE_BOX[latest.compliance_status]}`}
-          >
+          <div className={`${COMPLIANCE_BOX[latest.compliance_status]} text-sm`}>
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-medium">{t("export.result")}</p>
-              <span
-                className={`rounded border px-1.5 text-xs ${COMPLIANCE_BADGE[latest.compliance_status]}`}
-              >
+              <span className={COMPLIANCE_BADGE[latest.compliance_status]}>
                 {t(complianceLabelKey(latest.compliance_status))}
               </span>
             </div>
@@ -294,7 +288,7 @@ export function ExportPage() {
             </p>
             <a
               href={downloadUrl(latest.id)}
-              className="mt-1 inline-block rounded bg-sky-600 px-3 py-1 text-sm font-medium text-white hover:bg-sky-700"
+              className="mt-1 inline-block rounded bg-[var(--ui-accent)] px-3 py-1 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
             >
               {t("export.download")}
             </a>
@@ -302,8 +296,8 @@ export function ExportPage() {
         )}
       </section>
 
-      <section>
-        <h2 className="text-sm font-semibold">{t("export.history")}</h2>
+      <section className="app-card p-4">
+        <h2 className="app-card-title mb-2">{t("export.history")}</h2>
         {history.isError && (
           <QueryError
             message={t("errors.loadFailed")}
@@ -318,34 +312,30 @@ export function ExportPage() {
           </div>
         )}
         {history.data?.length === 0 && (
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("export.noHistory")}</p>
+          <p className="mt-1 text-sm text-[var(--ui-text-muted)]">{t("export.noHistory")}</p>
         )}
-        <ul className="mt-1 divide-y divide-slate-200 dark:divide-slate-800">
+        <ul className="mt-1 divide-y divide-[var(--ui-border)]">
           {(history.data ?? []).map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <span className="font-mono text-xs">{item.filename}</span>
-              <span className="rounded bg-slate-100 px-1.5 text-xs dark:bg-slate-800">
-                {item.target_spec}
-              </span>
-              <span
-                className={`rounded border px-1.5 text-[11px] ${COMPLIANCE_BADGE[item.compliance_status]}`}
-              >
+              <span className="badge badge-neutral font-mono">{item.target_spec}</span>
+              <span className={COMPLIANCE_BADGE[item.compliance_status]}>
                 {t(complianceLabelKey(item.compliance_status))}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[var(--ui-text-muted)]">
                 {new Date(item.created_at).toLocaleString(locale)}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[var(--ui-text-muted)]">
                 {t("export.files", { count: Object.keys(item.file_counts).length })}
                 {item.byte_size !== null && ` · ${formatSize(item.byte_size)}`}
               </span>
               {item.error_count > 0 && (
-                <span className="text-xs text-rose-700 dark:text-rose-400">
+                <span className="text-xs text-[var(--state-error-text)]">
                   {t("export.errorCount", { count: item.error_count })}
                 </span>
               )}
               <span
-                className="ml-auto truncate font-mono text-[10px] text-slate-400"
+                className="ml-auto truncate font-mono text-[10px] text-[var(--ui-disabled-text)]"
                 title={`${t("export.checksum")}: ${item.sha256 ?? ""}`}
               >
                 {item.sha256?.slice(0, 12)}
@@ -354,7 +344,7 @@ export function ExportPage() {
                 <>
                   <a
                     href={downloadUrl(item.id)}
-                    className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                   >
                     {t("export.download")}
                   </a>
@@ -362,14 +352,14 @@ export function ExportPage() {
                     <button
                       type="button"
                       onClick={() => remove.mutate(item.id)}
-                      className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                      className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                     >
                       {t("export.deleteFile")}
                     </button>
                   )}
                 </>
               ) : (
-                <span className="text-xs text-slate-500">{t("export.deleted")}</span>
+                <span className="text-xs text-[var(--ui-text-muted)]">{t("export.deleted")}</span>
               )}
             </li>
           ))}

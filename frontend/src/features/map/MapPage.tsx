@@ -8,6 +8,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { LeafletMap, useMap, useMapEvents } from "../../lib/leafletMap";
 
 import { FilterableSelect } from "../../components/FilterableSelect";
+import { Icon } from "../../components/Icon";
 import { QueryError } from "../../components/QueryError";
 import { Skeleton } from "../../components/Skeleton";
 import { useDatasetSummary } from "../datasets/useDatasets";
@@ -482,12 +483,23 @@ export function MapPage() {
     : (showStops && stopsQuery.isError && stopsQuery.data === undefined) ||
       (showShapes && shapesQuery.isError && shapesQuery.data === undefined);
 
+  const stopsCountText = stopsReady
+    ? `停留所 ${stopPoints.length.toLocaleString()}件`
+    : "停留所 —";
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
+    <div className="space-y-3">
+      <header>
+        <h1 className="text-xl font-bold">地図</h1>
+        <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">
+          停留所・形状・便の経路を地図で確認します。
+        </p>
+      </header>
+      <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
       {/* --- サイドバー --------------------------------------------------- */}
-      <aside className="space-y-4 text-sm">
+      <aside className="map-controls space-y-4 text-sm">
         <section>
-          <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+          <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
             表示レイヤ
           </h2>
           <label className="flex items-center gap-2">
@@ -498,7 +510,7 @@ export function MapPage() {
               disabled={scoped}
             />
             停留所
-            <span className="ml-auto tabular-nums text-xs text-slate-500">
+            <span className="ml-auto tabular-nums text-xs text-[var(--ui-text-muted)]">
               {summary.data ? (
                 (summary.data.row_counts["stops"]?.toLocaleString() ?? "")
               ) : (
@@ -514,7 +526,7 @@ export function MapPage() {
               disabled={scoped}
             />
             形状
-            <span className="ml-auto tabular-nums text-xs text-slate-500">
+            <span className="ml-auto tabular-nums text-xs text-[var(--ui-text-muted)]">
               {summary.data ? (
                 (summary.data.row_counts["shapes"]?.toLocaleString() ?? "")
               ) : (
@@ -522,9 +534,9 @@ export function MapPage() {
               )}
             </span>
           </label>
-          <label className="flex items-center gap-2 text-slate-400">
+          <label className="flex items-center gap-2 text-[var(--ui-text-muted)]">
             <input type="checkbox" disabled />
-            Realtime 車両（M9）
+            リアルタイム車両（未対応）
           </label>
         </section>
 
@@ -534,13 +546,13 @@ export function MapPage() {
         {gisAnalysisAllowed && availableGisLayerTypes.length > 0 && (
           <section>
             <div className="mb-1 flex items-center gap-2">
-              <h2 className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+              <h2 className="text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
                 GIS分析データ
               </h2>
               <button
                 type="button"
                 onClick={() => setGisSectionOpen((previous) => !previous)}
-                className="ml-auto rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="ml-auto rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
               >
                 {gisSectionOpen ? "閉じる" : "開く"}
               </button>
@@ -568,7 +580,7 @@ export function MapPage() {
                       />
                       {GIS_LAYER_LABELS[layerType]}
                       {gisLayerFeatures[layerType].data && (
-                        <span className="ml-auto tabular-nums text-xs text-slate-500">
+                        <span className="ml-auto tabular-nums text-xs text-[var(--ui-text-muted)]">
                           {(layerType === "school"
                             ? schoolFeaturesFiltered.length
                             : (gisLayerFeatures[layerType].data?.features.length ?? 0)
@@ -583,7 +595,7 @@ export function MapPage() {
                     {layerType === "school" &&
                       gisLayersChecked.school &&
                       schoolCategories.length > 0 && (
-                        <div className="ml-5 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 border-l border-slate-200 pl-2 text-xs dark:border-slate-800">
+                        <div className="ml-5 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 border-l border-[var(--ui-border)] pl-2 text-xs">
                           {schoolCategories.map((category) => (
                             <label key={category} className="flex items-center gap-1">
                               <input
@@ -607,13 +619,13 @@ export function MapPage() {
                     {/* 人口メッシュだけ、指標(総数/年少人口 等)と年を選べる。
                         性別は取得元に男女別データが無いため提供しない */}
                     {layerType === "population_mesh" && gisLayersChecked.population_mesh && (
-                      <div className="ml-5 mt-1 space-y-1.5 border-l border-slate-200 pl-2 dark:border-slate-800">
+                      <div className="ml-5 mt-1 space-y-1.5 border-l border-[var(--ui-border)] pl-2">
                         <div className="flex gap-1">
                           <select
                             aria-label="人口メッシュの指標"
                             value={populationMeshIndicator}
                             onChange={(event) => setPopulationMeshIndicator(event.target.value)}
-                            className="min-w-0 flex-1 rounded border border-slate-300 px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                            className="min-w-0 flex-1 rounded border border-[var(--ui-border)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
                           >
                             {POPULATION_MESH_INDICATORS.map((indicator) => (
                               <option key={indicator.property} value={indicator.property}>
@@ -626,7 +638,7 @@ export function MapPage() {
                             value={populationMeshYear ?? ""}
                             disabled={populationMeshYears.length === 0}
                             onChange={(event) => setPopulationMeshYear(event.target.value)}
-                            className="w-20 rounded border border-slate-300 px-1 py-0.5 text-xs disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+                            className="w-20 rounded border border-[var(--ui-border)] px-1 py-0.5 text-xs disabled:opacity-50 bg-[var(--ui-surface)]"
                           >
                             {populationMeshYears.length === 0 ? (
                               <option value="">-</option>
@@ -659,14 +671,14 @@ export function MapPage() {
         )}
 
         <section>
-          <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+          <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
             絞り込み
           </h2>
           <label className="block">
-            <span className="text-xs text-slate-500">Route</span>
+            <span className="text-xs font-semibold text-[var(--ui-text-muted)]">路線</span>
             <FilterableSelect
               className="mt-0.5"
-              ariaLabel="Route"
+              ariaLabel="路線"
               value={routePk ?? ""}
               onChange={(next) => update({ route_pk: next || null, trip_pk: null })}
               options={routeOptions.map((option) => ({ value: option.pk, label: option.label }))}
@@ -674,12 +686,12 @@ export function MapPage() {
           </label>
 
           <label className="mt-2 block">
-            <span className="text-xs text-slate-500">Trip</span>
+            <span className="text-xs font-semibold text-[var(--ui-text-muted)]">便</span>
             <select
               value={tripPk ?? ""}
               onChange={(event) => update({ trip_pk: event.target.value || null })}
               disabled={!routePk}
-              className="mt-0.5 w-full rounded border border-slate-300 bg-white px-1 py-1 text-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+              className="mt-0.5 w-full rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-1 text-sm disabled:opacity-50"
             >
               <option value="">すべて</option>
               {tripOptions.map((option) => (
@@ -694,7 +706,7 @@ export function MapPage() {
             <button
               type="button"
               onClick={() => update({ route_pk: null, trip_pk: null })}
-              className="mt-2 w-full rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="mt-2 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
             >
               絞り込みを解除
             </button>
@@ -702,52 +714,38 @@ export function MapPage() {
         </section>
 
         {tripPk && tripMap.data && (
-          <section className="rounded border border-slate-200 p-2 text-xs dark:border-slate-800">
+          <section className="rounded border border-[var(--ui-border)] p-2 text-xs">
             <p className="font-medium">{tripMap.data.trip.trip_id}</p>
-            <p className="text-slate-600 dark:text-slate-400">
+            <p className="text-[var(--ui-text-muted)]">
               {tripMap.data.trip.trip_headsign ?? ""}
             </p>
-            <p className="mt-1 text-slate-500">
+            <p className="mt-1 text-[var(--ui-text-muted)]">
               停車 {tripMap.data.stops.length} / 形状{" "}
               {tripMap.data.shape ? `${tripMap.data.shape.point_count} 点` : "なし"}
             </p>
             {tripMap.data.shape === null && (
-              <p className="mt-1 text-amber-700 dark:text-amber-400">
+              <p className="mt-1 text-[var(--state-warning-text)]">
                 この便は形状を持ちません（停留所のみ表示）。
               </p>
             )}
           </section>
         )}
 
-        <section>
-          <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
-            凡例
-          </h2>
-          <ul className="space-y-0.5 text-xs">
-            <li>
-              <span className="mr-1 text-sky-500">●</span>停留所
-            </li>
-            <li>
-              <span className="mr-1 text-sky-600">◉</span>駅・ターミナル
-            </li>
-            <li>
-              <span className="mr-1 text-slate-500">──</span>形状
-            </li>
-          </ul>
-          {zoom <= CLUSTER_MAX_ZOOM && (
-            <p className="mt-1 text-xs text-slate-500">
+        {zoom <= CLUSTER_MAX_ZOOM && (
+          <section>
+            <p className="text-xs text-[var(--ui-text-muted)]">
               広域表示では停留所を束ねています（拡大すると個別に表示）。
             </p>
-          )}
-        </section>
+          </section>
+        )}
 
         {/* **座標が無い停留所は地図に出せない。** 件数を必ず見せる */}
         {missingCount > 0 && (
-          <section className="rounded border border-amber-200 bg-amber-50 p-2 text-xs dark:border-amber-900 dark:bg-amber-950">
-            <p className="font-medium text-amber-900 dark:text-amber-200">
+          <section className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-2 text-xs">
+            <p className="font-medium text-[var(--state-warning-text)]">
               座標未設定 {missingCount.toLocaleString()} 件
             </p>
-            <p className="mt-0.5 text-amber-800 dark:text-amber-300">地図には表示できません。</p>
+            <p className="mt-0.5 text-[var(--state-warning-text)]">地図には表示できません。</p>
             <Link
               to={`/datasets/${datasetId}/tables/stops?f=stop_lat:isnull:true`}
               className="mt-1 inline-block underline"
@@ -760,7 +758,7 @@ export function MapPage() {
 
       {/* --- 地図 --------------------------------------------------------- */}
       <div className="space-y-2">
-        <div className="relative h-[70vh] overflow-hidden rounded border border-slate-200 dark:border-slate-800">
+        <div className="relative h-[70vh] overflow-hidden rounded-[var(--radius-card)] border border-[var(--ui-border)] shadow-[var(--ui-shadow)]">
           <LeafletMap
             center={JAPAN_CENTER}
             zoom={JAPAN_ZOOM}
@@ -804,6 +802,27 @@ export function MapPage() {
             {showStops && focusedStop && <FocusedStopLayer point={focusedStop} datasetId={datasetId} />}
           </LeafletMap>
           {tileState.failed && <TileErrorNotice onRetry={tileState.retry} />}
+          {/* 凡例と表示件数は地図上に常時表示する */}
+          <div className="pointer-events-none absolute right-3 top-3 z-[800] max-w-xs rounded-[var(--radius-card)] border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 py-2 text-xs shadow-[var(--ui-shadow-overlay)]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-white bg-[#38bdf8] shadow-[0_0_0_1px_#94a3b8]" />
+                停留所
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-full border-2 border-white bg-[#0ea5e9] shadow-[0_0_0_1px_#94a3b8]" />
+                駅・ターミナル
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-0.5 w-5 rounded bg-[#64748b]" />
+                形状
+              </span>
+            </div>
+            <p className="num mt-1 border-t border-[var(--ui-border)] pt-1 text-[var(--ui-text)]">
+              {stopsReady ? stopsCountText : "停留所 —"} ／ {shapeSummaryText}
+              {mapRefreshing ? "（更新中…）" : ""}
+            </p>
+          </div>
         </div>
 
         {/* **取得の失敗を無言にしない。** 0 件と失敗を区別できないと
@@ -843,29 +862,30 @@ export function MapPage() {
 
         {/* **打ち切りを隠さない**（API 設計 6-8） */}
         {truncated && (
-          <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-            ⚠ 表示件数を制限しています（{truncationReasons.join(" / ")}）。
-            地図を拡大すると表示が増える場合があります。
+          <p className="banner banner-warning inline-flex items-start gap-1.5">
+            <Icon name="alertTriangle" size={14} className="mt-0.5" />
+            <span>
+              表示件数を制限しています（{truncationReasons.join(" / ")}）。
+              地図を拡大すると表示が増える場合があります。
+            </span>
           </p>
         )}
 
         {mapLoading ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <p role="status" className="flex items-center gap-2 text-sm text-[var(--ui-text-muted)]">
             <Skeleton className="h-3 w-56" />
             <span>地図データを読み込み中…</span>
           </p>
         ) : mapFailedWithoutData ? (
-          <p className="text-sm text-slate-700 dark:text-slate-300">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             表示件数を取得できませんでした。上のエラー表示から再試行してください。
           </p>
-        ) : (
-          <p className="text-sm text-slate-700 dark:text-slate-300">
-            表示中: 停留所 {allStops === null ? "" : `全${allStops.toLocaleString()}件中`}
-            {stopsReady ? stopPoints.length.toLocaleString() : "—"} 件 /{" "}
-            {shapeSummaryText}
-            {mapRefreshing ? "（更新中…）" : ""}
+        ) : allStops !== null ? (
+          <p className="num text-xs text-[var(--ui-text-muted)]">
+            全 {allStops.toLocaleString()} 件の停留所のうち、表示範囲内を表示しています。
           </p>
-        )}
+        ) : null}
+      </div>
       </div>
     </div>
   );

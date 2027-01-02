@@ -107,21 +107,21 @@ export function CopyDatasetDialog({
     >
       <div className="space-y-3">
         <label className="block text-sm">
-          <span className="text-slate-600 dark:text-slate-300">新しい Dataset の名前</span>
+          <span className="text-[var(--ui-text-muted)]">新しい Dataset の名前</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
             autoFocus
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
           />
         </label>
 
         <fieldset className="space-y-1">
-          <legend className="text-sm text-slate-600 dark:text-slate-300">引き継ぐ範囲</legend>
+          <legend className="text-sm text-[var(--ui-text-muted)]">引き継ぐ範囲</legend>
           {DEPTHS.map((item) => (
             <label
               key={item.value}
-              className="flex cursor-pointer items-start gap-2 rounded border border-slate-200 px-2 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+              className="flex cursor-pointer items-start gap-2 rounded border border-[var(--ui-border)] px-2 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
               <input
                 type="radio"
@@ -133,7 +133,7 @@ export function CopyDatasetDialog({
               />
               <span>
                 <span className="font-medium">{item.label}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">
+                <span className="block text-xs text-[var(--ui-text-muted)]">
                   {item.detail}
                 </span>
               </span>
@@ -143,12 +143,12 @@ export function CopyDatasetDialog({
 
         {/* **引き継がないものを先に伝える。**「複製したから検査済み」と
             受け取られると、未検査のデータを出力してしまう */}
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <p className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-3 py-2 text-xs text-[var(--state-warning-text)]">
           <strong>原本 ZIP と品質チェックの結果は引き継ぎません。</strong>
           複製後に品質チェックを実行してください。版とプロファイルの設定は引き継ぎます。
         </p>
 
-        {error && <p className="text-xs text-rose-700 dark:text-rose-400">{error}</p>}
+        {error && <p className="text-xs text-[var(--state-error-text)]">{error}</p>}
       </div>
     </ConfirmDialog>
   );

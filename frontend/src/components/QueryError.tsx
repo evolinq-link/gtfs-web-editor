@@ -29,7 +29,7 @@ export function QueryError({
   return (
     <div
       role="alert"
-      className={`rounded border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 ${
+      className={`rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] text-[var(--state-error-text)] ${
         compact ? "px-3 py-2 text-xs" : "p-3 text-sm"
       }`}
     >
@@ -40,14 +40,14 @@ export function QueryError({
           <button
             type="button"
             onClick={onRetry}
-            className="rounded border border-rose-400 px-2 py-0.5 text-xs hover:bg-rose-100 dark:border-rose-700 dark:hover:bg-rose-900"
+            className="rounded border border-[var(--state-error-border)] px-2 py-0.5 text-xs hover:bg-[var(--state-error-bg)]"
           >
             再試行
           </button>
         )}
         {/* 問い合わせのときにログと突き合わせられるようにする（設計書 I-5） */}
         {requestId && (
-          <span className="text-xs text-rose-700 dark:text-rose-300">
+          <span className="text-xs text-[var(--state-error-text)]">
             Request ID: <code>{requestId}</code>
           </span>
         )}

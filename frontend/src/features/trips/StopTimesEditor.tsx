@@ -219,7 +219,7 @@ export function StopTimesEditor({
   }
   if (stopTimes.isError) {
     return (
-      <p className="text-sm text-rose-700 dark:text-rose-400">
+      <p className="text-sm text-[var(--state-error-text)]">
         {ApiError.is(stopTimes.error)
           ? describeError(stopTimes.error).message
           : "停車列を取得できませんでした。"}
@@ -228,7 +228,7 @@ export function StopTimesEditor({
   }
   if (truncated) {
     return (
-      <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+      <div className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-3 text-sm text-[var(--state-warning-text)]">
         <p>
           この便は停車が 200 件を超えるため、この画面では編集できません。保存はすべての
           停車をまとめて置き換える操作であり、1 ページぶんしか読めないまま保存すると
@@ -236,7 +236,7 @@ export function StopTimesEditor({
         </p>
         <Link
           to={`/datasets/${datasetId}/tables/stop_times?f=trip_id_pk:eq:${tripPk}`}
-          className="mt-1 inline-block text-sky-700 underline dark:text-sky-400"
+          className="mt-1 inline-block text-[var(--ui-accent)] underline"
         >
           停車時刻の表を開く
         </Link>
@@ -249,9 +249,9 @@ export function StopTimesEditor({
 
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto rounded border border-[var(--ui-border)]">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left dark:bg-slate-900">
+          <thead className="bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
             <tr>
               <th className="px-2 py-1.5">
                 <input
@@ -276,11 +276,11 @@ export function StopTimesEditor({
               return (
                 <tr
                   key={row.key}
-                  className={`border-t border-slate-100 dark:border-slate-800 ${
+                  className={`border-t border-[var(--ui-border)] ${
                     error
-                      ? "bg-rose-50 dark:bg-rose-950"
+                      ? "bg-[var(--state-error-bg)]"
                       : selected.has(row.key)
-                        ? "bg-sky-50 dark:bg-sky-950"
+                        ? "bg-[var(--ui-accent-soft)]"
                         : ""
                   }`}
                 >
@@ -292,7 +292,7 @@ export function StopTimesEditor({
                       onChange={(event) => toggleSelected(row.key, event.target.checked)}
                     />
                   </td>
-                  <td className="px-2 py-1 tabular-nums text-slate-500 dark:text-slate-400">
+                  <td className="px-2 py-1 tabular-nums text-[var(--ui-text-muted)]">
                     {index + 1}
                   </td>
                   <td className="min-w-[12rem] px-2 py-1">
@@ -312,7 +312,7 @@ export function StopTimesEditor({
                       aria-label={`順 ${index + 1} の到着時刻`}
                       value={row.arrival}
                       onChange={(event) => update(row.key, { arrival: event.target.value })}
-                      className="w-24 rounded border border-slate-300 px-1 py-0.5 tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                      className="w-24 rounded border border-[var(--ui-border)] px-1 py-0.5 tabular-nums bg-[var(--ui-surface)]"
                     />
                   </td>
                   <td className="px-2 py-1">
@@ -322,7 +322,7 @@ export function StopTimesEditor({
                       aria-label={`順 ${index + 1} の出発時刻`}
                       value={row.departure}
                       onChange={(event) => update(row.key, { departure: event.target.value })}
-                      className="w-24 rounded border border-slate-300 px-1 py-0.5 tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                      className="w-24 rounded border border-[var(--ui-border)] px-1 py-0.5 tabular-nums bg-[var(--ui-surface)]"
                     />
                   </td>
                   <td className="px-2 py-1 text-center">
@@ -338,7 +338,7 @@ export function StopTimesEditor({
                       type="text"
                       value={row.headsign}
                       onChange={(event) => update(row.key, { headsign: event.target.value })}
-                      className="w-full rounded border border-slate-300 px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+                      className="w-full rounded border border-[var(--ui-border)] px-1 py-0.5 bg-[var(--ui-surface)]"
                     />
                   </td>
                   <td className="whitespace-nowrap px-2 py-1 text-right">
@@ -349,7 +349,7 @@ export function StopTimesEditor({
                         disabled={index === 0}
                         aria-label={`順 ${index + 1} を上へ`}
                         title="上へ"
-                        className="rounded border border-slate-300 px-1.5 text-xs disabled:opacity-30 dark:border-slate-700"
+                        className="rounded border border-[var(--ui-border)] px-1.5 text-xs disabled:opacity-30"
                       >
                         ↑
                       </button>
@@ -359,7 +359,7 @@ export function StopTimesEditor({
                         disabled={index === rows.length - 1}
                         aria-label={`順 ${index + 1} を下へ`}
                         title="下へ"
-                        className="rounded border border-slate-300 px-1.5 text-xs disabled:opacity-30 dark:border-slate-700"
+                        className="rounded border border-[var(--ui-border)] px-1.5 text-xs disabled:opacity-30"
                       >
                         ↓
                       </button>
@@ -368,13 +368,13 @@ export function StopTimesEditor({
                         onClick={() => removeRow(row.key)}
                         aria-label={`順 ${index + 1} を削除`}
                         title="この停車を削除"
-                        className="rounded border border-rose-300 px-1.5 text-xs text-rose-700 dark:border-rose-800 dark:text-rose-400"
+                        className="rounded border border-[var(--state-error-border)] px-1.5 text-xs text-[var(--state-error-text)]"
                       >
                         ✕
                       </button>
                     </span>
                     {error && (
-                      <span className="mt-0.5 block text-xs text-rose-700 dark:text-rose-400">
+                      <span className="mt-0.5 block text-xs text-[var(--state-error-text)]">
                         {error}
                       </span>
                     )}
@@ -384,7 +384,7 @@ export function StopTimesEditor({
             })}
             {empty && (
               <tr>
-                <td colSpan={8} className="px-2 py-4 text-center text-slate-500">
+                <td colSpan={8} className="px-2 py-4 text-center text-[var(--ui-text-muted)]">
                   停車がありません。「＋ 停車を追加」から作ってください。
                 </td>
               </tr>
@@ -397,7 +397,7 @@ export function StopTimesEditor({
         <button
           type="button"
           onClick={addRow}
-          className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
         >
           ＋ 停車を追加
         </button>
@@ -410,22 +410,22 @@ export function StopTimesEditor({
               ? "外す停留所を選んでください"
               : "選んだ停車をまとめて外します（急行便・区間便を作るときなど）"
           }
-          className="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 disabled:opacity-40 dark:border-rose-800 dark:text-rose-400"
+          className="rounded border border-[var(--state-error-border)] px-2 py-1 text-xs text-[var(--state-error-text)] disabled:opacity-40"
         >
           選択した停留所を外す{selected.size > 0 ? `（${selected.size} 件）` : ""}
         </button>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-[var(--ui-text-muted)]">
           乗車・降車・走行距離はここでは変えません（既存の値のまま保存されます）。急行や
           区間便は、この便を複製してから通過する停留所を選んで外すと作れます。
         </span>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-slate-200 pt-2 dark:border-slate-800">
+      <div className="flex items-center gap-2 border-t border-[var(--ui-border)] pt-2">
         <button
           type="button"
           onClick={onCancel}
           disabled={replace.isPending}
-          className="rounded border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-slate-700"
+          className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm disabled:opacity-50"
         >
           取消
         </button>
@@ -440,12 +440,12 @@ export function StopTimesEditor({
                 ? "誤りのある行があります"
                 : undefined
           }
-          className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
         >
           {replace.isPending ? "保存中…" : `この内容で保存する（${rows.length} 件）`}
         </button>
         {replace.isError && (
-          <span className="text-xs text-rose-700 dark:text-rose-400">
+          <span className="text-xs text-[var(--state-error-text)]">
             {ApiError.is(replace.error)
               ? describeError(replace.error).message
               : "保存できませんでした。"}

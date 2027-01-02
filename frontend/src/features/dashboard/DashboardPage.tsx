@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import type { Project } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Icon } from "../../components/Icon";
 import { useToast } from "../../components/toastContext";
 import { describeError, fieldErrorMap, referenceDetails } from "../../lib/errors";
 import { disabledReason } from "../../lib/permissionReason";
@@ -79,7 +80,7 @@ export function DashboardPage() {
       <div className="page-heading flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h1 className="text-2xl font-semibold tracking-tight">プロジェクト</h1>
-          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">
             事業者や案件ごとに GTFS の Dataset をまとめます。
           </p>
         </div>
@@ -87,14 +88,14 @@ export function DashboardPage() {
         {canManageDatasets ? (
           <Link
             to="/new"
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
           >
             + 新規 GTFS
           </Link>
         ) : (
           <span
             title={datasetReason ?? ""}
-            className="cursor-not-allowed rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white opacity-40"
+            className="cursor-not-allowed rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white opacity-40"
           >
             + 新規 GTFS
           </span>
@@ -103,7 +104,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="rounded border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ui-text)] hover:bg-[var(--ui-surface-subtle)]"
             title="プロジェクトの器だけを作ります（GTFS の取り込みまで行うなら「+ 新規 GTFS」）"
           >
             + プロジェクトのみ
@@ -111,7 +112,7 @@ export function DashboardPage() {
         ) : (
           <span
             title={projectReason ?? ""}
-            className="cursor-not-allowed rounded border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 opacity-40"
+            className="cursor-not-allowed rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ui-text)] opacity-40"
           >
             + プロジェクトのみ
           </span>
@@ -134,11 +135,11 @@ export function DashboardPage() {
           placeholder="名称・説明で検索"
           value={searchDraft}
           onChange={(event) => setSearchDraft(event.target.value)}
-          className="w-full max-w-xs rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+          className="w-full max-w-xs rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
         />
         <button
           type="submit"
-          className="rounded border border-slate-300 px-2.5 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
         >
           検索
         </button>
@@ -149,14 +150,14 @@ export function DashboardPage() {
               setSearchDraft("");
               commitKeyword("");
             }}
-            className="rounded border border-slate-300 px-2.5 py-1.5 text-xs hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
           >
             検索を解除
           </button>
         )}
       </form>
 
-      <div className="project-table mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="project-table mt-4 overflow-x-auto rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)]">
         {projects.isPending ? (
           <TableSkeleton />
         ) : projects.isError ? (
@@ -165,7 +166,7 @@ export function DashboardPage() {
           <EmptyState hasKeyword={keyword !== ""} canCreate={canManageProjects} />
         ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-800">
+            <thead className="border-b border-[var(--ui-border)] text-left text-xs text-[var(--ui-text-muted)]">
               <tr>
                 <th className="px-3 py-2 font-medium">名称</th>
                 <th className="px-3 py-2 font-medium">説明</th>
@@ -180,24 +181,24 @@ export function DashboardPage() {
               {projects.data.items.map((project) => (
                 <tr
                   key={project.id}
-                  className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+                  className="border-b border-[var(--ui-border)] last:border-0"
                 >
                   <td className="px-3 py-2 font-medium">
                     {/* Project 名から詳細（Dataset の作成・一覧）へ入る */}
                     <Link
                       to={`/projects/${project.id}`}
-                      className="text-sky-700 hover:underline dark:text-sky-400"
+                      className="text-[var(--ui-accent)] hover:underline"
                     >
                       {project.name}
                     </Link>
                   </td>
-                  <td className="max-w-md truncate px-3 py-2 text-slate-600 dark:text-slate-400">
+                  <td className="max-w-md truncate px-3 py-2 text-[var(--ui-text-muted)]">
                     {project.description ?? "—"}
                   </td>
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
+                  <td className="px-3 py-2 text-[var(--ui-text-muted)]">
                     {project.created_by?.username ?? "—"}
                   </td>
-                  <td className="tabular px-3 py-2 text-xs text-slate-500">
+                  <td className="tabular px-3 py-2 text-xs text-[var(--ui-text-muted)]">
                     {formatDateTime(project.updated_at)}
                   </td>
                   <td className="px-3 py-2 text-right">
@@ -206,7 +207,7 @@ export function DashboardPage() {
                       onClick={() => setDeleteTarget(project)}
                       disabled={projectReason !== null}
                       title={projectReason ?? "Dataset が残っている場合は削除できません"}
-                      className="rounded px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950"
+                      className="rounded px-2 py-1 text-xs text-[var(--state-error-text)] hover:bg-[var(--state-error-bg)] disabled:opacity-40"
                     >
                       削除
                     </button>
@@ -262,7 +263,7 @@ function TableSkeleton() {
   return (
     <div className="animate-pulse p-3">
       {[0, 1, 2].map((row) => (
-        <div key={row} className="mb-2 h-6 rounded bg-slate-100 dark:bg-slate-800" />
+        <div key={row} className="mb-2 h-6 rounded bg-[var(--state-neutral-bg)]" />
       ))}
     </div>
   );
@@ -272,15 +273,15 @@ function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void })
   const display = describeError(error);
   return (
     <div className="px-4 py-8 text-center">
-      <p className="text-sm font-medium text-red-700 dark:text-red-400">{display.title}</p>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{display.message}</p>
+      <p className="text-sm font-medium text-[var(--state-error-text)]">{display.title}</p>
+      <p className="mt-1 text-sm text-[var(--ui-text-muted)]">{display.message}</p>
       {display.requestId && (
-        <p className="tabular mt-1 text-xs text-slate-500">リクエスト ID: {display.requestId}</p>
+        <p className="tabular mt-1 text-xs text-[var(--ui-text-muted)]">リクエスト ID: {display.requestId}</p>
       )}
       <button
         type="button"
         onClick={onRetry}
-        className="mt-3 rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+        className="mt-3 rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
       >
         再試行
       </button>
@@ -291,20 +292,20 @@ function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void })
 function EmptyState({ hasKeyword, canCreate }: { hasKeyword: boolean; canCreate: boolean }) {
   return (
     <div className="px-4 py-10 text-center">
-      <p className="text-sm text-slate-600 dark:text-slate-400">
+      <p className="text-sm text-[var(--ui-text-muted)]">
         {hasKeyword ? "条件に一致するプロジェクトがありません。" : "プロジェクトがまだありません。"}
       </p>
       {/* **最初の一歩を提示する。** 何から始めるか分からない状態を作らない */}
       {!hasKeyword && canCreate && (
         <Link
           to="/new"
-          className="mt-3 inline-block rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+          className="mt-3 inline-block rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
         >
           最初の GTFS を追加する
         </Link>
       )}
       {!hasKeyword && !canCreate && (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           作成には管理者権限が必要です。管理者に依頼してください。
         </p>
       )}
@@ -335,7 +336,7 @@ function Paginator({
 
   return (
     <div className="mt-3 flex items-center justify-between text-sm">
-      <p className="tabular text-xs text-slate-500">
+      <p className="tabular text-xs text-[var(--ui-text-muted)]">
         {total === null
           ? `${(page - 1) * pageSize + 1} 件目から表示中`
           : `${total} 件中 ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} 件`}
@@ -345,12 +346,14 @@ function Paginator({
           type="button"
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
-          className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
+          aria-label="前のページ"
+          className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-xs"
         >
-          ‹ 前へ
+          <Icon name="chevronLeft" size={14} />
+          前へ
         </button>
         {lastPage !== null && (
-          <span className="tabular px-2 text-xs text-slate-500">
+          <span className="tabular px-2 text-xs text-[var(--ui-text-muted)]">
             {page} / {lastPage}
           </span>
         )}
@@ -358,9 +361,11 @@ function Paginator({
           type="button"
           onClick={() => onChange(page + 1)}
           disabled={!hasMore}
-          className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
+          aria-label="次のページ"
+          className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-xs"
         >
-          次へ ›
+          次へ
+          <Icon name="chevronRight" size={14} />
         </button>
       </div>
     </div>
@@ -411,7 +416,7 @@ function CreateProjectDialog({
       <div className="flex flex-col gap-3">
         <div>
           <label htmlFor="new-project-name" className="block text-sm font-medium">
-            名称 <span className="text-red-600">*</span>
+            名称 <span className="text-[var(--state-error-text)]">*</span>
           </label>
           <input
             id="new-project-name"
@@ -420,10 +425,10 @@ function CreateProjectDialog({
             autoFocus
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
           {fieldMessages.name && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{fieldMessages.name}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{fieldMessages.name}</p>
           )}
         </div>
 
@@ -436,14 +441,14 @@ function CreateProjectDialog({
             rows={3}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
         </div>
 
         {inlineMessage && (
           <p
             role="alert"
-            className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+            className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-xs text-[var(--state-error-text)]"
           >
             {inlineMessage.message}
           </p>
@@ -496,7 +501,7 @@ function DeleteProjectDialog({
 
       {references && (
         <table className="mt-3 w-full text-xs">
-          <thead className="text-left text-slate-500">
+          <thead className="text-left text-[var(--ui-text-muted)]">
             <tr>
               <th className="py-1 font-medium">参照元</th>
               <th className="py-1 font-medium">件数</th>
@@ -504,7 +509,7 @@ function DeleteProjectDialog({
           </thead>
           <tbody>
             {references.references.map((reference) => (
-              <tr key={reference.table} className="border-t border-slate-100 dark:border-slate-800">
+              <tr key={reference.table} className="border-t border-[var(--ui-border)]">
                 <td className="tabular py-1">{reference.table}</td>
                 <td className="tabular py-1">{reference.count}</td>
               </tr>
@@ -516,7 +521,7 @@ function DeleteProjectDialog({
       {display && !references && display.presentation !== "toast" && (
         <p
           role="alert"
-          className="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+          className="mt-3 rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-xs text-[var(--state-error-text)]"
         >
           {display.message}
         </p>

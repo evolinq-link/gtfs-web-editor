@@ -59,7 +59,7 @@ export function TileErrorNotice({
   return (
     <div
       role="alert"
-      className={`absolute left-2 right-2 top-2 z-[1000] flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50/95 text-amber-900 shadow-sm dark:border-amber-800 dark:bg-amber-950/95 dark:text-amber-100 ${
+      className={`absolute left-2 right-2 top-2 z-[1000] flex flex-wrap items-center gap-2 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)]/95 text-[var(--state-warning-text)] shadow-sm ${
         compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"
       }`}
     >
@@ -69,7 +69,7 @@ export function TileErrorNotice({
       <button
         type="button"
         onClick={onRetry}
-        className="shrink-0 rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900 dark:text-amber-100 dark:hover:bg-amber-800"
+        className="shrink-0 rounded border border-[var(--state-warning-border)] bg-[var(--ui-surface)] px-2 py-0.5 text-xs font-medium text-[var(--state-warning-text)] hover:bg-[var(--state-warning-bg)]"
       >
         再試行
       </button>

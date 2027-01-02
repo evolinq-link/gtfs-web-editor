@@ -15,9 +15,12 @@ import {
   REVISION_ROLE_LABELS,
 } from "../datasets/datasetStatus";
 import type { Dataset, Project, ProjectPlan } from "../../api/types";
+import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Icon } from "../../components/Icon";
+import { formatAbsoluteDateTime, formatRelativeTime } from "../../lib/dateUtils";
 import { CopyDatasetDialog } from "../datasets/CopyDatasetDialog";
 import { DeleteDatasetDialog } from "../datasets/DeleteDatasetDialog";
-import { useDatasets } from "../datasets/useDatasets";
+import { useDatasetSummary, useDatasets } from "../datasets/useDatasets";
 import { GisLayersCard } from "../gis-layers/GisLayersCard";
 import { AgencyProfileCard } from "./AgencyProfileCard";
 import { ProjectMembersCard } from "./ProjectMembersCard";
@@ -26,8 +29,8 @@ import { useProject, useSoloFreeProject, useUpdateProject } from "./useProjects"
 /** 料金プラン(free/basic)の表示（複数事業者対応）。 */
 const PLAN_LABELS: Record<ProjectPlan, string> = { free: "Free", basic: "Basic" };
 const PLAN_BADGES: Record<ProjectPlan, string> = {
-  free: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  basic: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  free: "bg-[var(--state-neutral-bg)] text-[var(--ui-text)] bg-[var(--ui-surface-subtle)]",
+  basic: "bg-[var(--state-success-bg)] text-[var(--state-success-text)]",
 };
 
 /**
@@ -64,7 +67,7 @@ function PlanBadge({ project, canEdit }: { project: Project; canEdit: boolean })
           },
         )
       }
-      className={`rounded border border-slate-300 px-1.5 py-0.5 text-xs disabled:opacity-50 dark:border-slate-600 dark:bg-slate-950 ${PLAN_BADGES[project.plan]}`}
+      className={`rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs disabled:opacity-50 ${PLAN_BADGES[project.plan]}`}
     >
       {(Object.keys(PLAN_LABELS) as ProjectPlan[]).map((plan) => (
         <option key={plan} value={plan}>
@@ -72,6 +75,141 @@ function PlanBadge({ project, canEdit }: { project: Project; canEdit: boolean })
         </option>
       ))}
     </select>
+  );
+}
+
+function QualitySummary({ datasetId }: { datasetId: number }) {
+  const summary = useDatasetSummary(datasetId);
+  if (summary.isPending) {
+    return <span className="text-xs text-[var(--ui-text-muted)]">確認中…</span>;
+  }
+  const validation = summary.data?.validation;
+  if (!validation || validation.latest_run_id === null) {
+    return <span className="text-xs text-[var(--ui-text-muted)]">未検証</span>;
+  }
+  const clean = validation.error_count === 0 && validation.warning_count === 0;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
+      <span className={validation.error_count > 0 ? "state-error font-semibold" : "state-muted"}>
+        ERROR <span className="num">{validation.error_count.toLocaleString()}</span>
+      </span>
+      <span
+        className={validation.warning_count > 0 ? "state-warning font-semibold" : "state-muted"}
+      >
+        WARNING <span className="num">{validation.warning_count.toLocaleString()}</span>
+      </span>
+      {clean && <span className="badge badge-success">問題なし</span>}
+    </span>
+  );
+}
+
+function DatasetCard({
+  dataset,
+  canManageDatasets,
+  datasetReason,
+  onCopy,
+  onDelete,
+}: {
+  dataset: Dataset;
+  canManageDatasets: boolean;
+  datasetReason: string | null;
+  onCopy: (dataset: Dataset) => void;
+  onDelete: (dataset: Dataset) => void;
+}) {
+  const rows = Object.values(dataset.row_counts).reduce((total, count) => total + count, 0);
+  return (
+    <li className="app-card flex min-w-0 flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={`/datasets/${dataset.id}`}
+          className="text-base font-semibold text-[var(--ui-text)] hover:text-[var(--ui-accent)] hover:underline"
+        >
+          {dataset.name}
+        </Link>
+        <span className={DATASET_STATUS_BADGES[dataset.status] ?? DATASET_STATUS_BADGES.created}>
+          {DATASET_STATUS_LABELS[dataset.status] ?? dataset.status}
+        </span>
+        {dataset.gtfs_jp_version && (
+          <span className="badge badge-neutral">{dataset.gtfs_jp_version}</span>
+        )}
+        {dataset.revision_role && (
+          <span className={REVISION_ROLE_BADGES[dataset.revision_role]}>
+            {REVISION_ROLE_LABELS[dataset.revision_role]}
+          </span>
+        )}
+        <span className="num ml-auto text-xs text-[var(--ui-text-muted)]">
+          {rows > 0 ? `${rows.toLocaleString()} 行` : "未取り込み"}
+        </span>
+      </div>
+
+      <dl className="grid gap-3 text-xs sm:grid-cols-3">
+        <div>
+          <dt className="text-[11px] font-semibold text-[var(--ui-text-muted)]">更新</dt>
+          <dd className="mt-0.5">
+            <time dateTime={dataset.updated_at} title={formatAbsoluteDateTime(dataset.updated_at)}>
+              {formatRelativeTime(dataset.updated_at)}
+            </time>
+            <span className="block text-[11px] text-[var(--ui-text-muted)]">
+              {formatAbsoluteDateTime(dataset.updated_at)}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[11px] font-semibold text-[var(--ui-text-muted)]">有効期間</dt>
+          <dd className="num mt-0.5">
+            {dataset.feed_start_date || dataset.feed_end_date
+              ? `${dataset.feed_start_date ?? "—"} 〜 ${dataset.feed_end_date ?? "—"}`
+              : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[11px] font-semibold text-[var(--ui-text-muted)]">品質状態</dt>
+          <dd className="mt-0.5">
+            <QualitySummary datasetId={dataset.id} />
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--ui-border)] pt-3">
+        {rows > 0 && (
+          <Link
+            to={`/datasets/${dataset.id}/validation`}
+            className="rounded border border-[var(--ui-border)] px-2.5 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
+          >
+            品質チェック
+          </Link>
+        )}
+        <Link
+          to={`/datasets/${dataset.id}/import`}
+          className="rounded border border-[var(--ui-border)] px-2.5 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
+        >
+          {rows > 0 ? "取り込み" : "GTFS を取り込む"}
+        </Link>
+        {rows > 0 && (
+          <button
+            type="button"
+            onClick={() => onCopy(dataset)}
+            disabled={!canManageDatasets}
+            title={
+              datasetReason ??
+              "この Dataset をひな形に新しい Dataset を作ります（改正時に使います）"
+            }
+            className="rounded border border-[var(--ui-border)] px-2.5 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
+          >
+            複製
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onDelete(dataset)}
+          disabled={!canManageDatasets}
+          title={datasetReason ?? "この Dataset と配下のデータをすべて削除します"}
+          className="ml-auto rounded border border-[var(--state-error-border)] px-2.5 py-1 text-xs text-[var(--state-error-text)] hover:bg-[var(--state-error-bg)]"
+        >
+          削除
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -113,14 +251,14 @@ export function ProjectDetailPage() {
     const error = project.error ?? datasets.error;
     return (
       <div className="space-y-2">
-        <p className="text-sm text-rose-700 dark:text-rose-400">
+        <p className="text-sm text-[var(--state-error-text)]">
           {ApiError.is(error)
             ? describeError(error).message
             : "プロジェクトを読み込めませんでした。"}
         </p>
         <Link
           to="/"
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="text-sm text-[var(--ui-accent)] hover:underline"
         >
           プロジェクト一覧へ
         </Link>
@@ -128,18 +266,19 @@ export function ProjectDetailPage() {
     );
   }
 
-  const items = datasets.data?.items ?? [];
+  const items = [...(datasets.data?.items ?? [])].sort(
+    (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
+  );
 
   return (
     <div className="space-y-4">
       {!isSoloHome && (
-        <nav className="text-xs text-slate-500 dark:text-slate-400">
-          <Link to="/" className="hover:underline">
-            プロジェクト
-          </Link>
-          <span className="mx-1">/</span>
-          <span>{projectName}</span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: "プロジェクト", to: "/dashboard" },
+            { label: projectName },
+          ]}
+        />
       )}
 
       <header className="flex flex-wrap items-baseline gap-3">
@@ -149,7 +288,7 @@ export function ProjectDetailPage() {
               <span className="flex flex-wrap items-baseline gap-2">
                 <span>{project.data?.name ?? "プロジェクトを読み込み中…"}</span>
                 {/* 単独利用でも、どのプロジェクトのデータかを常に読めるようにする */}
-                <span className="text-sm font-normal text-slate-700 dark:text-slate-300">
+                <span className="text-sm font-normal text-[var(--ui-text)]">
                   GTFS データセット
                 </span>
               </span>
@@ -173,7 +312,7 @@ export function ProjectDetailPage() {
               <PlanBadge project={project.data} canEdit={canManageProjects} />
             )}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             {project.data?.description ||
               "Dataset をダイヤ改正や提出回ごとに 1 つ作ります。"}
           </p>
@@ -185,22 +324,23 @@ export function ProjectDetailPage() {
           {project.data?.permissions.view_audit && (
             <Link
               to={`/projects/${projectId}/audit-log`}
-              className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
-              監査ログ
+              <Icon name="history" size={14} />
+              変更履歴（監査ログ）
             </Link>
           )}
           {canManageDatasets ? (
             <Link
               to={`/new?project=${projectId}`}
-              className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+              className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
             >
               + 新規 Dataset
             </Link>
           ) : (
             <span
               title={datasetReason ?? ""}
-              className="cursor-not-allowed rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white opacity-40"
+              className="cursor-not-allowed rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white opacity-40"
             >
               + 新規 Dataset
             </span>
@@ -230,19 +370,19 @@ export function ProjectDetailPage() {
       {datasets.isPending && <ListSkeleton rows={4} label="Dataset 一覧を読み込み中…" />}
 
       {!datasets.isPending && items.length === 0 && (
-        <div className="rounded border border-slate-200 px-4 py-8 text-center dark:border-slate-800">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+        <div className="rounded border border-[var(--ui-border)] px-4 py-8 text-center">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             まだ Dataset がありません。
           </p>
           {canManageDatasets ? (
             <Link
               to={`/new?project=${projectId}`}
-              className="mt-2 inline-block rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+              className="mt-2 inline-block rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
             >
               最初の Dataset を作る
             </Link>
           ) : (
-            <p className="mt-1 text-xs text-slate-500">{datasetReason}</p>
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">{datasetReason}</p>
           )}
         </div>
       )}
@@ -270,114 +410,21 @@ export function ProjectDetailPage() {
       )}
 
       {items.length > 0 && (
-        <ul className="grid gap-3 lg:grid-cols-2">
-          {items.map((dataset) => {
-            const rows = Object.values(dataset.row_counts).reduce(
-              (total, count) => total + count,
-              0,
-            );
-            return (
-              <li
-                key={dataset.id}
-                className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <Link
-                  to={`/datasets/${dataset.id}`}
-                  className="text-base font-semibold text-sky-800 hover:underline dark:text-sky-300"
-                >
-                  {dataset.name}
-                </Link>
-                <span
-                  className={`rounded px-1.5 py-0.5 text-xs ${
-                    DATASET_STATUS_BADGES[dataset.status] ??
-                    DATASET_STATUS_BADGES.created
-                  }`}
-                >
-                  {DATASET_STATUS_LABELS[dataset.status] ?? dataset.status}
-                </span>
-                {dataset.gtfs_jp_version && (
-                  <span className="text-xs text-slate-500">
-                    {dataset.gtfs_jp_version}
-                  </span>
-                )}
-                {dataset.revision_role && (
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-xs ${
-                      REVISION_ROLE_BADGES[dataset.revision_role]
-                    }`}
-                  >
-                    {REVISION_ROLE_LABELS[dataset.revision_role]}
-                  </span>
-                )}
-                <span className="ml-auto text-xs tabular-nums text-slate-500">
-                  {rows > 0 ? `${rows.toLocaleString()} 行` : "未取り込み"}
-                </span>
-                <dl className="flex w-full flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700 dark:text-slate-300">
-                  <div className="flex gap-2">
-                    <dt>更新日</dt>
-                    <dd><time dateTime={dataset.updated_at}>
-                      {new Date(dataset.updated_at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}
-                    </time></dd>
-                  </div>
-                  {(dataset.feed_start_date || dataset.feed_end_date) && (
-                    <div className="flex flex-wrap gap-2">
-                      <dt>有効期間</dt>
-                      <dd>{dataset.feed_start_date ?? "—"} 〜 {dataset.feed_end_date ?? "—"}</dd>
-                    </div>
-                  )}
-                </dl>
-                {rows > 0 && (
-                  <Link to={"/datasets/" + dataset.id + "/validation"}
-                    className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700">
-                    品質チェック
-                  </Link>
-                )}
-                {/* **未取り込みの Dataset は取り込みへ誘導する。** 空の箱を
-                    開いても何も無く、次の操作が分からないため */}
-                <Link
-                  to={`/datasets/${dataset.id}/import`}
-                  className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                >
-                  {rows > 0 ? "取り込み" : "GTFS を取り込む"}
-                </Link>
-                {/* **前回の改正をひな形にする。** 中身のある Dataset にだけ出す
-                    （空の Dataset を複製しても得るものが無い） */}
-                {rows > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCopySource(dataset)}
-                    disabled={!canManageDatasets}
-                    title={
-                      datasetReason ??
-                      "この Dataset をひな形に新しい Dataset を作ります（改正時に使います）"
-                    }
-                    className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
-                  >
-                    複製
-                  </button>
-                )}
-                {/* **削除は取り消せない。** 確認ダイアログ側で Dataset 名の
-                    入力を求める（誤操作対策）。ボタン自体は他の操作と
-                    並べるが、色で区別する */}
-                <button
-                  type="button"
-                  onClick={() => setDeleteSource(dataset)}
-                  disabled={!canManageDatasets}
-                  title={
-                    datasetReason ??
-                    "この Dataset と配下のデータをすべて削除します"
-                  }
-                  className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
-                >
-                  削除
-                </button>
-              </li>
-            );
-          })}
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {items.map((dataset) => (
+            <DatasetCard
+              key={dataset.id}
+              dataset={dataset}
+              canManageDatasets={canManageDatasets}
+              datasetReason={datasetReason}
+              onCopy={setCopySource}
+              onDelete={setDeleteSource}
+            />
+          ))}
         </ul>
       )}
-      <aside className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-        <Link to="/manual" className="text-sm font-medium text-sky-800 underline dark:text-sky-300">
+      <aside className="rounded-xl border border-[var(--ui-border)] p-4">
+        <Link to="/manual" className="text-sm font-medium text-[var(--ui-accent)] underline">
           データセットの取り込み・編集・出力の使い方
         </Link>
       </aside>

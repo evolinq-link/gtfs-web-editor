@@ -37,7 +37,7 @@ function popupHtml(properties: Record<string, unknown>, label: string): string {
     .slice(0, 20)
     .map(
       ([key, value]) =>
-        `<div class="text-xs"><span class="text-slate-500">${escapeHtml(
+        `<div class="text-xs"><span class="text-[var(--ui-text-muted)]">${escapeHtml(
           key,
         )}</span>: ${escapeHtml(describePropertyValue(value))}</div>`,
     )

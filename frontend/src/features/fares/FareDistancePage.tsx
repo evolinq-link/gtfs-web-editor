@@ -215,11 +215,11 @@ export function FareDistancePage() {
     <div className="max-w-3xl space-y-4">
       <header>
         <h1 className="text-lg font-semibold">対キロ制（距離帯）運賃</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           「この距離まで何円」という区分の表から、路線の停留所間の運賃を作ります。
           <Link
             to={`/datasets/${datasetId}/fares`}
-            className="ml-2 text-sky-700 hover:underline dark:text-sky-400"
+            className="ml-2 text-[var(--ui-accent)] hover:underline"
           >
             運賃の入口へ戻る
           </Link>
@@ -227,9 +227,9 @@ export function FareDistancePage() {
       </header>
 
       {/* --- 路線を選ぶ ------------------------------------------------------ */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+      <section className="rounded border border-[var(--ui-border)] p-3">
         <h2 className="text-sm font-semibold">1. 路線を選ぶ</h2>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           距離はこの路線の停留所の停車順から求めます。
           <strong>1 停留所 = 1 ゾーン</strong>として機械が管理するので、ゾーンの名前は
           考えなくてよい（貼り付け表の「停留所ごと」取り込みと同じ考え方）。
@@ -254,7 +254,7 @@ export function FareDistancePage() {
           </div>
         )}
         {routePk !== "" && !routeStops.isPending && (
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
             {routeStops.data?.stops.length ?? 0} 停留所（
             {(routeStops.data?.stops.length ?? 0) > 1
               ? `乗れる組は最大 ${((routeStops.data?.stops.length ?? 0) * ((routeStops.data?.stops.length ?? 0) - 1)) / 2} 組`
@@ -267,9 +267,9 @@ export function FareDistancePage() {
       {routePk !== "" && (
         <>
           {/* --- 距離帯 -------------------------------------------------------- */}
-          <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+          <section className="rounded border border-[var(--ui-border)] p-3">
             <h2 className="text-sm font-semibold">2. 距離帯</h2>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               距離の昇順で区分を並べます。<strong>最後の区分を超えた距離は、最後の区分の金額</strong>
               になります（区分は路線の最長区間まで必ず覆う必要はありません）。
             </p>
@@ -277,7 +277,7 @@ export function FareDistancePage() {
             <div className="mt-2 space-y-1">
               {bands.map((band, index) => (
                 <div key={band.key} className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="w-16 text-right text-slate-500 dark:text-slate-400">
+                  <span className="w-16 text-right text-[var(--ui-text-muted)]">
                     {index === 0 ? "0km" : `${bands[index - 1]?.maxKm || 0}km`} 〜
                   </span>
                   <input
@@ -285,19 +285,19 @@ export function FareDistancePage() {
                     onChange={(event) => updateBand(band.key, { maxKm: event.target.value })}
                     inputMode="decimal"
                     aria-label={`区分 ${index + 1} の上限距離（km）`}
-                    className="w-16 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                    className="w-16 rounded border border-[var(--ui-border)] px-1 py-0.5 text-right tabular-nums bg-[var(--ui-surface)]"
                   />
-                  <span className="text-slate-500 dark:text-slate-400">km まで</span>
+                  <span className="text-[var(--ui-text-muted)]">km まで</span>
                   <input
                     value={band.price}
                     onChange={(event) => updateBand(band.key, { price: event.target.value })}
                     inputMode="decimal"
                     aria-label={`区分 ${index + 1} の金額`}
-                    className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                    className="w-20 rounded border border-[var(--ui-border)] px-1 py-0.5 text-right tabular-nums bg-[var(--ui-surface)]"
                   />
-                  <span className="text-slate-500 dark:text-slate-400">円</span>
+                  <span className="text-[var(--ui-text-muted)]">円</span>
                   {plan && (
-                    <span className="text-slate-400 dark:text-slate-500">
+                    <span className="text-[var(--ui-disabled-text)] dark:text-[var(--ui-text-muted)]">
                       （{(counts[index] ?? 0).toLocaleString()} 組）
                     </span>
                   )}
@@ -306,7 +306,7 @@ export function FareDistancePage() {
                     onClick={() => removeBand(band.key)}
                     disabled={bands.length <= 1}
                     aria-label={`区分 ${index + 1} を削除`}
-                    className="rounded border border-slate-300 px-1.5 text-slate-500 disabled:opacity-40 dark:border-slate-700"
+                    className="rounded border border-[var(--ui-border)] px-1.5 text-[var(--ui-text-muted)] disabled:opacity-40"
                   >
                     −
                   </button>
@@ -317,7 +317,7 @@ export function FareDistancePage() {
             <button
               type="button"
               onClick={addBand}
-              className="mt-2 rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="mt-2 rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
             >
               ＋ 区分を追加
             </button>
@@ -327,7 +327,7 @@ export function FareDistancePage() {
                 type="button"
                 onClick={() => preview.mutate()}
                 disabled={!bandsValid || preview.isPending}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
               >
                 {preview.isPending ? "計算中…" : "距離を計算して確認"}
               </button>
@@ -336,21 +336,21 @@ export function FareDistancePage() {
                 onClick={() => apply.mutate()}
                 disabled={plan === null || reason !== null || apply.isPending}
                 title={plan === null ? "先に「距離を計算して確認」を押してください" : (reason ?? undefined)}
-                className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
               >
                 {apply.isPending ? "設定中…" : "この内容で設定する"}
               </button>
-              {reason && <span className="text-xs text-slate-500 dark:text-slate-400">{reason}</span>}
+              {reason && <span className="text-xs text-[var(--ui-text-muted)]">{reason}</span>}
             </div>
 
             {plan && (
-              <div className="mt-3 rounded border border-sky-200 bg-sky-50 p-2 text-xs dark:border-sky-900 dark:bg-sky-950">
+              <div className="mt-3 rounded border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] p-2 text-xs">
                 <p>
                   <strong>{plan.pairs.toLocaleString()} 組</strong>{" / 金額 "}
                   {plan.prices.join("、")} 円{" / 最長 "}
                   {(plan.max_distance_m / 1000).toFixed(1)} km
                 </p>
-                <p className="mt-1 text-slate-600 dark:text-slate-300">
+                <p className="mt-1 text-[var(--ui-text-muted)]">
                   {plan.has_shape_distance
                     ? "形状（道なり）を優先して距離を求めています。"
                     : "この路線には使える形状が無いため、直線距離で近似しています。"}
@@ -358,7 +358,7 @@ export function FareDistancePage() {
                     " 一部（または全部）は停留所間の直線距離による近似です。"}
                 </p>
                 {plan.truncated && (
-                  <p className="mt-1 text-amber-800 dark:text-amber-300">
+                  <p className="mt-1 text-[var(--state-warning-text)]">
                     組が多いため、区分ごとの件数は先頭のみで数えています。
                   </p>
                 )}
@@ -367,20 +367,20 @@ export function FareDistancePage() {
           </section>
 
           {/* --- 確認は運賃で見せる（ゾーン運賃と同じ「出発 × 到着」の表）---------- */}
-          <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+          <section className="rounded border border-[var(--ui-border)] p-3">
             <h2 className="text-sm font-semibold">3. いまの運賃を確認する</h2>
             {(routeStops.data?.stops.length ?? 0) > MATRIX_STOP_LIMIT ? (
               <div className="mt-2">
-                <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mb-1 text-xs text-[var(--ui-text-muted)]">
                   停留所が {MATRIX_STOP_LIMIT} を超えるため、表ではなく一覧で確認します。
                 </p>
                 <RouteFareList datasetId={datasetId} routePk={routePk} />
               </div>
             ) : (
               <>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                   出発（行）× 到着（列）の表です。「―」は乗れない組（同じ停留所・停車順で
-                  後ろ→前）、<span className="text-amber-700 dark:text-amber-400">未設定</span>
+                  後ろ→前）、<span className="text-[var(--state-warning-text)]">未設定</span>
                   は乗れるのに運賃が引けない組です。
                 </p>
                 <div className="mt-2">

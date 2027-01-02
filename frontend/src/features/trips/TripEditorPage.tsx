@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, NetworkError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Icon } from "../../components/Icon";
 import { SaveModeNotice } from "../../components/SaveModeNotice";
 import { BlockSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
@@ -101,12 +102,12 @@ function TimeInput({
         }}
         className={`w-24 rounded border px-1 py-0.5 text-sm tabular-nums ${
           error
-            ? "border-rose-500 dark:border-rose-500"
-            : "border-slate-300 dark:border-slate-700"
-        } dark:bg-slate-900`}
+            ? "border-[var(--state-error-border)]"
+            : "border-[var(--ui-border)]"
+        } bg-[var(--ui-surface)]`}
       />
       {error && (
-        <span className="block text-xs text-rose-700 dark:text-rose-400">
+        <span className="block text-xs text-[var(--state-error-text)]">
           {error}
         </span>
       )}
@@ -453,14 +454,14 @@ function TripEditorPageContent() {
   if (tripMap.isError || !tripMap.data) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-rose-700 dark:text-rose-400">
+        <p className="text-sm text-[var(--state-error-text)]">
           {ApiError.is(tripMap.error)
             ? describeError(tripMap.error).message
             : "便を読み込めませんでした。"}
         </p>
         <Link
           to={`/datasets/${datasetId}/tables/trips`}
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="text-sm text-[var(--ui-accent)] hover:underline"
         >
           便の一覧へ
         </Link>
@@ -478,12 +479,27 @@ function TripEditorPageContent() {
           editing.originalDeparture,
         );
 
+  const routeLabel = trip.route
+    ? trip.route.route_short_name ?? trip.route.route_long_name ?? trip.route.route_id
+    : null;
+  const firstTime = (stops[0]?.departure_time ?? stops[0]?.arrival_time ?? "").slice(0, 5);
+  const headingParts = [
+    routeLabel,
+    trip.trip_headsign,
+    firstTime ? `${firstTime}発` : null,
+  ].filter(Boolean);
+
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-baseline gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">{trip.trip_id}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+      <header className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold">
+            {headingParts.length > 0 ? headingParts.join(" ") : trip.trip_id}
+            <span className="ml-2 font-mono text-sm font-normal text-[var(--ui-text-muted)]">
+              （便ID: {trip.trip_id}）
+            </span>
+          </h1>
+          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[var(--ui-text-muted)]">
             {trip.route ? (
               <Link
                 to={`/datasets/${datasetId}/tables/routes?f=route_id:eq:${encodeURIComponent(
@@ -498,24 +514,36 @@ function TripEditorPageContent() {
             ) : (
               "（路線未解決）"
             )}
-            {trip.trip_headsign ? ` / ${trip.trip_headsign}` : ""}
-            {trip.direction_id !== null ? ` / 方向 ${trip.direction_id}` : ""}
+            {trip.direction_id !== null && <span>方向 {trip.direction_id}</span>}
           </p>
         </div>
 
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setStructuralEditOpen((open) => !open)}
+            disabled={editReason !== null}
+            title={
+              editReason ?? "停車の並べ替え・追加・削除をこの画面で行います"
+            }
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent-hover)]"
+          >
+            {structuralEditOpen
+              ? "並べ替えをやめる"
+              : "停車を並べ替え・追加・削除"}
+          </button>
           <Link
             to={`/datasets/${datasetId}/map?trip_pk=${tripPk}${
               trip.route ? `&route_pk=${trip.route.pk}` : ""
             }`}
-            className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
           >
             地図で見る
           </Link>
           {shape && (
             <Link
               to={`/datasets/${datasetId}/shapes/${shape.pk}?trip_pk=${tripPk}`}
-              className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
               形状を編集
             </Link>
@@ -526,7 +554,7 @@ function TripEditorPageContent() {
             onClick={() => setCopyOpen(true)}
             disabled={editReason !== null}
             title={editReason ?? "停車列と運行日を引き継いだ便を作ります"}
-            className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
           >
             この便を複製
           </button>
@@ -538,32 +566,15 @@ function TripEditorPageContent() {
               editReason ??
               "この便の全時刻をまとめてずらします（先に試算を見せます）"
             }
-            className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
           >
             時刻をシフト
-          </button>
-          <button
-            type="button"
-            onClick={() => setStructuralEditOpen((open) => !open)}
-            disabled={editReason !== null}
-            title={
-              editReason ?? "停車の並べ替え・追加・削除をこの画面で行います"
-            }
-            className={`rounded border px-2 py-1 text-sm disabled:opacity-40 ${
-              structuralEditOpen
-                ? "border-sky-600 bg-sky-600 text-white hover:bg-sky-700"
-                : "border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-            }`}
-          >
-            {structuralEditOpen
-              ? "並べ替えをやめる"
-              : "停車を並べ替え・追加・削除"}
           </button>
         </div>
       </header>
 
       {trip.jp_trip_desc && (
-        <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-sm bg-[var(--ui-surface)]">
           注記: {trip.jp_trip_desc}
           {trip.jp_pattern_id ? `（停車パターン ${trip.jp_pattern_id}）` : ""}
         </p>
@@ -598,7 +609,7 @@ function TripEditorPageContent() {
                     ? "外す停留所を選んでください"
                     : "選んだ停車をまとめて外します（急行便・区間便を作るときなど）"
                 }
-                className="rounded border border-rose-300 px-2 py-1 text-xs text-rose-700 disabled:opacity-40 dark:border-rose-800 dark:text-rose-400"
+                className="rounded border border-[var(--state-error-border)] px-2 py-1 text-xs text-[var(--state-error-text)] disabled:opacity-40"
               >
                 {bulkDeleteStopTimes.isPending
                   ? "外しています…"
@@ -608,7 +619,7 @@ function TripEditorPageContent() {
               <label
                 className={`ml-2 flex items-center gap-1 ${
                   followingBlockedReason !== null
-                    ? "cursor-not-allowed text-slate-400 dark:text-slate-500"
+                    ? "cursor-not-allowed text-[var(--ui-disabled-text)] dark:text-[var(--ui-text-muted)]"
                     : ""
                 }`}
                 title={
@@ -638,7 +649,7 @@ function TripEditorPageContent() {
               {followingBlockedReason !== null && (
                 <span
                   role="status"
-                  className="basis-full text-xs text-amber-800 dark:text-amber-300"
+                  className="basis-full text-xs text-[var(--state-warning-text)]"
                 >
                   {followingBlockedReason}
                 </span>
@@ -646,16 +657,16 @@ function TripEditorPageContent() {
               {saveError !== null && (
                 <p
                   role="alert"
-                  className="basis-full rounded border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200"
+                  className="basis-full rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-2 py-1 text-xs text-[var(--state-error-text)]"
                 >
                   {saveError}
                 </p>
               )}
             </div>
           )}
-          <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded border border-[var(--ui-border)]">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left dark:bg-slate-900">
+              <thead className="bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
                 <tr>
                   {canEditTimes && (
                     <th className="px-2 py-1.5">
@@ -697,11 +708,11 @@ function TripEditorPageContent() {
                       onDoubleClick={() => {
                         if (canEditTimes && row === null) startEdit(item);
                       }}
-                      className={`border-t border-slate-100 dark:border-slate-800 ${
+                      className={`border-t border-[var(--ui-border)] ${
                         row
-                          ? "bg-sky-50 dark:bg-sky-950"
+                          ? "bg-[var(--ui-accent-soft)]"
                           : selectedStopTimes.has(item.stop_time_pk)
-                            ? "bg-rose-50 dark:bg-rose-950"
+                            ? "bg-[var(--state-error-bg)]"
                             : ""
                       }`}
                     >
@@ -736,10 +747,11 @@ function TripEditorPageContent() {
                         ) : (
                           // **未解決参照を空欄にしない**（設計書 D-1 原則2）
                           <span
-                            className="text-amber-700 dark:text-amber-400"
+                            className="inline-flex items-center gap-1 text-[var(--state-warning-text)]"
                             title="この stop_id は stops.txt に存在しません"
                           >
-                            ⚠ {item.raw_stop_id ?? "（未設定）"}（未解決）
+                            <Icon name="alertTriangle" size={14} />
+                            {item.raw_stop_id ?? "（未設定）"}（未解決）
                           </span>
                         )}
                       </td>
@@ -785,7 +797,12 @@ function TripEditorPageContent() {
                         </>
                       )}
                       <td className="px-2 py-1 text-center">
-                        {item.timepoint === 1 ? "●" : ""}
+                        {item.timepoint === 1 && (
+                          <span
+                            aria-hidden
+                            className="inline-block h-2 w-2 rounded-full bg-[var(--ui-accent)]"
+                          />
+                        )}
                       </td>
                       <td className="px-2 py-1">{item.stop_headsign ?? ""}</td>
                       {canEditTimes && (
@@ -799,14 +816,14 @@ function TripEditorPageContent() {
                                   hasError(row) ||
                                   updateStopTime.isPending
                                 }
-                                className="rounded bg-sky-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                                className="rounded bg-[var(--ui-accent)] px-2 py-0.5 text-xs font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
                               >
                                 {updateStopTime.isPending ? "保存中…" : "保存"}
                               </button>
                               <button
                                 type="button"
                                 onClick={requestCancelEdit}
-                                className="rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+                                className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs"
                               >
                                 取消
                               </button>
@@ -815,7 +832,7 @@ function TripEditorPageContent() {
                             <button
                               type="button"
                               onClick={() => startEdit(item)}
-                              className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                              className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                             >
                               時刻を編集
                             </button>
@@ -831,7 +848,7 @@ function TripEditorPageContent() {
         </>
       )}
 
-      <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--ui-text-muted)]">
         <span>
           停車 {stops.length} 件{truncated && "（上限で打ち切っています）"}
           {shape &&
@@ -875,7 +892,7 @@ function TripEditorPageContent() {
                 onClick={() => setPickingShape(true)}
                 disabled={editReason !== null}
                 title={editReason ?? undefined}
-                className="rounded border border-slate-300 px-1.5 py-0.5 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 hover:bg-[var(--ui-surface-subtle)] disabled:opacity-40"
               >
                 既存の経路を選ぶ
               </button>
@@ -885,7 +902,7 @@ function TripEditorPageContent() {
               onClick={() => setCreateShapeOpen(true)}
               disabled={editReason !== null}
               title={editReason ?? "この便の停留所を初期値にした経路編集を開きます"}
-              className="rounded border border-slate-300 px-1.5 py-0.5 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 hover:bg-[var(--ui-surface-subtle)] disabled:opacity-40"
             >
               この便の停留所から新しく作る
             </button>
@@ -896,7 +913,7 @@ function TripEditorPageContent() {
       {canEditTimes && !structuralEditOpen && <SaveModeNotice mode="row" />}
 
       {!structuralEditOpen && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--ui-text-muted)]">
           {canEditTimes ? (
             <>
               時刻は「時刻を編集」または行をダブルクリックで直せます。
@@ -910,7 +927,7 @@ function TripEditorPageContent() {
           乗車・降車の可否や走行距離まで直したいときは{" "}
           <Link
             to={`/datasets/${datasetId}/tables/stop_times?f=trip_id_pk:eq:${tripPk}`}
-            className="text-sky-700 hover:underline dark:text-sky-400"
+            className="text-[var(--ui-accent)] hover:underline"
           >
             停車時刻の表
           </Link>{" "}
@@ -1026,11 +1043,12 @@ function TripRoutePreview({
   const maxLat = Math.max(...lats);
   const midLat = (minLat + maxLat) / 2;
   const lonScale = Math.cos((midLat * Math.PI) / 180);
-  const width = 1000;
-  const height = 240;
-  const padding = 16;
+  const width = 640;
+  const padding = 24;
   const spanX = Math.max((maxLon - minLon) * lonScale, 1e-6);
   const spanY = Math.max(maxLat - minLat, 1e-6);
+  // 経路の縦横比に合わせてカードの高さを内容に合わせる（固定の余白を作らない）
+  const height = Math.max(120, Math.min(240, (width * spanY) / spanX + padding * 2));
   const scale = Math.min(
     (width - padding * 2) / spanX,
     (height - padding * 2) / spanY,
@@ -1044,39 +1062,83 @@ function TripRoutePreview({
   const path = line.map((coordinate) => project(coordinate).join(",")).join(" ");
   const lineColor = /^[0-9a-fA-F]{6}$/.test(routeColor ?? "")
     ? `#${routeColor}`
-    : "#0284c7";
+    : "var(--ui-accent)";
+  const firstStop = stopPoints[0];
+  const lastStop = stopPoints[stopPoints.length - 1];
+  const endpointLabel = (label: string) =>
+    label.length > 14 ? `${label.slice(0, 13)}…` : label;
 
   return (
-    <section className="rounded border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-1 flex flex-wrap items-baseline gap-2">
-        <h2 className="text-sm font-medium">経路プレビュー</h2>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+    <section className="app-card p-3">
+      <div className="mb-2 flex flex-wrap items-baseline gap-2">
+        <h2 className="app-card-title">経路プレビュー</h2>
+        <span className="text-xs text-[var(--ui-text-muted)]">
           {shape
             ? `形状 ${shape.shape_id} / ${shape.point_count.toLocaleString()} 点`
             : "形状なし（停留所の位置のみ）"}
         </span>
         <Link
           to={mapPath}
-          className="ml-auto text-xs text-sky-700 hover:underline dark:text-sky-400"
+          className="ml-auto text-xs text-[var(--ui-accent)] hover:underline"
         >
           地図で見る
         </Link>
       </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-56 w-full"
+        className="block h-auto w-full rounded-[var(--radius-control)]"
+        style={{ aspectRatio: `${width} / ${height}` }}
         role="img"
         aria-label="便の経路プレビュー"
       >
+        <defs>
+          <pattern
+            id="trip-route-preview-grid"
+            width="24"
+            height="24"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M 24 0 L 0 0 0 24"
+              fill="none"
+              stroke="var(--ui-border)"
+              strokeWidth="1"
+              opacity="0.55"
+            />
+          </pattern>
+        </defs>
+        <rect
+          width={width}
+          height={height}
+          fill="var(--ui-surface-subtle)"
+          rx="6"
+        />
+        <rect
+          width={width}
+          height={height}
+          fill="url(#trip-route-preview-grid)"
+          rx="6"
+        />
         {line.length > 1 && (
-          <polyline
-            points={path}
-            fill="none"
-            stroke={lineColor}
-            strokeWidth={4}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <>
+            <polyline
+              points={path}
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth={7}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.9}
+            />
+            <polyline
+              points={path}
+              fill="none"
+              stroke={lineColor}
+              strokeWidth={3.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
         )}
         {stopPoints.map((point, index) => {
           const [cx, cy] = project(point.coordinate);
@@ -1087,14 +1149,44 @@ function TripRoutePreview({
               cx={cx}
               cy={cy}
               r={endpoint ? 6 : 4}
-              fill={endpoint ? "#0369a1" : "#ffffff"}
-              stroke="#0369a1"
+              fill={endpoint ? lineColor : "var(--ui-surface)"}
+              stroke={endpoint ? "#ffffff" : lineColor}
               strokeWidth={2}
             >
               <title>{`${index + 1}. ${point.label}`}</title>
             </circle>
           );
         })}
+        {firstStop && (
+          <text
+            x={project(firstStop.coordinate)[0]}
+            y={Math.max(14, project(firstStop.coordinate)[1] - 10)}
+            textAnchor={project(firstStop.coordinate)[0] < width * 0.65 ? "start" : "end"}
+            fontSize="11"
+            fontWeight="600"
+            fill="var(--ui-text)"
+            stroke="var(--ui-surface-subtle)"
+            strokeWidth="3"
+            paintOrder="stroke"
+          >
+            {`起点 ${endpointLabel(firstStop.label)}`}
+          </text>
+        )}
+        {lastStop && (
+          <text
+            x={project(lastStop.coordinate)[0]}
+            y={Math.min(height - 6, project(lastStop.coordinate)[1] + 18)}
+            textAnchor={project(lastStop.coordinate)[0] < width * 0.65 ? "start" : "end"}
+            fontSize="11"
+            fontWeight="600"
+            fill="var(--ui-text)"
+            stroke="var(--ui-surface-subtle)"
+            strokeWidth="3"
+            paintOrder="stroke"
+          >
+            {`終点 ${endpointLabel(lastStop.label)}`}
+          </text>
+        )}
       </svg>
     </section>
   );
@@ -1163,7 +1255,7 @@ function TimeShiftDialog({
               setMinutes(event.target.value);
               setPreview(null);
             }}
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
           />
         </label>
         <label className="flex items-center gap-2">
@@ -1180,21 +1272,21 @@ function TimeShiftDialog({
 
         {preview !== null && (
           <>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-[var(--ui-text-muted)]">
               停車 {preview.affected.stop_times} 件 / 運行頻度{" "}
               {preview.affected.frequencies} 件が対象です。
             </p>
             {preview.warnings.map((warning) => (
               <p
                 key={warning.code}
-                className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-2 py-1 text-xs text-[var(--state-warning-text)]"
               >
                 {warning.message}
               </p>
             ))}
-            <div className="max-h-56 overflow-y-auto rounded border border-slate-200 dark:border-slate-800">
+            <div className="max-h-56 overflow-y-auto rounded border border-[var(--ui-border)]">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 text-left dark:bg-slate-900">
+                <thead className="bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
                   <tr>
                     <th className="px-2 py-1">順</th>
                     <th className="px-2 py-1">停留所</th>
@@ -1205,7 +1297,7 @@ function TimeShiftDialog({
                   {preview.preview.map((row) => (
                     <tr
                       key={row.stop_sequence}
-                      className="border-t border-slate-100 dark:border-slate-800"
+                      className="border-t border-[var(--ui-border)]"
                     >
                       <td className="px-2 py-1 tabular-nums">
                         {row.stop_sequence}
@@ -1220,13 +1312,13 @@ function TimeShiftDialog({
               </table>
             </div>
             {preview.preview_truncated && (
-              <p className="text-xs text-slate-500">先頭のみ表示しています。</p>
+              <p className="text-xs text-[var(--ui-text-muted)]">先頭のみ表示しています。</p>
             )}
           </>
         )}
 
         {shift.isError && (
-          <div className="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+          <div className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-2 py-1 text-xs text-[var(--state-error-text)]">
             {ApiError.is(shift.error)
               ? describeError(shift.error).message
               : "シフトできませんでした。"}

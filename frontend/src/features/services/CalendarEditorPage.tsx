@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { ApiError, api } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { BlockSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
 import { firstDayOfMonth, lastDayOfMonth } from "../../lib/dateUtils";
@@ -73,8 +74,8 @@ function withWeekday(key: string): string {
 /** 土曜は青、日曜は赤（暦と同じ約束）。 */
 function weekdayClass(key: string): string {
   const index = weekdayIndex(key);
-  if (index === 6) return "text-sky-700 dark:text-sky-400";
-  if (index === 0) return "text-rose-700 dark:text-rose-400";
+  if (index === 6) return "text-[var(--ui-accent)]";
+  if (index === 0) return "text-[var(--state-error-text)]";
   return "";
 }
 
@@ -154,7 +155,7 @@ export function CalendarEditorPage() {
   if (detail.isError || !detail.data) {
     return (
       <div className="space-y-2">
-        <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">
+        <p role="alert" className="text-sm text-[var(--state-error-text)]">
           {ApiError.is(detail.error)
             ? describeError(detail.error).message
             : "運行日を読み込めませんでした。"}
@@ -163,19 +164,19 @@ export function CalendarEditorPage() {
           <button
             type="button"
             onClick={() => void detail.refetch()}
-            className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 hover:bg-[var(--ui-surface-subtle)]"
           >
             再試行
           </button>
           <Link
             to={`/datasets/${datasetId}/tables/services`}
-            className="text-sky-700 hover:underline dark:text-sky-400"
+            className="text-[var(--ui-accent)] hover:underline"
           >
             運行日の一覧へ
           </Link>
           <Link
             to={`/datasets/${datasetId}`}
-            className="text-sky-700 hover:underline dark:text-sky-400"
+            className="text-[var(--ui-accent)] hover:underline"
           >
             Dataset の概要へ
           </Link>
@@ -207,7 +208,7 @@ export function CalendarEditorPage() {
     <div className="space-y-4">
       <header>
         <h1 className="text-lg font-semibold">運行日 {service.service_id}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           便 {service.trip_count.toLocaleString()} 件が使用 / 定義元 {service.source}
           {" / "}
           <Link to={`/datasets/${datasetId}/tables/services`} className="hover:underline">
@@ -217,13 +218,13 @@ export function CalendarEditorPage() {
       </header>
 
       {/* --- 曜日と期間 ---------------------------------------------------- */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
-        <h2 className="mb-2 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+      <section className="rounded border border-[var(--ui-border)] p-3">
+        <h2 className="mb-2 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
           曜日・期間（calendar.txt）
         </h2>
 
         {calendar === null ? (
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             曜日設定はありません（例外日だけで運行する形です）。
           </p>
         ) : (
@@ -237,22 +238,22 @@ export function CalendarEditorPage() {
                   onClick={() => toggleWeekday(day.key)}
                   className={`h-8 w-8 rounded text-sm ${
                     calendar[day.key]
-                      ? "bg-sky-600 text-white"
-                      : "border border-slate-300 text-slate-500 dark:border-slate-700"
+                      ? "bg-[var(--ui-accent)] text-white"
+                      : "border border-[var(--ui-border)] text-[var(--ui-text-muted)]"
                   } disabled:opacity-60`}
                 >
                   {day.label}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
               期間: {calendar.start_date} 〜 {calendar.end_date}
             </p>
           </>
         )}
 
         {putCalendar.isError && (
-          <p className="mt-2 text-xs text-rose-700 dark:text-rose-400">
+          <p className="mt-2 text-xs text-[var(--state-error-text)]">
             {ApiError.is(putCalendar.error)
               ? describeError(putCalendar.error).message
               : "更新できませんでした。"}
@@ -261,9 +262,9 @@ export function CalendarEditorPage() {
       </section>
 
       {/* --- 例外日 -------------------------------------------------------- */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+      <section className="rounded border border-[var(--ui-border)] p-3">
         <div className="mb-2 flex items-center gap-2">
-          <h2 className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+          <h2 className="text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
             例外日（calendar_dates.txt）
           </h2>
           {/* **祝日を 1 日ずつ入れさせない。** 平日ダイヤの運休と休日ダイヤの
@@ -273,7 +274,7 @@ export function CalendarEditorPage() {
               type="button"
               onClick={() => setHolidayOpen(true)}
               title="日本の祝日を取得して、運休・追加運行としてまとめて入れます"
-              className="ml-auto rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="ml-auto rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
             >
               祝日をまとめて設定
             </button>
@@ -286,12 +287,12 @@ export function CalendarEditorPage() {
               value={newDate}
               onChange={(event) => setNewDate(event.target.value)}
               placeholder="YYYYMMDD"
-              className="w-32 rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+              className="w-32 rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
             />
             <select
               value={exceptionType}
               onChange={(event) => setExceptionType(Number(event.target.value))}
-              className="rounded border border-slate-300 px-1 py-1 dark:border-slate-700 dark:bg-slate-900"
+              className="rounded border border-[var(--ui-border)] px-1 py-1 bg-[var(--ui-surface)]"
             >
               <option value={2}>運休にする</option>
               <option value={1}>運行にする</option>
@@ -314,7 +315,7 @@ export function CalendarEditorPage() {
                   },
                 )
               }
-              className="rounded bg-sky-600 px-2 py-1 text-white disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-2 py-1 text-white disabled:opacity-50"
             >
               追加
             </button>
@@ -322,7 +323,7 @@ export function CalendarEditorPage() {
         )}
 
         {service.calendar_dates.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-slate-400">例外日はありません。</p>
+          <p className="text-sm text-[var(--ui-text-muted)]">例外日はありません。</p>
         ) : (
           <ul className="flex flex-wrap gap-2 text-sm">
             {service.calendar_dates.map((item) => (
@@ -330,8 +331,8 @@ export function CalendarEditorPage() {
                 key={item.date}
                 className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
                   item.exception_type === 2
-                    ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                    : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                    ? "bg-[var(--state-error-bg)] text-[var(--state-error-text)]"
+                    : "bg-[var(--state-success-bg)] text-[var(--state-success-text)]"
                 }`}
               >
                 <span className="tabular-nums">
@@ -364,18 +365,19 @@ export function CalendarEditorPage() {
       </section>
 
       {/* --- 運行日の展開（サーバが合成した結果）--------------------------- */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+      <section className="rounded border border-[var(--ui-border)] p-3">
         <div className="mb-2 flex items-center gap-2">
-          <h2 className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+          <h2 className="text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
             運行日
           </h2>
           <div className="ml-auto flex items-center gap-1 text-sm">
             <button
               type="button"
               onClick={() => setMonthOffset((value) => value - 1)}
-              className="rounded border border-slate-300 px-2 dark:border-slate-700"
+              aria-label="前の月"
+              className="rounded border border-[var(--ui-border)] px-1.5"
             >
-              ‹
+              <Icon name="chevronLeft" size={14} />
             </button>
             <span className="tabular-nums">
               {range.from.slice(0, 4)}-{range.from.slice(4, 6)}
@@ -383,9 +385,10 @@ export function CalendarEditorPage() {
             <button
               type="button"
               onClick={() => setMonthOffset((value) => value + 1)}
-              className="rounded border border-slate-300 px-2 dark:border-slate-700"
+              aria-label="次の月"
+              className="rounded border border-[var(--ui-border)] px-1.5"
             >
-              ›
+              <Icon name="chevronRight" size={14} />
             </button>
           </div>
         </div>
@@ -399,7 +402,7 @@ export function CalendarEditorPage() {
               {effective.data.dates.map((date) => (
                 <li
                   key={date}
-                  className={`rounded bg-slate-100 px-1.5 py-0.5 tabular-nums dark:bg-slate-800 ${weekdayClass(date)}`}
+                  className={`rounded bg-[var(--state-neutral-bg)] px-1.5 py-0.5 tabular-nums bg-[var(--ui-surface-subtle)] ${weekdayClass(date)}`}
                 >
                   {Number(date.slice(6, 8))}
                   <span className="ml-0.5 text-[10px]">({WEEKDAY_LABELS[weekdayIndex(date)]})</span>
@@ -407,13 +410,13 @@ export function CalendarEditorPage() {
               ))}
             </ul>
             {effective.data.excluded.length > 0 && (
-              <p className="mt-2 text-xs text-rose-700 dark:text-rose-400">
+              <p className="mt-2 text-xs text-[var(--state-error-text)]">
                 例外で運休:{" "}
                 {effective.data.excluded.map((item) => withWeekday(item.date)).join("、")}
               </p>
             )}
             {effective.data.added.length > 0 && (
-              <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
+              <p className="mt-1 text-xs text-[var(--state-success-text)]">
                 例外で運行: {effective.data.added.map((item) => withWeekday(item.date)).join("、")}
               </p>
             )}

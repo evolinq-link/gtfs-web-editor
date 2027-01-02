@@ -22,11 +22,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  queued: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  running: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  completed: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  failed: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
-  canceled: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
+  queued: "bg-[var(--state-neutral-bg)] text-[var(--ui-text)] bg-[var(--ui-surface-subtle)]",
+  running: "bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]",
+  completed: "bg-[var(--state-success-bg)] text-[var(--state-success-text)]",
+  failed: "bg-[var(--state-error-bg)] text-[var(--state-error-text)]",
+  canceled: "bg-[var(--state-neutral-bg)] text-[var(--ui-text-muted)] bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]",
 };
 
 function duration(job: Job): string {
@@ -45,7 +45,7 @@ export function JobsPage() {
   return (
     <div className="space-y-3">
       <h1 className="text-lg font-semibold">処理</h1>
-      <p className="text-sm text-slate-600 dark:text-slate-400">
+      <p className="text-sm text-[var(--ui-text-muted)]">
         取り込み・検証などの非同期処理の状態。実行中は自動で更新します。
       </p>
 
@@ -60,9 +60,9 @@ export function JobsPage() {
       )}
 
       {jobs.data && (
-        <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+        <div className="overflow-x-auto rounded border border-[var(--ui-border)]">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left dark:bg-slate-900">
+            <thead className="bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
               <tr>
                 <th className="px-2 py-1.5">#</th>
                 <th className="px-2 py-1.5">種別</th>
@@ -76,13 +76,13 @@ export function JobsPage() {
             <tbody>
               {jobs.data.items.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-2 py-6 text-center text-slate-500">
+                  <td colSpan={7} className="px-2 py-6 text-center text-[var(--ui-text-muted)]">
                     処理はありません。
                   </td>
                 </tr>
               )}
               {jobs.data.items.map((job) => (
-                <tr key={job.id} className="border-t border-slate-100 dark:border-slate-800">
+                <tr key={job.id} className="border-t border-[var(--ui-border)]">
                   <td className="px-2 py-1 tabular-nums">{job.id}</td>
                   <td className="px-2 py-1">{job.type}</td>
                   <td className="px-2 py-1">
@@ -97,23 +97,23 @@ export function JobsPage() {
                   <td className="px-2 py-1">
                     {RUNNING_STATUSES.has(job.status) ? (
                       <span className="inline-flex items-center gap-2">
-                        <span className="h-1.5 w-24 overflow-hidden rounded bg-slate-200 dark:bg-slate-800">
+                        <span className="h-1.5 w-24 overflow-hidden rounded bg-slate-200 bg-[var(--ui-surface-subtle)]">
                           <span
-                            className="block h-full bg-sky-600"
+                            className="block h-full bg-[var(--ui-accent)]"
                             style={{ width: `${job.progress}%` }}
                           />
                         </span>
-                        <span className="text-xs text-slate-500">{job.step ?? ""}</span>
+                        <span className="text-xs text-[var(--ui-text-muted)]">{job.step ?? ""}</span>
                       </span>
                     ) : (
-                      <span className="text-xs text-slate-400">—</span>
+                      <span className="text-xs text-[var(--ui-disabled-text)]">—</span>
                     )}
                   </td>
                   <td className="px-2 py-1">
                     {job.dataset_id !== null ? (
                       <Link
                         to={`/datasets/${job.dataset_id}`}
-                        className="text-sky-700 hover:underline dark:text-sky-400"
+                        className="text-[var(--ui-accent)] hover:underline"
                       >
                         #{job.dataset_id}
                       </Link>
@@ -124,11 +124,11 @@ export function JobsPage() {
                   <td className="px-2 py-1 tabular-nums">{duration(job)}</td>
                   <td className="max-w-[24rem] px-2 py-1">
                     {job.error_code ? (
-                      <span className="text-rose-700 dark:text-rose-400">
+                      <span className="text-[var(--state-error-text)]">
                         {job.error_code}: {job.error_message}
                       </span>
                     ) : job.result ? (
-                      <span className="text-xs text-slate-600 dark:text-slate-400">
+                      <span className="text-xs text-[var(--ui-text-muted)]">
                         {typeof job.result["total_rows"] === "number"
                           ? `${job.result["total_rows"].toLocaleString()} 行`
                           : ""}

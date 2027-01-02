@@ -83,10 +83,10 @@ export function CreateShapeForTripDialog({
             value={shapeId}
             onChange={(event) => setShapeId(event.target.value)}
             autoFocus
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
           />
         </label>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--ui-text-muted)]">
           空の形状を作ってこの便に割り当て、この便の停留所を直線で結んだ下書きで
           形状編集画面を開きます（経路探索エンジンの設定は不要です）。内容は保存するまで確定しません。
         </p>

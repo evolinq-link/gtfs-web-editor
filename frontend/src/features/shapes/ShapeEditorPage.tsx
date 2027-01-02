@@ -18,6 +18,7 @@ import { LeafletMap, useMap } from "../../lib/leafletMap";
 
 import { ApiError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Icon } from "../../components/Icon";
 import { SaveModeNotice } from "../../components/SaveModeNotice";
 import { BlockSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
@@ -457,14 +458,14 @@ export function ShapeEditorPage() {
   if (usage.isError || !usage.data) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-rose-700 dark:text-rose-400">
+        <p className="text-sm text-[var(--state-error-text)]">
           {ApiError.is(usage.error)
             ? describeError(usage.error).message
             : "形状を読み込めませんでした。"}
         </p>
         <Link
           to={`/datasets/${datasetId}/tables/shapes`}
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="text-sm text-[var(--ui-accent)] hover:underline"
         >
           形状の一覧へ
         </Link>
@@ -495,7 +496,7 @@ export function ShapeEditorPage() {
       <header className="flex flex-wrap items-baseline gap-3">
         <div>
           <h1 className="text-lg font-semibold">{shape.shape_id}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             形状 #{shape.pk} / 元 {shape.point_count ?? 0} 点
             {shape.total_distance_m !== null
               ? ` / ${(shape.total_distance_m / 1000).toFixed(2)} km`
@@ -508,7 +509,7 @@ export function ShapeEditorPage() {
             to={`/datasets/${datasetId}/tables/shapes?f=shape_id:eq:${encodeURIComponent(
               shape.shape_id,
             )}`}
-            className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
           >
             表で開く
           </Link>
@@ -518,7 +519,7 @@ export function ShapeEditorPage() {
             disabled={
               !editable || !dirty || incomplete || draft.points.length < 2
             }
-            className="rounded bg-sky-600 px-3 py-1 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             保存…
           </button>
@@ -527,8 +528,9 @@ export function ShapeEditorPage() {
 
       {/* **共有を最初に見せる**（要件20）。ここを読まずに上書きさせない */}
       {shared && (
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-          ⚠ この形状は <strong>{tripCount} 便</strong>
+        <p className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-3 py-2 text-sm text-[var(--state-warning-text)]">
+          <Icon name="alertTriangle" size={14} className="mr-1.5 inline align-[-2px]" />
+          この形状は <strong>{tripCount} 便</strong>
           で共有されています。既定の保存方法は
           「新しい形状を作り、選んだ便だけ差し替える」です。全便を変えるには保存時に
           「上書き」を選んでください。
@@ -536,13 +538,13 @@ export function ShapeEditorPage() {
       )}
       {/* 読み切れなかったら保存を封じる。黙って末尾を捨てないため */}
       {incomplete && (
-        <p className="rounded border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">
+        <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]">
           この形状は点が多すぎて全体を読み込めませんでした（上限 20,000
           点）。一部だけを保存すると残りが失われるため、保存を無効にしています。
         </p>
       )}
       {!editable && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-sm bg-[var(--ui-surface)]">
           {readonly
             ? "この Dataset は読み取り専用です。形状は編集できません。"
             : "形状を編集する権限がありません（閲覧のみ）。"}
@@ -553,7 +555,7 @@ export function ShapeEditorPage() {
         {/* --- 操作パネル --------------------------------------------------- */}
         <aside className="space-y-4 text-sm">
           <section>
-            <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               編集モード
             </h2>
             <div className="grid grid-cols-2 gap-1">
@@ -566,15 +568,15 @@ export function ShapeEditorPage() {
                   aria-pressed={mode === value}
                   className={`rounded border px-2 py-1 text-xs disabled:opacity-50 ${
                     mode === value
-                      ? "border-sky-600 bg-sky-600 text-white"
-                      : "border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                      ? "border-[var(--ui-accent)] bg-[var(--ui-accent)] text-white"
+                      : "border-[var(--ui-border)] hover:bg-[var(--ui-surface-subtle)]"
                   }`}
                 >
                   {MODE_LABELS[value]}
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               {MODE_HINTS[mode]}
             </p>
             {editable && (
@@ -586,8 +588,8 @@ export function ShapeEditorPage() {
 
           {/* --- 「経路」モード：選んだ点だけを道路沿いにする（要件21・22）--- */}
           {mode === "route" && (
-            <section className="rounded border border-sky-200 p-2 dark:border-sky-900">
-              <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <section className="rounded border border-[var(--ui-accent)] p-2">
+              <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
                 選んだ点で経路を作る
               </h2>
               <p className="tabular-nums text-xs">
@@ -596,14 +598,14 @@ export function ShapeEditorPage() {
                   <button
                     type="button"
                     onClick={() => setRouteSelection(new Set())}
-                    className="ml-2 text-sky-700 hover:underline dark:text-sky-400"
+                    className="ml-2 text-[var(--ui-accent)] hover:underline"
                   >
                     選択解除
                   </button>
                 )}
               </p>
               {!routingUsable ? (
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                   {capabilities.data?.reason ??
                     "経路探索エンジンが構成されていません。"}
                 </p>
@@ -618,7 +620,7 @@ export function ShapeEditorPage() {
                       routePreview.isPending
                     }
                     title="選んだ点（index の小さい方から大きい方まで）を、道路経由の経路に置き換えます"
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
                   >
                     {routePreview.isPending
                       ? "探索中…"
@@ -634,14 +636,14 @@ export function ShapeEditorPage() {
                         mapMatch.isPending
                       }
                       title="選んだ区間の既存の点を、最寄りの道路に吸着させます"
-                      className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                      className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
                     >
                       {mapMatch.isPending
                         ? "処理中…"
                         : "選んだ区間を道路に沿わせる"}
                     </button>
                   )}
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                     置き換わるのは選んだ範囲だけです。結果は下書きに入るだけで、保存するまで
                     変わりません。
                   </p>
@@ -651,13 +653,13 @@ export function ShapeEditorPage() {
           )}
 
           <section>
-            <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               下書き
             </h2>
             <p className="tabular-nums">
               {draft.points.length} 点 / 約 {(lengthM / 1000).toFixed(2)} km
               {dirty && (
-                <span className="ml-1 text-amber-700 dark:text-amber-400">
+                <span className="ml-1 text-[var(--state-warning-text)]">
                   （変更あり）
                 </span>
               )}
@@ -667,7 +669,7 @@ export function ShapeEditorPage() {
                 type="button"
                 onClick={() => dispatch({ type: "undo" })}
                 disabled={draft.past.length === 0}
-                className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-40"
                 title="Ctrl+Z"
               >
                 ↶ 取り消し（{draft.past.length}）
@@ -676,7 +678,7 @@ export function ShapeEditorPage() {
                 type="button"
                 onClick={() => dispatch({ type: "redo" })}
                 disabled={draft.future.length === 0}
-                className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-40"
                 title="Ctrl+Shift+Z"
               >
                 ↷ やり直し（{draft.future.length}）
@@ -685,7 +687,7 @@ export function ShapeEditorPage() {
                 type="button"
                 onClick={() => dispatch({ type: "reverse" })}
                 disabled={!editable || draft.points.length < 2}
-                className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-40"
                 title="始点と終点を入れ替える（折り返し便の形状を作るとき）"
               >
                 ⇄ 逆順
@@ -694,7 +696,7 @@ export function ShapeEditorPage() {
                 type="button"
                 onClick={() => dispatch({ type: "reset" })}
                 disabled={!dirty}
-                className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-40"
               >
                 編集前に戻す
               </button>
@@ -716,7 +718,7 @@ export function ShapeEditorPage() {
           </section>
 
           <section>
-            <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               簡略化
             </h2>
             <label className="flex items-center gap-2 text-xs">
@@ -728,7 +730,7 @@ export function ShapeEditorPage() {
                 step={1}
                 value={tolerance}
                 onChange={(event) => setTolerance(Number(event.target.value))}
-                className="w-16 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                className="w-16 rounded border border-[var(--ui-border)] px-1 py-0.5 text-right tabular-nums bg-[var(--ui-surface)]"
               />
               m
             </label>
@@ -746,7 +748,7 @@ export function ShapeEditorPage() {
                 );
               }}
               disabled={!editable || draft.points.length < 3}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
             >
               下書きを簡略化する
             </button>
@@ -754,7 +756,7 @@ export function ShapeEditorPage() {
 
           {/* --- 経路探索（Preview のみ / 要件22）--------------------------- */}
           <section>
-            <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               経路探索
             </h2>
 
@@ -780,14 +782,14 @@ export function ShapeEditorPage() {
                 );
               }}
               disabled={!editable || contextTripPk === null}
-              className="w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
               title="下の「停留所を重ねる便」で選んだ便の停留所を直線で結びます（道路には沿いません。エンジン不要で常に使えます）"
             >
               {candidate.isPending ? "生成中…" : "選んだ便の停留所を直線で結ぶ"}
             </button>
 
             {!capabilities.data?.configured ? (
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                 {capabilities.data?.reason ??
                   "経路探索エンジンが構成されていません。道路に沿わせる操作は使えません（直線で結ぶことはできます）。"}
               </p>
@@ -798,7 +800,7 @@ export function ShapeEditorPage() {
                   <select
                     value={costing}
                     onChange={(event) => setCosting(event.target.value)}
-                    className="mt-0.5 w-full rounded border border-slate-300 px-1 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-1 py-1 text-sm bg-[var(--ui-surface)]"
                   >
                     {capabilities.data.costings.map((item) => (
                       <option key={item.value} value={item.value}>
@@ -807,7 +809,7 @@ export function ShapeEditorPage() {
                     ))}
                   </select>
                 </label>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                   結果は下書きに入るだけです。保存するまで変わりません。
                 </p>
                 <button
@@ -837,7 +839,7 @@ export function ShapeEditorPage() {
                       (capabilities.data.max_waypoints || 50) ||
                     routePreview.isPending
                   }
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
                 >
                   {routePreview.isPending
                     ? "探索中…"
@@ -845,7 +847,7 @@ export function ShapeEditorPage() {
                 </button>
                 {draft.points.length >
                   (capabilities.data.max_waypoints || 50) && (
-                  <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                  <p className="mt-1 text-xs text-[var(--state-warning-text)]">
                     経由地の上限（{capabilities.data.max_waypoints}{" "}
                     点）を超えています。 先に簡略化してください。
                   </p>
@@ -873,7 +875,7 @@ export function ShapeEditorPage() {
                     disabled={
                       !editable || !routingUsable || draft.points.length < 2
                     }
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
                   >
                     {mapMatch.isPending ? "処理中…" : "下書きを道路に沿わせる"}
                   </button>
@@ -902,7 +904,7 @@ export function ShapeEditorPage() {
                   disabled={
                     !editable || !routingUsable || contextTripPk === null
                   }
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
                   title="下に選んだ便の停留所を経由地にして、経路探索エンジンで道路沿いの経路を作ります"
                 >
                   {candidate.isPending
@@ -915,7 +917,7 @@ export function ShapeEditorPage() {
 
           {/* --- 参照する便（停留所を重ねる）------------------------------- */}
           <section>
-            <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               停留所を重ねる便
             </h2>
             <select
@@ -925,7 +927,7 @@ export function ShapeEditorPage() {
                   event.target.value ? Number(event.target.value) : null,
                 )
               }
-              className="w-full rounded border border-slate-300 px-1 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="w-full rounded border border-[var(--ui-border)] px-1 py-1 text-sm bg-[var(--ui-surface)]"
             >
               <option value="">表示しない</option>
               {pickerTrips.map((trip) => (
@@ -936,7 +938,7 @@ export function ShapeEditorPage() {
               ))}
             </select>
             {usage.data.trips_truncated && (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
                 この形状を使う便が多いため、先頭 {trips.length}{" "}
                 便のみ表示しています。
               </p>
@@ -944,7 +946,7 @@ export function ShapeEditorPage() {
             {contextTripPk !== null && (
               <Link
                 to={`/datasets/${datasetId}/trips/${contextTripPk}`}
-                className="mt-1 inline-block text-xs text-sky-700 hover:underline dark:text-sky-400"
+                className="mt-1 inline-block text-xs text-[var(--ui-accent)] hover:underline"
               >
                 この便を開く
               </Link>
@@ -953,10 +955,10 @@ export function ShapeEditorPage() {
 
           {/* --- 距離の再計算（要件23）------------------------------------- */}
           <section>
-            <h2 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               shape_dist_traveled
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--ui-text-muted)]">
               保存済みの点列に対して累積距離を計算します（下書きには効きません）。
             </p>
             <button
@@ -971,7 +973,7 @@ export function ShapeEditorPage() {
                 )
               }
               disabled={recalcDist.isPending}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs disabled:opacity-50"
             >
               {recalcDist.isPending ? "計算中…" : "再計算の結果を確認する"}
             </button>
@@ -980,7 +982,7 @@ export function ShapeEditorPage() {
 
         {/* --- 地図 --------------------------------------------------------- */}
         <div className="space-y-2">
-          <div className="relative h-[70vh] overflow-hidden rounded border border-slate-200 dark:border-slate-800">
+          <div className="relative h-[70vh] overflow-hidden rounded border border-[var(--ui-border)]">
             <LeafletMap
               center={JAPAN_CENTER}
               zoom={JAPAN_ZOOM}
@@ -1019,7 +1021,7 @@ export function ShapeEditorPage() {
             {tileState.failed && <TileErrorNotice onRetry={tileState.retry} />}
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--ui-text-muted)]">
             赤い線が下書き、点線が編集前の形状です。橙色の丸が始点と終点、青色の丸は
             「経路」モードで選んだ点です。移動モードでは
             <strong>頂点をそのままドラッグ</strong>
@@ -1141,7 +1143,7 @@ function SelectedVertex({
   };
 
   return (
-    <div className="mt-2 rounded border border-slate-200 p-2 dark:border-slate-800">
+    <div className="mt-2 rounded border border-[var(--ui-border)] p-2">
       <div className="flex items-baseline gap-2">
         <span className="text-xs font-medium">選択中: #{index + 1}</span>
         <button
@@ -1149,7 +1151,7 @@ function SelectedVertex({
           onClick={onRemove}
           disabled={!editable}
           title="Delete キーでも消せます"
-          className="ml-auto rounded border border-slate-300 px-1.5 py-0.5 text-xs text-rose-700 disabled:opacity-40 dark:border-slate-700 dark:text-rose-400"
+          className="ml-auto rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs text-[var(--state-error-text)] disabled:opacity-40"
         >
           この点を削除
         </button>
@@ -1174,9 +1176,9 @@ function SelectedVertex({
             }}
             className={`mt-0.5 w-full rounded border px-1 py-0.5 text-xs tabular-nums ${
               latError
-                ? "border-rose-500"
-                : "border-slate-300 dark:border-slate-700"
-            } dark:bg-slate-900`}
+                ? "border-[var(--state-error-border)]"
+                : "border-[var(--ui-border)]"
+            } bg-[var(--ui-surface)]`}
           />
         </label>
         <label className="text-xs">
@@ -1197,18 +1199,18 @@ function SelectedVertex({
             }}
             className={`mt-0.5 w-full rounded border px-1 py-0.5 text-xs tabular-nums ${
               lonError
-                ? "border-rose-500"
-                : "border-slate-300 dark:border-slate-700"
-            } dark:bg-slate-900`}
+                ? "border-[var(--state-error-border)]"
+                : "border-[var(--ui-border)]"
+            } bg-[var(--ui-surface)]`}
           />
         </label>
       </div>
       {(latError || lonError) && (
-        <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+        <p className="mt-1 text-xs text-[var(--state-error-text)]">
           緯度は -90〜90、経度は -180〜180 の数値で入力してください。
         </p>
       )}
-      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
         Enter または入力欄を離れると下書きに反映します（Ctrl+Z で戻せます）。
       </p>
     </div>
@@ -1235,7 +1237,7 @@ function RecalcPanel({
   onClose: () => void;
 }) {
   return (
-    <section className="rounded border border-slate-200 p-3 text-sm dark:border-slate-800">
+    <section className="rounded border border-[var(--ui-border)] p-3 text-sm">
       <div className="flex items-baseline gap-2">
         <h2 className="font-medium">距離の再計算</h2>
         {canApply && (
@@ -1243,7 +1245,7 @@ function RecalcPanel({
             type="button"
             onClick={onApply}
             disabled={busy}
-            className="ml-auto rounded bg-sky-600 px-2 py-1 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="ml-auto rounded bg-[var(--ui-accent)] px-2 py-1 text-xs font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {busy ? "適用中…" : "この内容で書き換える"}
           </button>
@@ -1251,12 +1253,12 @@ function RecalcPanel({
         <button
           type="button"
           onClick={onClose}
-          className={`text-xs text-slate-500 hover:underline ${canApply ? "" : "ml-auto"}`}
+          className={`text-xs text-[var(--ui-text-muted)] hover:underline ${canApply ? "" : "ml-auto"}`}
         >
           閉じる
         </button>
       </div>
-      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
         算出方法:{" "}
         {result.algorithm === "cumulative_geodesic"
           ? "測地距離の累積"
@@ -1271,7 +1273,7 @@ function RecalcPanel({
       </p>
       <div className="mt-2 max-h-52 overflow-auto">
         <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-slate-50 text-left dark:bg-slate-900">
+          <thead className="sticky top-0 bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
             <tr>
               <th className="px-2 py-1">順序</th>
               <th className="px-2 py-1 text-right">現在</th>
@@ -1282,7 +1284,7 @@ function RecalcPanel({
             {result.preview.map((row) => (
               <tr
                 key={row.shape_pt_sequence}
-                className="border-t border-slate-100 dark:border-slate-800"
+                className="border-t border-[var(--ui-border)]"
               >
                 <td className="px-2 py-0.5 tabular-nums">
                   {row.shape_pt_sequence}
@@ -1299,7 +1301,7 @@ function RecalcPanel({
         </table>
       </div>
       {result.preview_truncated && (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           先頭 {result.preview.length} 点のみ表示。
         </p>
       )}
@@ -1397,7 +1399,7 @@ function SaveDialog({
       </p>
 
       <fieldset className="mt-3 space-y-2">
-        <legend className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <legend className="text-xs font-semibold text-[var(--ui-text-muted)]">
           保存方法
         </legend>
 
@@ -1412,11 +1414,11 @@ function SaveDialog({
           />
           <span>
             <span
-              className={`font-medium ${!hasTrips ? "text-slate-400 dark:text-slate-400" : ""}`}
+              className={`font-medium ${!hasTrips ? "text-[var(--ui-disabled-text)] dark:text-[var(--ui-disabled-text)]" : ""}`}
             >
               新しい形状を作る{hasTrips ? "（推奨）" : ""}
             </span>
-            <span className="block text-xs text-slate-600 dark:text-slate-400">
+            <span className="block text-xs text-[var(--ui-text-muted)]">
               {hasTrips
                 ? "選んだ便だけを新しい形状に向けます。他の便は変わりません。"
                 : "この形状はどの便にも使われていないため選べません（差し替え先の便がありません）。"}
@@ -1435,7 +1437,7 @@ function SaveDialog({
                     event.target.value ? Number(event.target.value) : null,
                   )
                 }
-                className="mt-0.5 w-full rounded border border-slate-300 px-1 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-1 py-1 text-sm bg-[var(--ui-surface)]"
               >
                 <option value="">選択してください</option>
                 {trips.map((trip) => (
@@ -1453,7 +1455,7 @@ function SaveDialog({
                 value={newShapeId}
                 onChange={(event) => setNewShapeId(event.target.value)}
                 placeholder={`${shapeId}_2`}
-                className="mt-0.5 w-full rounded border border-slate-300 px-1 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-1 py-1 text-sm bg-[var(--ui-surface)]"
               />
             </label>
           </div>
@@ -1469,7 +1471,7 @@ function SaveDialog({
           />
           <span>
             <span className="font-medium">この形状を上書きする</span>
-            <span className="block text-xs text-slate-600 dark:text-slate-400">
+            <span className="block text-xs text-[var(--ui-text-muted)]">
               {hasTrips ? (
                 <>
                   この形状を使う <strong>{tripCount} 便すべて</strong>
@@ -1483,7 +1485,7 @@ function SaveDialog({
         </label>
 
         {mode === "overwrite" && shared && (
-          <label className="ml-6 flex gap-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          <label className="ml-6 flex gap-2 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-2 py-1 text-xs text-[var(--state-warning-text)]">
             <input
               type="checkbox"
               checked={acknowledged}

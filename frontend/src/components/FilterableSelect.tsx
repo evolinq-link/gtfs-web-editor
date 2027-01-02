@@ -139,7 +139,7 @@ export function FilterableSelect({
         placeholder={placeholder}
         aria-expanded={open}
         aria-label={ariaLabel}
-        className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+        className="w-full rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 py-1 text-sm disabled:opacity-50 bg-[var(--ui-surface)]"
       />
 
       {open &&
@@ -150,7 +150,7 @@ export function FilterableSelect({
             ref={listRef}
             role="listbox"
             style={dropdownStyle}
-            className="z-20 overflow-y-auto rounded border border-slate-300 bg-white py-1 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900"
+            className="z-20 overflow-y-auto rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] py-1 text-sm shadow-lg bg-[var(--ui-surface)]"
           >
             <li>
               <button
@@ -161,15 +161,15 @@ export function FilterableSelect({
                 onMouseEnter={() => setActiveIndex(0)}
                 className={`block w-full px-2 py-1 text-left ${
                   activeIndex === 0 || value === ""
-                    ? "bg-sky-50 dark:bg-sky-950"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-[var(--ui-accent-soft)]"
+                    : "hover:bg-[var(--ui-surface-subtle)]"
                 }`}
               >
                 {allLabel}
               </button>
             </li>
             {filtered.length === 0 && (
-              <li className="px-2 py-1 text-slate-500 dark:text-slate-400">該当なし</li>
+              <li className="px-2 py-1 text-[var(--ui-text-muted)]">該当なし</li>
             )}
             {filtered.map((option, index) => (
               <li key={option.value}>
@@ -181,10 +181,10 @@ export function FilterableSelect({
                   onMouseEnter={() => setActiveIndex(index + 1)}
                   className={`block w-full truncate px-2 py-1 text-left ${
                     activeIndex === index + 1
-                      ? "bg-sky-50 dark:bg-sky-950"
+                      ? "bg-[var(--ui-accent-soft)]"
                       : String(value) === String(option.value)
-                        ? "bg-sky-50 dark:bg-sky-950"
-                        : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-[var(--ui-accent-soft)]"
+                        : "hover:bg-[var(--ui-surface-subtle)]"
                   }`}
                 >
                   {option.label}

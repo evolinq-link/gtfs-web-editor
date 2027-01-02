@@ -26,7 +26,7 @@ import { OVERLAY_RANK, overlayCanvas, stackPath } from "./overlayStack";
 function popupHtml(point: StopPoint, datasetId: number): string {
   const rows: string[] = [
     `<div class="font-medium">${escapeHtml(point.stopName || "(名称なし)")}</div>`,
-    `<div class="text-xs text-slate-500">${escapeHtml(point.stopId)}</div>`,
+    `<div class="text-xs text-[var(--ui-text-muted)]">${escapeHtml(point.stopId)}</div>`,
   ];
   if (point.reading) {
     rows.push(`<div class="text-xs">${escapeHtml(point.reading)}</div>`);
@@ -37,7 +37,7 @@ function popupHtml(point: StopPoint, datasetId: number): string {
     );
   }
   rows.push(
-    `<a class="text-xs text-sky-700 underline" href="/datasets/${datasetId}/tables/stops?f=stop_id:eq:${encodeURIComponent(
+    `<a class="text-xs text-[var(--ui-accent)] underline" href="/datasets/${datasetId}/tables/stops?f=stop_id:eq:${encodeURIComponent(
       point.stopId,
     )}">表で開く</a>`,
   );
@@ -72,10 +72,10 @@ export function StopsLayer({ points, datasetId, showSequence = false }: StopsLay
         renderer,
         // 親駅（location_type=1）は少し大きく描いて区別する
         radius: point.locationType === 1 ? 7 : 5,
-        weight: 1,
-        color: "#0369a1",
-        fillColor: point.locationType === 1 ? "#0284c7" : "#38bdf8",
-        fillOpacity: 0.9,
+        weight: 2,
+        color: "#ffffff",
+        fillColor: point.locationType === 1 ? "#0ea5e9" : "#38bdf8",
+        fillOpacity: 0.95,
       });
       stackPath(map, marker, OVERLAY_RANK.stop);
       marker.bindPopup(popupHtml(point, datasetId));
@@ -128,8 +128,8 @@ export function FocusedStopLayer({ point, datasetId }: { point: StopPoint; datas
       renderer: L.svg({ pane: "markerPane" }),
       radius: 11,
       weight: 3,
-      color: "#7c2d12",
-      fillColor: "#fbbf24",
+      color: "#ffffff",
+      fillColor: "#2563eb",
       fillOpacity: 1,
     }).addTo(map);
     marker.bindPopup(popupHtml(point, datasetId), { autoPan: false });
@@ -164,18 +164,30 @@ export function ShapesLayer({ lines, highlight = false }: ShapesLayerProps) {
   useEffect(() => {
     if (lines.length === 0) return;
 
-    const polylines = lines.map((line) => {
-      const polyline = L.polyline(
-        line.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]),
-        {
-          renderer,
-          color: line.color ? `#${line.color}` : highlight ? "#dc2626" : "#64748b",
-          weight: highlight ? 4 : 2,
-          opacity: highlight ? 0.9 : 0.6,
-        },
-      );
+    // 形状線の白い縁取りは、重なり順を保つため専用の SVG ペイン（キャンバスの下）に描く。
+    if (map.getPane("shapeCasing") === undefined) {
+      const pane = map.createPane("shapeCasing");
+      pane.style.zIndex = "395";
+      pane.style.pointerEvents = "none";
+    }
+    const casingRenderer = L.svg({ pane: "shapeCasing" });
+    const polylines = lines.flatMap((line) => {
+      const latLngs = line.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
+      const lineWeight = highlight ? 4 : 2;
+      const casing = L.polyline(latLngs, {
+        renderer: casingRenderer,
+        color: "#ffffff",
+        weight: lineWeight + 3,
+        opacity: 0.95,
+      });
+      const polyline = L.polyline(latLngs, {
+        renderer,
+        color: line.color ? `#${line.color}` : highlight ? "#2563eb" : "#64748b",
+        weight: lineWeight,
+        opacity: highlight ? 0.95 : 0.75,
+      });
       stackPath(map, polyline, OVERLAY_RANK.shape);
-      return polyline.bindPopup(escapeHtml(line.label));
+      return [casing, polyline.bindPopup(escapeHtml(line.label))];
     });
 
     const group = L.layerGroup(polylines);

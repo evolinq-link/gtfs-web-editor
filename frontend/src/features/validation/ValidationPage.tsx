@@ -11,6 +11,7 @@ import type {
   ValidationRun,
   ValidationRunDetail,
 } from "../../api/types";
+import { Icon } from "../../components/Icon";
 import { BlockSkeleton, ListSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
 import { useI18n } from "../../i18n/context";
@@ -27,14 +28,20 @@ import { useRunValidation, useValidationProfiles } from "./useValidation";
  * **既定は code ごとの集約で見せる。** 214 件を平坦に並べても作業にならない。
  * code を選ぶと該当する指摘の一覧に降りる。
  *
- * severity の色は 3 種で固定する（ERROR / WARNING / INFO）。指摘の意味は
- * code が持ち、色は「対応の緊急度」だけを伝える。
+ * severity の色は 3 種で固定するが、**0 件には色を付けない**。件数がある
+ * ときだけ左端のバーと数字に状態色を使い、0 件は灰色に落とす。
  */
 
 const SEVERITY_STYLES: Record<string, string> = {
-  ERROR: "text-rose-700 dark:text-rose-400",
-  WARNING: "text-amber-700 dark:text-amber-400",
-  INFO: "text-sky-700 dark:text-sky-400",
+  ERROR: "state-error",
+  WARNING: "state-warning",
+  INFO: "state-info",
+};
+
+const SEVERITY_BAR: Record<string, string> = {
+  ERROR: "border-l-[var(--state-error-text)]",
+  WARNING: "border-l-[var(--state-warning-text)]",
+  INFO: "border-l-[var(--state-info-text)]",
 };
 
 /** 標準のチェック規格。画面から別の版を選べる。 */
@@ -59,15 +66,15 @@ function ProfileSelector({
   disabled: boolean;
 }) {
   return (
-    <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
-      <span>チェックする規格</span>
+    <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
+      <span className="font-semibold">チェックする規格</span>
       <select
         aria-label="チェックする規格"
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as ValidationProfile)}
         title="この GTFS 規格に合わせて品質チェックを実行します"
-        className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+        className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1.5 py-1 text-xs"
       >
         {options.map((item) => (
           <option key={item.name} value={item.name}>
@@ -206,7 +213,7 @@ export function ValidationPage() {
 
   if (latest.isPending) {
     return (
-      <div className="space-y-4">
+      <div className="app-card space-y-4 p-4">
         <BlockSkeleton lines={4} label="品質チェックを読み込み中…" />
       </div>
     );
@@ -214,36 +221,40 @@ export function ValidationPage() {
 
   if (latest.isError || !latest.data) {
     return (
-      <div className="space-y-3">
-        <h1 className="text-lg font-semibold">{t("nav.validation")}</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+      <div className="app-card space-y-4 p-4">
+        <header className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-bold">{t("nav.validation")}</h1>
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            <ProfileSelector
+              value={profile}
+              onChange={setProfile}
+              options={profileOptions}
+              disabled={!canEdit || checking}
+            />
+            <button
+              type="button"
+              onClick={runCheck}
+              disabled={!canEdit || checking}
+              title={
+                canEdit
+                  ? "データを直したあとに押すと、指摘を作り直します"
+                  : "この操作には編集権限が必要です"
+              }
+              className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent-hover)]"
+            >
+              {checking ? "チェック中…" : "再チェックする"}
+            </button>
+          </span>
+        </header>
+        <p className="text-sm text-[var(--ui-text-muted)]">
           まだ実行されていません。取り込みを行うと自動で実行されます。
-          <strong className="ml-1">手で作ったデータでもここから実行できます。</strong>
+          <strong className="ml-1 text-[var(--ui-text)]">
+            手で作ったデータでもここから実行できます。
+          </strong>
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <ProfileSelector
-            value={profile}
-            onChange={setProfile}
-            options={profileOptions}
-            disabled={!canEdit || checking}
-          />
-          <button
-            type="button"
-            onClick={runCheck}
-            disabled={!canEdit || checking}
-            title={
-              canEdit
-                ? "データを直したあとに押すと、指摘を作り直します"
-                : "この操作には編集権限が必要です"
-            }
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
-          >
-            {checking ? "チェック中…" : "再チェックする"}
-          </button>
-        </div>
         <Link
           to={`/datasets/${datasetId}`}
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="inline-block text-sm text-[var(--ui-accent)] hover:underline"
         >
           Dataset に戻る
         </Link>
@@ -253,22 +264,19 @@ export function ValidationPage() {
 
   const run = latest.data;
   const truncated = run.truncated_codes ?? [];
+  const severityStyle = (value: string, count: number) =>
+    count > 0 ? (SEVERITY_STYLES[value] ?? "") : "state-zero";
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-baseline gap-3">
-        <h1 className="text-lg font-semibold">{t("nav.validation")}</h1>
-        <span className="text-sm text-slate-500 dark:text-slate-400">
-          {profileLabel(run.profile)} / {run.validator_version} / {run.trigger}
-        </span>
-        <span className="ml-auto text-sm">
-          <span className={SEVERITY_STYLES.ERROR}>ERROR {run.error_count}</span>
-          <span className="mx-2 text-slate-300">|</span>
-          <span className={SEVERITY_STYLES.WARNING}>WARNING {run.warning_count}</span>
-          <span className="mx-2 text-slate-300">|</span>
-          <span className={SEVERITY_STYLES.INFO}>INFO {run.info_count}</span>
-        </span>
-        <span className="flex flex-wrap items-center gap-2">
+    <div className="app-card space-y-4 p-4">
+      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--ui-border)] pb-3">
+        <div>
+          <h1 className="text-xl font-bold">{t("nav.validation")}</h1>
+          <p className="mt-0.5 text-xs text-[var(--ui-text-muted)]">
+            {profileLabel(run.profile)} / {run.validator_version} / {run.trigger}
+          </p>
+        </div>
+        <span className="ml-auto flex flex-wrap items-center gap-2">
           <ProfileSelector
             value={profile}
             onChange={setProfile}
@@ -284,15 +292,33 @@ export function ValidationPage() {
                 ? "データを直したあとに押すと、指摘を作り直します"
                 : "この操作には編集権限が必要です"
             }
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent-hover)]"
           >
             {checking ? "チェック中…" : "再チェックする"}
           </button>
         </span>
       </header>
 
+      <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2">
+        {(
+          [
+            ["ERROR", run.error_count],
+            ["WARNING", run.warning_count],
+            ["INFO", run.info_count],
+          ] as const
+        ).map(([label, count]) => (
+          <div key={label} className="flex items-baseline gap-1.5">
+            <span className="text-[11px] font-semibold text-[var(--ui-text-muted)]">{label}</span>
+            <span className={`num text-xl font-bold ${severityStyle(label, count)}`}>
+              {count.toLocaleString()}
+            </span>
+          </div>
+        ))}
+        {run.error_count === 0 && <span className="badge badge-success">問題なし</span>}
+      </div>
+
       {truncated.length > 0 && (
-        <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <p className="banner banner-warning">
           件数の多い指摘は保存を打ち切っています:{" "}
           {truncated
             .map((item) => `${item.code}（保存 ${item.stored} / 全 ${item.total}）`)
@@ -303,52 +329,58 @@ export function ValidationPage() {
       <div className="grid gap-4 md:grid-cols-[20rem_1fr]">
         {/* --- code ごとの集約 ------------------------------------------- */}
         <section className="min-w-0 space-y-1">
-          <h2 className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
-            指摘の種類
+          <h2 className="text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
+            コード別集計
           </h2>
           <button
             type="button"
             onClick={() => update({ code: null, page: "1" })}
-            className={`block w-full rounded px-2 py-1 text-left text-sm ${
+            className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm ${
               code === undefined
-                ? "bg-slate-100 font-medium dark:bg-slate-800"
-                : "hover:bg-slate-50 dark:hover:bg-slate-900"
+                ? "bg-[var(--ui-accent-soft)] font-semibold text-[var(--ui-accent)]"
+                : "hover:bg-[var(--ui-surface-subtle)]"
             }`}
           >
-            すべて
+            <span>すべて</span>
+            <span className="num text-xs text-[var(--ui-text-muted)]">
+              {(run.error_count + run.warning_count + run.info_count).toLocaleString()}
+            </span>
           </button>
-          {run.by_code.map((item) => (
-            <button
-              key={item.code}
-              type="button"
-              onClick={() => update({ code: item.code, page: "1" })}
-              className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm ${
-                code === item.code
-                  ? "bg-slate-100 font-medium dark:bg-slate-800"
-                  : "hover:bg-slate-50 dark:hover:bg-slate-900"
-              }`}
-            >
-              <span className={SEVERITY_STYLES[item.severity] ?? ""}>●</span>
-              <span className="min-w-0 truncate" title={item.code}>
-                {item.code}
-              </span>
-              <span className="ml-auto tabular-nums text-slate-500 dark:text-slate-400">
-                {item.count.toLocaleString()}
-              </span>
-            </button>
-          ))}
+          <div className="space-y-0.5">
+            {run.by_code.map((item) => (
+              <button
+                key={item.code}
+                type="button"
+                onClick={() => update({ code: item.code, page: "1" })}
+                className={`flex w-full items-center gap-2 rounded border-l-[3px] px-2 py-1 text-left text-sm ${
+                  item.count > 0 ? (SEVERITY_BAR[item.severity] ?? "border-l-transparent") : "border-l-transparent"
+                } ${
+                  code === item.code
+                    ? "bg-[var(--ui-accent-soft)] font-semibold text-[var(--ui-accent)]"
+                    : "hover:bg-[var(--ui-surface-subtle)]"
+                }`}
+              >
+                <span className={`min-w-0 flex-1 truncate font-mono text-xs ${SEVERITY_STYLES[item.severity] ?? ""}`} title={item.code}>
+                  {item.code}
+                </span>
+                <span className={`num text-xs ${severityStyle(item.severity, item.count)}`}>
+                  {item.count.toLocaleString()}
+                </span>
+              </button>
+            ))}
+          </div>
         </section>
 
         {/* --- 指摘の一覧 ------------------------------------------------ */}
         <section className="min-w-0 space-y-2">
-          <div className="flex items-center gap-2">
-            <h2 className="min-w-0 break-all text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="min-w-0 break-all text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
               {code ?? "すべての指摘"}
             </h2>
             <select
               value={severity ?? ""}
               onChange={(event) => update({ severity: event.target.value || null, page: "1" })}
-              className="ml-auto rounded border border-slate-300 bg-white px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+              className="ml-auto rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1.5 py-0.5 text-xs"
             >
               <option value="">すべての重大度</option>
               <option value="ERROR">ERROR のみ</option>
@@ -363,49 +395,71 @@ export function ValidationPage() {
 
           {issues.data && (
             <>
-              <ul className="divide-y divide-slate-100 rounded border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <ul className="divide-y divide-[var(--ui-border)] rounded-[var(--radius-card)] border border-[var(--ui-border)]">
                 {issues.data.items.length === 0 && (
-                  <li className="px-3 py-6 text-center text-sm text-slate-500">
+                  <li className="px-3 py-8 text-center text-sm text-[var(--ui-text-muted)]">
                     該当する指摘はありません。
                   </li>
                 )}
                 {issues.data.items.map((issue) => {
                   const fix = issueFixLink(datasetId, issue, specByTable);
-                  return (
-                    <li key={issue.id} className="px-3 py-2 text-sm">
+                  const target = [
+                    issue.filename
+                      ? `${issue.filename}${issue.line_number !== null ? `:${issue.line_number}` : ""}`
+                      : null,
+                    issue.column_name,
+                    issue.entity_gtfs_id ?? (issue.entity_pk !== null ? `#${issue.entity_pk}` : null),
+                  ]
+                    .filter(Boolean)
+                    .join(" / ");
+                  const body = (
+                    <>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={SEVERITY_STYLES[issue.severity] ?? ""}>
-                          {issue.severity}
-                        </span>
-                        <span className="break-all text-xs text-slate-500 dark:text-slate-400">
+                        <span
+                          className={`font-mono text-[11px] ${
+                            SEVERITY_STYLES[issue.severity] ?? ""
+                          }`}
+                        >
                           {issue.code}
                         </span>
-                        {issue.filename && (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
-                            {issue.filename}
-                            {issue.line_number !== null ? `:${issue.line_number}` : ""}
+                        {target && (
+                          <span className="font-mono text-[11px] text-[var(--ui-text-muted)]">
+                            {target}
                           </span>
                         )}
-                        {/* **直す画面へ直接送る**（要件42）。行が分かる指摘は
-                          その 1 行に絞って開く。表の先頭を開いても、どの行かを
-                          利用者が探し直すことになる */}
                         {fix && (
-                          <Link
-                            to={fix.path}
-                            className="ml-auto whitespace-nowrap text-xs text-sky-700 hover:underline dark:text-sky-400"
-                          >
-                            {fix.label} →
-                          </Link>
+                          <span className="ml-auto inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-medium text-[var(--ui-accent)]">
+                            開く
+                            <Icon name="chevronRight" size={14} />
+                          </span>
                         )}
                       </div>
-                      <p className="mt-0.5">{issue.message}</p>
+                      <p className="mt-1 text-sm">{issue.message}</p>
+                    </>
+                  );
+                  const rowClass = `block px-3 py-2.5 transition-colors ${
+                    issue.severity === "ERROR"
+                      ? "border-l-[3px] border-l-[var(--state-error-text)]"
+                      : issue.severity === "WARNING"
+                        ? "border-l-[3px] border-l-[var(--state-warning-text)]"
+                        : "border-l-[3px] border-l-[var(--state-info-text)]"
+                  } hover:bg-[var(--ui-surface-subtle)]`;
+                  return (
+                    <li key={issue.id}>
+                      {fix ? (
+                        <Link to={fix.path} className={`${rowClass} text-inherit no-underline`}>
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className={rowClass}>{body}</div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
 
               <div className="flex items-center gap-2 text-sm">
-                <span className="text-slate-600 dark:text-slate-400">
+                <span className="text-[var(--ui-text-muted)]">
                   {issues.data.total !== null
                     ? `${issues.data.total.toLocaleString()} 件`
                     : `${issues.data.items.length} 件表示`}
@@ -415,17 +469,19 @@ export function ValidationPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => update({ page: String(page - 1) })}
-                    className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40 dark:border-slate-700"
+                    aria-label="前のページ"
+                    className="rounded border border-[var(--ui-border)] px-1.5 py-0.5"
                   >
-                    ‹
+                    <Icon name="chevronLeft" size={14} />
                   </button>
                   <button
                     type="button"
                     disabled={!issues.data.has_more}
                     onClick={() => update({ page: String(page + 1) })}
-                    className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40 dark:border-slate-700"
+                    aria-label="次のページ"
+                    className="rounded border border-[var(--ui-border)] px-1.5 py-0.5"
                   >
-                    ›
+                    <Icon name="chevronRight" size={14} />
                   </button>
                 </div>
               </div>
@@ -435,11 +491,11 @@ export function ValidationPage() {
       </div>
 
       {runs.data && runs.data.items.length > 1 && (
-        <details>
-          <summary className="cursor-pointer text-sm text-sky-700 dark:text-sky-400">
+        <details className="border-t border-[var(--ui-border)] pt-3">
+          <summary className="cursor-pointer text-sm text-[var(--ui-accent)]">
             実行履歴（{runs.data.items.length} 件）
           </summary>
-          <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+          <ul className="mt-2 space-y-1 text-xs text-[var(--ui-text-muted)]">
             {runs.data.items.map((item) => (
               <li key={item.id}>
                 #{item.id} {new Date(item.started_at).toLocaleString("ja-JP")} /{" "}
