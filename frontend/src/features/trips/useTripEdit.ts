@@ -18,6 +18,39 @@ export interface TripCopyResult {
   id_generation: { rule: string; attempts: number };
 }
 
+export interface TripFromStopsResult {
+  trip: TableRow;
+  stop_times: number;
+}
+
+/**
+ * 地図で選んだ停留所から便を作る。
+ *
+ * 停車時刻（到着・出発）は空欄で作られ、時刻は作成後に便編集で入れる。
+ * 便と停車はサーバ側で 1 トランザクションなので、失敗時に便だけ残らない。
+ */
+export function useCreateTripFromStops(datasetId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: {
+      trip_id: string;
+      route_pk: number;
+      service_pk: number;
+      trip_headsign?: string | null;
+      direction_id?: number | null;
+      shape_pk?: number | null;
+      stop_pks: number[];
+    }) =>
+      api.post<TripFromStopsResult>(`/api/datasets/${datasetId}/trips/from-stops`, payload),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.dataset(datasetId) }),
+        queryClient.invalidateQueries({ queryKey: ["dataset", datasetId, "references"] }),
+      ]),
+  });
+}
+
 export interface TimeShiftResult {
   dry_run: boolean;
   delta_seconds: number;

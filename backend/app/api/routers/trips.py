@@ -24,12 +24,50 @@ from app.api.schemas.trip_edit import (
     TimeShiftResponse,
     TripCopyRequest,
     TripCopyResponse,
+    TripFromStopsRequest,
+    TripFromStopsResponse,
     UpdateStopTimeRequest,
     UpdateStopTimeResponse,
 )
 from app.services import trip_edit_service
 
 router = APIRouter(prefix="/api/datasets", tags=["trip-edit"])
+
+
+@router.post(
+    "/{dataset_id}/trips/from-stops",
+    response_model=TripFromStopsResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="選んだ停留所から便を作る",
+    description=(
+        "地図で選んだ停留所の順に `stop_times`（`stop_sequence` は 1 起点）を持つ便を作る。"
+        "到着・出発時刻は空欄で作るため、作成後に便編集で入力する。"
+        "便と停車は 1 トランザクションで作り、途中で失敗したら便も残さない。"
+    ),
+    responses={
+        409: {"description": "DUPLICATE_GTFS_ID / DATASET_READONLY"},
+        422: {"description": "VALIDATION_ERROR（停留所が少ない・参照先なしなど）"},
+    },
+)
+def create_trip_from_stops(
+    payload: TripFromStopsRequest,
+    dataset: RequireDatasetEditGtfs,
+    auth: CurrentAuth,
+    db: DbSession,
+) -> TripFromStopsResponse:
+    result: dict[str, Any] = trip_edit_service.create_trip_from_stops(
+        db,
+        dataset,
+        trip_id=payload.trip_id,
+        route_pk=payload.route_pk,
+        service_pk=payload.service_pk,
+        stop_pks=payload.stop_pks,
+        trip_headsign=payload.trip_headsign,
+        direction_id=payload.direction_id,
+        shape_pk=payload.shape_pk,
+        actor=auth.user,
+    )
+    return TripFromStopsResponse.model_validate(result)
 
 
 @router.post(

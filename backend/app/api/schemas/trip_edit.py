@@ -169,6 +169,30 @@ class ReplaceStopTimesResponse(BaseModel):
     replaced: int = Field(description="置換前の件数")
 
 
+class TripFromStopsRequest(BaseModel):
+    """停留所を選んで便を作る API の入力。
+
+    停車時刻は作成しない（時刻は空欄のまま作る）。時刻は作成後に便編集で入れる。
+    """
+
+    trip_id: str = Field(min_length=1, max_length=255, description="便 ID")
+    route_pk: int = Field(description="路線の内部 pk")
+    service_pk: int = Field(description="運行日の内部 pk")
+    trip_headsign: str | None = Field(default=None, max_length=255, description="行先")
+    direction_id: int | None = Field(default=None, ge=0, le=1, description="方向（0/1）")
+    shape_pk: int | None = Field(default=None, description="割り当てる形状の内部 pk")
+    stop_pks: list[int] = Field(
+        min_length=2,
+        max_length=5000,
+        description="停車する停留所の内部 pk（選んだ順に stop_sequence を採番）",
+    )
+
+
+class TripFromStopsResponse(BaseModel):
+    trip: dict[str, Any]
+    stop_times: int = Field(description="作成した停車の件数")
+
+
 class StopLocationRequest(BaseModel):
     """地図ドラッグ用（API 設計 6-2）。
 
@@ -194,6 +218,8 @@ __all__ = [
     "TimeShiftWarning",
     "TripCopyRequest",
     "TripCopyResponse",
+    "TripFromStopsRequest",
+    "TripFromStopsResponse",
     "UpdateStopTimeRequest",
     "UpdateStopTimeResponse",
 ]

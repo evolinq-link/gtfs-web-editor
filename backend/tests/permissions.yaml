@@ -374,6 +374,9 @@ endpoints:
 
   # --- Trip / Stop / 運行日の編集（要件17 / 18 / 19 / 24）----------------------
   - method: POST
+    path: /api/datasets/{dataset_id}/trips/from-stops
+    roles: [editor, admin]
+  - method: POST
     path: /api/datasets/{dataset_id}/trips/{trip_pk}/copy
     roles: [editor, admin]
   - method: POST
