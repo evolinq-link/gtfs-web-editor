@@ -53,6 +53,28 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+describe("アカウントメニュー", () => {
+  it("Escape でメニューを閉じ、開くボタンへフォーカスを戻す", () => {
+    openAccountMenu();
+    const trigger = screen.getByRole("button", { name: /editor/ });
+    expect(screen.getByRole("button", { name: "ログアウト" })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("button", { name: "ログアウト" })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("メニュー外をクリックすると閉じる", () => {
+    openAccountMenu();
+    expect(screen.getByRole("button", { name: "ログアウト" })).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+
+    expect(screen.queryByRole("button", { name: "ログアウト" })).not.toBeInTheDocument();
+  });
+});
+
 describe("アカウントメニューの会社リンク", () => {
   it("既定では表示する", () => {
     openAccountMenu();
