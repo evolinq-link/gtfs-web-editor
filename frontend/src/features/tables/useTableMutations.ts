@@ -25,6 +25,8 @@ export interface ReferenceCount {
   /** cascade=親に従属 / detach=参照を外す / block=既定では拒否 */
   mode: string;
   cascade_allowed: boolean;
+  /** この参照先を消したときに DB の CASCADE で一緒に消える子孫の件数 */
+  downstream?: Record<string, number>;
 }
 
 export interface ReferencesResponse {

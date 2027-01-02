@@ -25,7 +25,13 @@ from app.models.gtfs.core import Stop, StopTime, Trip
 from app.models.gtfs.optional import Frequency
 from app.models.user import User
 from app.repositories import gtfs_repository
-from app.services import audit_service, dataset_service, gtfs_read_service, id_generator
+from app.services import (
+    audit_service,
+    dataset_service,
+    gtfs_read_service,
+    id_generator,
+    stop_time_order,
+)
 
 logger = get_logger(__name__)
 
@@ -373,6 +379,14 @@ def time_shift(
             "シフト後の時刻が負になる行があります。シフト量を見直してください。",
             details={"violations": violations, "delta_seconds": delta_seconds},
         )
+    if after_stop_sequence is not None:
+        # 途中から後ろだけをずらすと、境界の直前と直後で時刻が逆転しうる
+        stop_time_order.check_shift_boundary(
+            session,
+            trip_pk=trip_pk,
+            after_stop_sequence=after_stop_sequence,
+            delta_seconds=delta_seconds,
+        )
 
     rows = session.execute(
         select(
@@ -602,6 +616,16 @@ def update_stop_time(
                 },
             )
 
+    # 前後の停車と時刻が逆転しないことを、後続シフト後の値で確認する
+    stop_time_order.check_against_neighbors(
+        session,
+        trip_pk=trip_pk,
+        sequence=int(row.stop_sequence),
+        arrival=new_arrival,
+        departure=new_departure,
+        next_shift_seconds=delta_seconds if shift_following else 0,
+    )
+
     before = {
         "stop_sequence": int(row.stop_sequence),
         "arrival_time": format_time(original_arrival),
@@ -770,9 +794,20 @@ def replace_stop_times(
                 "各行に stop_pk を指定してください。",
                 details={"field": "stop_pk", "row": index},
             )
+        stop_time_order.check_span(
+            arrival=values.get("arrival_time"),
+            departure=values.get("departure_time"),
+            field="departure_time",
+            row=index,
+        )
         normalized = {column: values.get(column) for column in _stop_time_columns}
         normalized["extra_fields"] = values.get("extra_fields") or {}
         prepared.append(normalized)
+
+    stop_time_order.check_sequence_order(
+        (int(item["stop_sequence"]), item["arrival_time"], item["departure_time"])
+        for item in prepared
+    )
 
     before_count = (
         session.scalar(

@@ -32,7 +32,13 @@ from app.logging import get_logger
 from app.models.dataset import Dataset
 from app.models.user import User
 from app.repositories import gtfs_repository, references
-from app.services import audit_service, dataset_service, gtfs_read_service, id_suggest_service
+from app.services import (
+    audit_service,
+    dataset_service,
+    gtfs_read_service,
+    id_suggest_service,
+    stop_time_order,
+)
 
 logger = get_logger(__name__)
 
@@ -379,7 +385,7 @@ def references_of(
     info, _ = gtfs_read_service.resolve_table(dataset, table)
     gtfs_read_service.get_model_row(session, dataset, table, pk)
 
-    counts = references.count_references(session, info, pk)
+    counts = references.count_references(session, info, pk, include_downstream=True)
     blocking = references.blocking_references(counts, set())
 
     return {
@@ -433,6 +439,26 @@ def create_row(
                     "parent_table": info.parent_table,
                     "parent_pk": parent_pk,
                 },
+            )
+
+    # 新規 stop_time は末尾に追加されるため、直前の停車の出発時刻より前の
+    # 到着時刻を保存すると便内の時刻が逆行する。保存前に拒否する。
+    if info.name == "stop_times":
+        trip_pk = values.get("trip_pk")
+        sequence = values.get("stop_sequence")
+        if isinstance(trip_pk, int) and isinstance(sequence, int):
+            stop_time_order.check_against_neighbors(
+                session,
+                trip_pk=trip_pk,
+                sequence=sequence,
+                arrival=values.get("arrival_time"),
+                departure=values.get("departure_time"),
+                field_arrival=(
+                    "arrival_time" if values.get("arrival_time") is not None else "departure_time"
+                ),
+                field_departure=(
+                    "departure_time" if values.get("departure_time") is not None else "arrival_time"
+                ),
             )
 
     if info.gtfs_id_attr and info.gtfs_id_attr in values:
@@ -799,6 +825,18 @@ def update_row(
             details={"field": "stop_sequence"},
         )
     _check_row_integrity(info, row, values)
+    if info.name == "stop_times" and ("arrival_time" in values or "departure_time" in values):
+        arrival = values.get("arrival_time", row.arrival_time)
+        departure = values.get("departure_time", row.departure_time)
+        stop_time_order.check_against_neighbors(
+            session,
+            trip_pk=row.trip_pk,
+            sequence=int(row.stop_sequence),
+            arrival=arrival,
+            departure=departure,
+            field_arrival="arrival_time" if "arrival_time" in values else "departure_time",
+            field_departure="departure_time" if "departure_time" in values else "arrival_time",
+        )
     _validate_stop_parent(session, dataset.id, info, row, values)
     _reject_key_change(info, resolver.file_spec, row, values)
 
@@ -900,7 +938,15 @@ def delete_row(
         )
 
     auto_deleted = references.cascade_deleted_counts(session, info, pk, counts)
-    applied = references.apply_cascade(session, info, pk, counts, cascade)
+    try:
+        applied = references.apply_cascade(session, info, pk, counts, cascade)
+    except IntegrityError as exc:
+        # 連鎖指定が足りず、子の RESTRICT が残った場合も 500 にしない
+        raise ConflictError(
+            "参照が残っているため削除できませんでした。",
+            code="REFERENCED",
+            details={"table": info.name, "pk": pk},
+        ) from exc
     summary = _summarize(info, row)
     gtfs_id = _gtfs_id_of(info, row)
 

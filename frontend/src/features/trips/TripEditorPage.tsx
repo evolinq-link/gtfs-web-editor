@@ -417,6 +417,22 @@ function TripEditorPageContent() {
             });
           } else if (ApiError.is(error)) {
             message = describeError(error).message;
+            const details = error.details;
+            if (
+              details !== null &&
+              typeof details === "object" &&
+              !Array.isArray(details)
+            ) {
+              const field = (details as { field?: unknown }).field;
+              if (field === "arrival_time" || field === "departure_time") {
+                setEditing((previous) => {
+                  if (previous === null) return previous;
+                  return field === "arrival_time"
+                    ? { ...previous, errors: { ...previous.errors, arrival: message } }
+                    : { ...previous, errors: { ...previous.errors, departure: message } };
+                });
+              }
+            }
           } else {
             message = String(error);
           }

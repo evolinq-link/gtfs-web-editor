@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ListSkeleton } from "../../components/Skeleton";
 import type { TableRow, TableSpec } from "../../api/types";
 import { describeError } from "../../lib/errors";
+import { rowLabel } from "./referenceValue";
 import { useRowReferences } from "./useTableMutations";
 import type { ReferenceCount } from "./useTableMutations";
 
@@ -104,6 +105,20 @@ export function ConflictDialog({
 }
 
 // -----------------------------------------------------------------------------
+/**
+ * チェックした直接参照の先で一緒に消えるテーブルも `cascade` に含める。
+ * API は「何を消すか」をテーブル名で名指しさせる契約なので、画面が
+ * 見せている子孫（downstream）の名前を送る。
+ */
+function expandCascade(items: ReferenceCount[], selected: string[]): string[] {
+  const names = new Set(selected);
+  for (const item of items) {
+    if (!selected.includes(item.table)) continue;
+    for (const table of Object.keys(item.downstream ?? {})) names.add(table);
+  }
+  return [...names];
+}
+
 interface DeleteRowDialogProps {
   open: boolean;
   datasetId: number;
@@ -151,11 +166,9 @@ export function DeleteRowDialog({
     (item) => item.cascade_allowed && !cascade.includes(item.table),
   );
 
-  // GTFS ID を見出しに出す。値は JSON なので実行時の型で判断する
-  const idValue = spec.primary_gtfs_id ? row?.[spec.primary_gtfs_id] : undefined;
-  const label =
-    (typeof idValue === "string" || typeof idValue === "number" ? String(idValue) : "") ||
-    `#${row?.pk ?? ""}`;
+  // GTFS ID を見出しに出す。参照の展開形になっている表（calendar）でも
+  // 内部 pk ではなく service_id を出す
+  const label = row ? rowLabel(row, spec) : "";
 
   const disabledReason = undeletable.length
     ? `${undeletable.map((item) => item.table).join(" / ")} から参照されているため削除できません。`
@@ -171,7 +184,9 @@ export function DeleteRowDialog({
       destructive
       busy={busy}
       disabledReason={disabledReason}
-      onConfirm={() => onConfirm(cascade)}
+      onConfirm={() =>
+        onConfirm(expandCascade(references.data?.references ?? [], cascade))
+      }
       onCancel={onCancel}
     >
       {references.isPending && (
@@ -188,8 +203,15 @@ export function DeleteRowDialog({
               <ul className="mt-2 space-y-1 text-sm">
                 {references.data.references
                   .filter((item) => item.count > 0)
-                  .map((item) => (
-                    <li key={`${item.table}.${item.column}`} className="flex items-center gap-2">
+                  .map((item) => {
+                    const downstream = Object.entries(item.downstream ?? {}).filter(
+                      ([, count]) => count > 0,
+                    );
+                    return (
+                    <li
+                      key={`${item.table}.${item.column}`}
+                      className="flex flex-wrap items-center gap-2"
+                    >
                       {item.mode === "block" && item.cascade_allowed ? (
                         <label className="flex items-center gap-2">
                           <input
@@ -224,8 +246,21 @@ export function DeleteRowDialog({
                             : "この単位では削除できません"}
                         </span>
                       )}
+                      {downstream.length > 0 && (
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          さらに{" "}
+                          {downstream
+                            .map(
+                              ([name, count]) =>
+                                `${name} ${count.toLocaleString()} 件`,
+                            )
+                            .join("、")}
+                          も削除されます
+                        </span>
+                      )}
                     </li>
-                  ))}
+                    );
+                  })}
               </ul>
             </>
           )}

@@ -225,7 +225,8 @@ def test_gtfs_time_is_parsed_on_write(client: TestClient, dataset: Dataset) -> N
     """
     trip = client.get(url(dataset, "trips"), params={"trip_id": "T1"}).json()["items"][0]
     rows = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"]
-    target = rows[0]
+    # 途中の停車を 25:45 にすると次の停車（07:12）より後になるため末尾で確かめる
+    target = rows[-1]
 
     response = client.patch(
         url(dataset, f"stop-times/{target['pk']}"),
@@ -305,6 +306,51 @@ def test_create_requires_required_columns(client: TestClient, dataset: Dataset) 
 
     assert response.status_code == 422
     assert "missing_columns" in response.json()["error"]["details"]
+
+
+def test_update_rejects_duplicate_gtfs_id_on_existing_rows(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """既存行の GTFS ID 変更でも Dataset 内の一意性を守る（要件7）。
+
+    新規作成だけでなく更新でも重複を 409 DUPLICATE_GTFS_ID で拒否する。
+    拒否された行の ID は変わらない。
+    """
+    trips = client.get(url(dataset, "trips"), params={"page_size": 100}).json()["items"]
+    by_trip_id = {item["trip_id"]: item for item in trips}
+    first, second = by_trip_id["T1"], by_trip_id["T2"]
+
+    response = client.patch(
+        url(dataset, f"trips/{first['pk']}"),
+        json={"version": first["version"], "trip_id": second["trip_id"]},
+    )
+
+    assert response.status_code == 409, response.text
+    error = response.json()["error"]
+    assert error["code"] == "DUPLICATE_GTFS_ID"
+    assert error["details"]["column"] == "trip_id"
+    unchanged = client.get(url(dataset, f"trips/{first['pk']}")).json()
+    assert unchanged["trip_id"] == "T1"
+
+    # 他の GTFS ID 表でも同じ規則（stops）
+    stops = client.get(url(dataset, "stops"), params={"page_size": 100}).json()["items"]
+    by_stop_id = {item["stop_id"]: item for item in stops}
+    stop_response = client.patch(
+        url(dataset, f"stops/{by_stop_id['S1']['pk']}"),
+        json={"version": by_stop_id["S1"]["version"], "stop_id": "S2"},
+    )
+    assert stop_response.status_code == 409, stop_response.text
+    assert stop_response.json()["error"]["code"] == "DUPLICATE_GTFS_ID"
+
+    # services も同様
+    created = client.post(url(dataset, "services"), json={"service_id": "DUP_SERVICE"})
+    assert created.status_code == 201, created.text
+    service_response = client.patch(
+        url(dataset, f"services/{created.json()['pk']}"),
+        json={"version": created.json()["version"], "service_id": "WEEKDAY"},
+    )
+    assert service_response.status_code == 409, service_response.text
+    assert service_response.json()["error"]["code"] == "DUPLICATE_GTFS_ID"
 
 
 def test_create_rejects_duplicate_gtfs_id(client: TestClient, dataset: Dataset) -> None:
@@ -474,6 +520,35 @@ def test_update_stop_time_rejects_sequence_change(client: TestClient, dataset: D
 # =============================================================================
 # 削除と参照整合性（要件16）
 # =============================================================================
+def test_calendar_references_include_trips_using_the_service(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """calendar 行の削除確認に、その運行日を使う便を出す。
+
+    calendar は services と pk を共有する。便は services を参照しているため、
+    直接の参照だけを数えると「0 件」になり、便を残したまま曜日設定を消せて
+    しまう。
+    """
+    calendar = client.get(url(dataset, "calendar")).json()["items"][0]
+    assert calendar["service_id"]["service_id"] == "WEEKDAY"
+
+    response = client.get(url(dataset, f"calendar/{calendar['pk']}/references"))
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    by_table = {item["table"]: item for item in body["references"]}
+    assert by_table["trips"]["count"] == 2
+    assert by_table["trips"]["mode"] == "block"
+    assert body["deletable"] is False
+
+    blocked = client.delete(
+        url(dataset, f"calendar/{calendar['pk']}"), params={"version": calendar["version"]}
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "REFERENCED"
+    assert "trips" in blocked.json()["error"]["details"]["blocking"]
+
+
 def test_references_endpoint_lists_dependents(client: TestClient, dataset: Dataset) -> None:
     stop = find_stop(client, dataset, "S1")
 
@@ -574,8 +649,21 @@ def test_delete_trip_cascades_owned_stop_times(client: TestClient, dataset: Data
 
 
 def test_delete_route_requires_naming_trips(client: TestClient, dataset: Dataset) -> None:
-    """Route を消すには trips を名指しする必要がある（RESTRICT）。"""
+    """Route を消すには trips を名指しする必要がある（RESTRICT）。
+
+    連鎖削除の確認画面と結果には、便の下で一緒に消える stop_times の件数も
+    含める（直接参照だけでは「何が消えるか」が足りない）。
+    """
     route = client.get(url(dataset, "routes")).json()["items"][0]
+    trips = client.get(url(dataset, "trips")).json()["items"]
+    stop_time_count = sum(
+        len(client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"])
+        for trip in trips
+    )
+
+    references = client.get(url(dataset, f"routes/{route['pk']}/references")).json()
+    by_table = {item["table"]: item for item in references["references"]}
+    assert by_table["trips"]["downstream"]["stop_times"] == stop_time_count
 
     blocked = client.delete(
         url(dataset, f"routes/{route['pk']}"), params={"version": route["version"]}
@@ -589,6 +677,35 @@ def test_delete_route_requires_naming_trips(client: TestClient, dataset: Dataset
     )
     assert allowed.status_code == 200, allowed.text
     assert allowed.json()["cascaded"]["trips"] > 0
+    assert allowed.json()["cascaded"]["stop_times"] == stop_time_count
+
+
+def test_delete_agency_with_cascade_removes_downstream_rows(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """事業者の連鎖削除は、選択した routes の下の trips / stop_times まで消す。
+
+    画面は references の downstream を見て必要なテーブル名を cascade に含める。
+    ここでは API から同じ名前を渡し、結果の件数と実データが一致することを見る。
+    """
+    agency = client.get(url(dataset, "agency")).json()["items"][0]
+    references = client.get(url(dataset, f"agency/{agency['pk']}/references")).json()
+    cascade_names: set[str] = set()
+    for item in references["references"]:
+        if item["count"] > 0 and item["mode"] == "block":
+            cascade_names.add(item["table"])
+            cascade_names.update(item["downstream"].keys())
+
+    response = client.delete(
+        url(dataset, f"agency/{agency['pk']}"),
+        params={"version": agency["version"], "cascade": ",".join(sorted(cascade_names))},
+    )
+
+    assert response.status_code == 200, response.text
+    cascaded = response.json()["cascaded"]
+    assert cascaded["routes"] == 1
+    assert cascaded["trips"] == 2
+    assert cascaded["stop_times"] == 6
 
 
 # =============================================================================
@@ -699,7 +816,7 @@ def test_update_stop_time_with_parent_version(client: TestClient, dataset: Datas
 def test_update_stop_time_keeps_24h_plus(client: TestClient, dataset: Dataset) -> None:
     """24 時間超をそのまま保存できる（要件11）。"""
     trip = client.get(url(dataset, "trips"), params={"trip_id": "eq:T2"}).json()["items"][0]
-    stop_time = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"][0]
+    stop_time = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"][-1]
 
     body = client.patch(
         url(dataset, f"stop-times/{stop_time['pk']}"),
@@ -708,6 +825,69 @@ def test_update_stop_time_keeps_24h_plus(client: TestClient, dataset: Dataset) -
 
     assert body["arrival_time"] == "25:45:00"
     assert body["departure_time"] == "26:00:00"
+
+
+def test_update_stop_time_rejects_time_reversal_with_neighbors(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """便内の停車順で時刻が逆行する変更を保存時に拒否する（要件11 / 18）。"""
+    trip = client.get(url(dataset, "trips"), params={"trip_id": "eq:T1"}).json()["items"][0]
+    points = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"]
+    second = points[1]
+
+    # 前の停車（07:00）より前の到着
+    before_previous = client.patch(
+        url(dataset, f"stop-times/{second['pk']}"),
+        json={
+            "version": trip["version"],
+            "arrival_time": "06:50:00",
+            "departure_time": "06:50:00",
+        },
+    )
+    assert before_previous.status_code == 422, before_previous.text
+    assert before_previous.json()["error"]["details"]["field"] == "arrival_time"
+    assert (
+        client.get(url(dataset, f"stop-times/{second['pk']}")).json()["arrival_time"] == "07:05:00"
+    )
+
+    # 次の停車（07:12）より後の出発
+    after_next = client.patch(
+        url(dataset, f"stop-times/{second['pk']}"),
+        json={
+            "version": trip["version"],
+            "arrival_time": "07:06:00",
+            "departure_time": "07:20:00",
+        },
+    )
+    assert after_next.status_code == 422, after_next.text
+    assert after_next.json()["error"]["details"]["field"] == "departure_time"
+    unchanged = client.get(url(dataset, f"stop-times/{second['pk']}")).json()
+    assert unchanged["departure_time"] == "07:05:00"
+
+
+def test_create_stop_time_rejects_time_before_previous_stop(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """末尾に追加する停車も、直前の停車の出発より前の到着は保存できない。"""
+    trip = client.get(url(dataset, "trips"), params={"trip_id": "eq:T1"}).json()["items"][0]
+    stop = find_stop(client, dataset, "S1")
+
+    response = client.post(
+        url(dataset, "stop-times"),
+        json={
+            "version": trip["version"],
+            "trip_id_pk": trip["pk"],
+            "stop_id_pk": stop["pk"],
+            "stop_sequence": 100,
+            "arrival_time": "07:00:00",
+            "departure_time": "07:00:00",
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "arrival_time"
+    after = client.get(url(dataset, f"trips/{trip['pk']}/stop-times")).json()["items"]
+    assert len(after) == 3
 
 
 def test_update_stop_time_rejects_departure_before_arrival(
