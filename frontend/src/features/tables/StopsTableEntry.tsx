@@ -635,7 +635,7 @@ export function StopsTableEntry({
                 >
                   {column.label}
                   {column.required && (
-                    <span className="ml-0.5 text-rose-600 dark:text-rose-400" aria-label="必須">
+                    <span className="ml-0.5 text-rose-700 dark:text-rose-400" aria-label="必須">
                       *
                     </span>
                   )}

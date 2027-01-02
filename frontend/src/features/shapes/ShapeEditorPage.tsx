@@ -1412,7 +1412,7 @@ function SaveDialog({
           />
           <span>
             <span
-              className={`font-medium ${!hasTrips ? "text-slate-400 dark:text-slate-600" : ""}`}
+              className={`font-medium ${!hasTrips ? "text-slate-400 dark:text-slate-400" : ""}`}
             >
               新しい形状を作る{hasTrips ? "（推奨）" : ""}
             </span>

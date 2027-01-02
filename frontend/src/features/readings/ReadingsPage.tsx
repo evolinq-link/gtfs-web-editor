@@ -512,12 +512,12 @@ export function ReadingsPage() {
                 >
                   <td className="px-2 py-1 text-center">
                     {row.severity === "ERROR" && (
-                      <span className="text-rose-600 dark:text-rose-400" title="必須">
+                      <span className="text-rose-700 dark:text-rose-400" title="必須">
                         ✖
                       </span>
                     )}
                     {row.severity === "WARNING" && (
-                      <span className="text-amber-600 dark:text-amber-400" title="推奨">
+                      <span className="text-amber-800 dark:text-amber-300" title="推奨">
                         ⚠
                       </span>
                     )}
@@ -575,7 +575,7 @@ export function ReadingsPage() {
                       <span className="text-emerald-600 dark:text-emerald-400">✓</span>
                     )}
                     {state === "error" && (
-                      <span className="text-rose-600 dark:text-rose-400">!</span>
+                      <span className="text-rose-700 dark:text-rose-400">!</span>
                     )}
                     {state === "idle" && drafts[key] !== undefined && (
                       <span className="text-slate-400">…</span>
@@ -653,8 +653,8 @@ function TargetPicker({
               <span
                 className={
                   target.severity_if_missing === "ERROR"
-                    ? "text-rose-600 dark:text-rose-400"
-                    : "text-amber-600 dark:text-amber-400"
+                    ? "text-rose-700 dark:text-rose-400"
+                    : "text-amber-800 dark:text-amber-300"
                 }
               >
                 {count ?? "…"}

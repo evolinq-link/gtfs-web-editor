@@ -22,6 +22,7 @@ import { CreateShapeForTripDialog } from "../shapes/CreateShapeForTripDialog";
 import { CopyTripDialog } from "../trips/CopyTripDialog";
 import { HolidayBulkDialog } from "../services/HolidayBulkDialog";
 import { DataTable } from "./DataTable";
+import { referenceLabel } from "./referenceValue";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../i18n/context";
 import { ConflictDialog, DeleteRowDialog } from "./RowEditDialogs";
@@ -151,6 +152,32 @@ function toCsv(
       .join(","),
   );
   return [header, ...body].join("\r\n");
+}
+
+/**
+ * 新規行の自動提案バナーに出す参照先の表示名。
+ *
+ * **内部 pk を画面に出さない。** `routes.agency_id` の提案は `agency_id`
+ * ではなく `agency` テーブルの pk なので、そのまま出すと「事業者 = 18」に
+ * なる。参照先の行を引いて、表と同じ規則（名前 + ID）で表示する。
+ */
+function SuggestedReferenceLabel({
+  datasetId,
+  table,
+  targetSpec,
+  pk,
+}: {
+  datasetId: number;
+  table: string;
+  targetSpec: TableSpec | undefined;
+  pk: number;
+}) {
+  const row = useTableRow(datasetId, targetSpec?.resource, table, pk);
+  if (row.data) {
+    return <>{referenceLabel(row.data, targetSpec)}</>;
+  }
+  if (row.isError) return <>（参照先を取得できません）</>;
+  return <>…</>;
 }
 
 export function TableViewerPage() {
@@ -372,15 +399,12 @@ export function TableViewerPage() {
   }, [creatingNew, suggestedValues, applySuggestion]);
 
   const suggestedNote = useMemo(() => {
-    const names = Object.keys(suggestedValues);
-    if (names.length === 0) return null;
-    const shown = names
-      .map(
-        (name) =>
-          `${spec?.columns.find((column) => column.name === name)?.label ?? name} = ${suggestedValues[name]}`,
-      )
-      .join(" / ");
-    return `自動で入れた値: ${shown}。上書きできます。`;
+    if (!spec) return [];
+    return Object.entries(suggestedValues).map(([name, value]) => ({
+      name,
+      value,
+      column: spec.columns.find((column) => column.name === name),
+    }));
   }, [suggestedValues, spec]);
 
   // --- 位置を地図から選ぶ（要件19）------------------------------------------
@@ -1132,7 +1156,32 @@ export function TableViewerPage() {
           {creatingNew ? "行を追加しています。" : "1 行を編集しています。"}
           {/* **自動で入れた値であることを明かす。** 黙って入っていると
               「既にある値」と誤解され、そのまま保存されうる（UI 設計 1-10） */}
-          {creatingNew && suggestedNote !== null && <> {suggestedNote}</>}
+          {creatingNew && suggestedNote.length > 0 && (
+            <span>
+              {" "}自動で入れた値:{" "}
+              {suggestedNote.map((entry, index) => (
+                <span key={entry.name}>
+                  {index > 0 && " / "}
+                  {entry.column?.label ?? entry.name} ={" "}
+                  {entry.column?.references &&
+                  entry.column.reference_table &&
+                  /^\d+$/.test(entry.value) ? (
+                    <SuggestedReferenceLabel
+                      datasetId={datasetId}
+                      table={entry.column.reference_table}
+                      targetSpec={specsQuery.data?.tables.find(
+                        (item) => item.table === entry.column?.reference_table,
+                      )}
+                      pk={Number(entry.value)}
+                    />
+                  ) : (
+                    entry.value
+                  )}
+                </span>
+              ))}
+              。上書きできます。
+            </span>
+          )}
           <SaveModeNotice mode="row" creating={creatingNew} extra="検索・絞り込み・ページ移動は保存または取消の後にできます。" />
           <button type="button" disabled={!canSave} onClick={() => saveDraft()} className="ml-auto rounded bg-sky-700 px-3 py-1.5 text-white disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-200">{creatingNew ? "作成" : "保存"}</button>
           <button type="button" disabled={saving} onClick={requestCancelEdit} className="rounded border border-current px-3 py-1.5">取消</button>

@@ -161,7 +161,7 @@ export function DatasetLayout() {
     isCurrentSection(location.pathname, datasetId, RESIDENTS_PATHS);
 
   const linkClass = ({ isActive, isPending }: { isActive: boolean; isPending: boolean }) =>
-    `flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
+    `flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${
       isActive
         ? "bg-sky-50 font-semibold text-sky-700 dark:bg-sky-950 dark:text-sky-300"
         : isPending
@@ -335,7 +335,7 @@ export function DatasetLayout() {
                           <span
                             className={
                               count === 0
-                                ? "text-slate-400 dark:text-slate-600"
+                                ? "text-slate-400 dark:text-slate-400"
                                 : ""
                             }
                           >
@@ -354,8 +354,8 @@ export function DatasetLayout() {
           </nav>
         </details>
         </div>
-        <div className="dataset-sidebar-footer sticky bottom-0 mt-4 border-t border-slate-200 bg-white px-2 py-2 dark:border-slate-700 dark:bg-slate-900">
-          <p className="hidden text-xs text-slate-700 dark:text-slate-300 lg:block">項目が多い場合はメニュー内をスクロール</p>
+        <div className="dataset-sidebar-footer border-t border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">メニュー内をスクロール可</p>
           <Link to="/manual" className="text-sm font-medium text-sky-800 underline dark:text-sky-300">使い方ガイド</Link>
         </div>
       </aside>

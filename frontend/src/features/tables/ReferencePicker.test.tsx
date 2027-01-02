@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,5 +91,30 @@ describe("ReferencePicker", () => {
     expect(await screen.findByDisplayValue("おおたシティバス")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("#18")).toBeNull();
     expect(screen.queryByText(/#18/)).toBeNull();
+  });
+
+  it("候補取得中は「該当なし」ではなく検索中を表示する", async () => {
+    const resolvers: Array<() => void> = [];
+    apiGet.mockImplementation((path) => {
+      if (path.endsWith("/api/spec/tables")) {
+        return Promise.resolve({ profile: "gtfs_jp_4", tables: [agencySpec()] });
+      }
+      return new Promise((resolve) => {
+        resolvers.push(() => resolve({ items: [] }));
+      });
+    });
+    renderPicker();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const input = screen.getByRole("textbox");
+    fireEvent.click(input);
+    expect(await screen.findByText("検索中…")).toBeInTheDocument();
+    expect(screen.queryByText(/該当なし/)).toBeNull();
+
+    act(() => {
+      for (const resolve of resolvers) resolve();
+    });
+    expect(await screen.findByText(/該当なし/)).toBeInTheDocument();
   });
 });

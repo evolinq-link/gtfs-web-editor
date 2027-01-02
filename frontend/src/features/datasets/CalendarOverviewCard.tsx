@@ -255,7 +255,7 @@ export function CalendarOverviewCard({
         <h2 className="text-sm font-semibold">運行日カレンダー</h2>
         {/* **祝日は日付を赤字で表す。** 運行するかどうかとは別の情報なので、
             マスの色（運行 / 運休）を変えず、日付の色と名前だけで示す */}
-        <span className="text-xs text-rose-700 dark:text-rose-400">祝日は日付を赤字で表示</span>
+        <span className="text-xs text-rose-800 dark:text-rose-300">祝日は日付を赤字で表示</span>
         {holidays.isError && (
           <span className="text-xs text-amber-700 dark:text-amber-400">
             （
@@ -377,7 +377,7 @@ export function CalendarOverviewCard({
                     index === 5
                       ? "text-sky-700 dark:text-sky-400"
                       : index === 6
-                        ? "text-rose-700 dark:text-rose-400"
+                        ? "text-rose-800 dark:text-rose-300"
                         : ""
                   }`}
                 >
@@ -426,7 +426,7 @@ export function CalendarOverviewCard({
                           別の軸の情報なので、マスの色は変えず数字だけ赤くする */}
                       <span
                         className={`font-medium ${
-                          holiday ? "text-rose-700 dark:text-rose-400" : ""
+                          holiday ? "text-rose-800 dark:text-rose-300" : ""
                         }`}
                       >
                         {Number(key.slice(6, 8))}
@@ -443,7 +443,7 @@ export function CalendarOverviewCard({
                     {/* **色だけで区別しない。** 祝日は名前も出す（読み上げにも残る） */}
                     {holiday && (
                       <span
-                        className="mt-0.5 block truncate text-[11px] text-rose-700 dark:text-rose-400"
+                        className="mt-0.5 block truncate text-[11px] text-rose-800 dark:text-rose-300"
                         title={holiday.name}
                       >
                         {holiday.name}
@@ -501,7 +501,7 @@ export function CalendarOverviewCard({
               {selected.slice(0, 4)}/{selected.slice(4, 6)}/{selected.slice(6, 8)}
             </strong>
             {holidayByDate.get(selected) && (
-              <span className="text-rose-700 dark:text-rose-400">
+              <span className="text-rose-800 dark:text-rose-300">
                 祝日: {holidayByDate.get(selected)?.name}
               </span>
             )}

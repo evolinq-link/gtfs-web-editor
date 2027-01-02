@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { api } from "../../api/client";
 import type { TableListResponse, TableRow, TableSpec } from "../../api/types";
+import { useImeGuard } from "../../lib/imeEnter";
 import { useFloatingDropdownStyle } from "../../lib/useFloatingDropdownStyle";
 import { useTableSpecs } from "./useTableData";
 
@@ -94,6 +95,7 @@ export function ReferencePicker({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const ime = useImeGuard();
   const boxRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -111,14 +113,24 @@ export function ReferencePicker({
   );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(keyword), DEBOUNCE_MS);
+    const timer = window.setTimeout(() => setDebounced(keyword.trim()), DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [keyword]);
+
+  /** 入力を閉じるときに検索語も戻す（次に開いたとき古い候補・語が残らない）。 */
+  const closePicker = useCallback(() => {
+    setOpen(false);
+    setKeyword("");
+    setDebounced("");
+    setLoading(false);
+    setError(false);
+  }, []);
 
   // 候補の取得。**開いている間だけ引く**（表を開いただけで叩かない）
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
+    let active = true;
     setLoading(true);
     setRows([]);
     setError(false);
@@ -136,15 +148,22 @@ export function ReferencePicker({
         signal: controller.signal,
       })
       .then((response) => {
-        if (!controller.signal.aborted) setRows(response.items.filter((row) => row.pk !== excludePk));
+        if (!active || controller.signal.aborted) return;
+        setRows(response.items.filter((row) => row.pk !== excludePk));
       })
       .catch((cause: unknown) => {
+        if (!active || controller.signal.aborted) return;
         if (cause instanceof DOMException && cause.name === "AbortError") return;
         setError(true);
       })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .finally(() => {
+        if (active && !controller.signal.aborted) setLoading(false);
+      });
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [open, debounced, datasetId, table, spec?.resource, spec?.primary_gtfs_id, candidateType, excludePk]);
 
   // 外側をクリックしたら閉じる（選ばずに離れられるように）
@@ -158,11 +177,11 @@ export function ReferencePicker({
       const target = event.target as Node;
       if (boxRef.current?.contains(target)) return;
       if (listRef.current?.contains(target)) return;
-      setOpen(false);
+      closePicker();
     };
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [open]);
+  }, [open, closePicker]);
 
   /**
    * 選んだ行の表示名。
@@ -223,8 +242,7 @@ export function ReferencePicker({
       name && name !== id ? (id ? name + " / " + id : name) : id || name || "（名称未設定）",
     );
     onChange(next);
-    setKeyword("");
-    setOpen(false);
+    closePicker();
     onCommit?.(next);
   };
 
@@ -242,6 +260,8 @@ export function ReferencePicker({
         ? ""
         : (pickedLabel ?? valueLabel ?? resolvedLabel ?? "（選択済み）")
       : value;
+  // 入力中（デバウンス待ちを含む）は「該当なし」を出さない。古い候補も隠す
+  const searching = open && (loading || keyword.trim() !== debounced);
 
   return (
     <div ref={boxRef} className="relative inline-block">
@@ -253,16 +273,25 @@ export function ReferencePicker({
         autoFocus={autoFocus}
         value={open ? keyword : shownValue}
         title={!open ? shownValue : undefined}
+        onCompositionEnd={ime.onCompositionEnd}
         onChange={(event) => {
-          setKeyword(event.target.value);
+          const next = event.target.value;
+          if (!open || next.trim() !== debounced) setLoading(true);
+          setKeyword(next);
           setOpen(true);
         }}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (!open) {
+            setOpen(true);
+            setLoading(true);
+          }
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();
             if (!open) {
               setOpen(true);
+              setLoading(true);
             } else if (rows.length > 0) {
               setActiveIndex((index) => Math.min(index + 1, rows.length - 1));
             }
@@ -275,11 +304,12 @@ export function ReferencePicker({
           }
           if (event.key === "Escape" && open) {
             event.stopPropagation();
-            setOpen(false);
-            setKeyword("");
+            closePicker();
             return;
           }
           if (event.key === "Enter") {
+            // 日本語変換の確定 Enter を「候補の選択」に使わない
+            if (!ime.isCommitKey(event)) return;
             const activeRow = open ? rows[activeIndex] : undefined;
             if (activeRow) {
               event.preventDefault();
@@ -291,7 +321,7 @@ export function ReferencePicker({
             if (open && keyword && emit === "gtfs_id") {
               event.preventDefault();
               onChange(keyword);
-              setOpen(false);
+              closePicker();
               onCommit?.(keyword);
             }
           }
@@ -299,7 +329,7 @@ export function ReferencePicker({
         placeholder={spec ? `${spec.label}を検索` : "検索"}
         aria-expanded={open}
         aria-label={spec ? `${spec.label}を選ぶ` : "参照先を選ぶ"}
-        className="w-56 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="w-44 max-w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
       />
 
       {open &&
@@ -311,16 +341,17 @@ export function ReferencePicker({
             className="z-20 overflow-y-auto rounded border border-slate-300 bg-white py-1 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
             role="listbox"
           >
-            {loading && <li className="px-2 py-1 text-slate-500">検索中…</li>}
-            {error && (
+            {searching && <li className="px-2 py-1 text-slate-500">検索中…</li>}
+            {!searching && error && (
               <li className="px-2 py-1 text-rose-700 dark:text-rose-400">
                   候補を取得できませんでした。
                   {emit === "gtfs_id" && "ID を直接入力できます。"}
               </li>
             )}
-            {!loading && !error && rows.length === 0 && (
+            {!searching && !error && rows.length === 0 && (
               <li className="px-2 py-1 text-slate-500">
                 該当なし
+                {keyword.trim() && `（「${keyword.trim()}」）`}
                 {spec && spec.keyword_search_columns.length > 0 && (
                   <span className="block text-slate-400">
                     検索対象: {spec.keyword_search_columns.join(" / ")}
@@ -328,7 +359,7 @@ export function ReferencePicker({
                 )}
               </li>
             )}
-            {rows.map((row, index) => {
+            {!searching && !error && rows.map((row, index) => {
               const { id, name } = labelOf(row, spec);
               const primary =
                 (spec?.display_is_name === false ? id : name || id) ||

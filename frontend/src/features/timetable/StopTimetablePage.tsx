@@ -53,7 +53,7 @@ function HourTable({ patterns }: { patterns: DayPattern[] }) {
                       >
                         {String(d.minute).padStart(2, "0")}
                         {d.note_symbol && (
-                          <sup className="text-amber-600 dark:text-amber-400">
+                          <sup className="text-amber-800 dark:text-amber-300">
                             {d.note_symbol}
                           </sup>
                         )}

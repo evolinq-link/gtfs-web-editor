@@ -45,7 +45,7 @@ export function DatasetSwitcher({ datasetId }: { datasetId: number }) {
   }
   if (summary.isError || !summary.data) {
     return (
-      <span className="text-sm text-rose-600 dark:text-rose-400">
+      <span className="text-sm text-rose-700 dark:text-rose-400">
         Dataset #{datasetId}
       </span>
     );
