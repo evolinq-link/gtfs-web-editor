@@ -650,7 +650,7 @@ function EditCell({
         : column.enum_values.length > 0
           ? "min-w-[4.5rem]"
           : column.type === "time"
-            ? "min-w-[6.5rem]"
+            ? "min-w-[6rem]"
             : "min-w-[5.5rem]";
 
   return (
@@ -767,10 +767,10 @@ export function DataTable({
   onStartEdit,
   onChangeCell,
   onSave,
-  canSave = true,
+  canSave: _canSave = true,
   onCancelEdit,
   onRequestDelete,
-  saving = false,
+  saving: _saving = false,
   creating = false,
   editReason = null,
   onPickLocation = null,
@@ -817,6 +817,9 @@ export function DataTable({
     spec.table === "trips" ||
     spec.table === "routes" ||
     spec.table === "services";
+  // 編集中は上部バナーに保存／取消があるため、行の操作列は隠す。
+  // 横に広い表でも入力欄とボタンが画面外へ押し出されないようにする。
+  const showActionColumn = hasActionColumn && edit === null;
   // 最初の編集可能な列。編集開始時にここへフォーカスを置く
   const firstEditableIndex = columns.findIndex((column) => column.editable && (creating || !column.key_locked));
   const sortKeys = sort ? sort.split(",") : [];
@@ -933,7 +936,7 @@ export function DataTable({
                 </th>
               );
             })}
-            {hasActionColumn && (
+            {showActionColumn && (
               <th
                 scope="col"
                 className="w-px whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right font-medium dark:border-slate-800"
@@ -991,32 +994,6 @@ export function DataTable({
                   </td>
                 ),
               )}
-              {hasActionColumn && (
-                <td className="whitespace-nowrap bg-sky-50 px-1 py-1 text-right align-top dark:bg-sky-950">
-                  {spec.editable && (
-                    <span className="inline-flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onSave?.()}
-                        disabled={!canSave || saving || Object.keys(edit.errors).length > 0}
-                        title="Enter でも作成できます"
-                        className="rounded bg-sky-600 px-1.5 py-0.5 text-xs text-white disabled:opacity-50"
-                      >
-                        {saving ? "作成中…" : "作成"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onCancelEdit?.()}
-                        disabled={saving}
-                        title="Esc でも取消できます"
-                        className="rounded border border-slate-300 px-1.5 py-0.5 text-xs dark:border-slate-700"
-                      >
-                        取消
-                      </button>
-                    </span>
-                  )}
-                </td>
-              )}
             </tr>
           )}
 
@@ -1024,7 +1001,7 @@ export function DataTable({
             <SkeletonRows
               rows={6}
               columns={Math.max(
-                columns.length + (selectable ? 1 : 0) + (hasActionColumn ? 1 : 0),
+                columns.length + (selectable ? 1 : 0) + (showActionColumn ? 1 : 0),
                 1,
               )}
             />
@@ -1033,7 +1010,7 @@ export function DataTable({
             <tr>
               <td
                 colSpan={Math.max(
-                  columns.length + (selectable ? 1 : 0) + (hasActionColumn ? 1 : 0),
+                  columns.length + (selectable ? 1 : 0) + (showActionColumn ? 1 : 0),
                   1,
                 )}
                 className="px-2 py-6 text-center text-slate-500 dark:text-slate-400"
@@ -1129,35 +1106,9 @@ export function DataTable({
                     </td>
                   ),
                 )}
-                {hasActionColumn && (
+                {showActionColumn && (
                   <td className="whitespace-nowrap px-1 py-1 text-right align-top">
-                    {editing ? (
-                      spec.editable && (
-                        <span className="inline-flex gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onSave?.()}
-                            disabled={
-                              !canSave || saving || Object.keys(edit.errors).length > 0
-                            }
-                            className="rounded bg-sky-600 px-1.5 py-0.5 text-xs text-white disabled:opacity-50"
-                            title="Enter でも保存できます"
-                          >
-                            {saving ? "保存中…" : "保存"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onCancelEdit?.()}
-                            disabled={saving}
-                            title="Esc でも取消できます"
-                            className="rounded border border-slate-300 px-1.5 py-0.5 text-xs dark:border-slate-700"
-                          >
-                            取消
-                          </button>
-                        </span>
-                      )
-                    ) : (
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
                         {spec.editable && (
                           <>
                             <button
@@ -1276,8 +1227,7 @@ export function DataTable({
                               ⚠
                             </span>
                           ) : null)}
-                      </span>
-                    )}
+                    </span>
                   </td>
                 )}
               </tr>

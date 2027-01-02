@@ -68,6 +68,8 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   // `/datasets/:ds/...` の配下でだけ埋まる（React Router がルート階層全体の
   // params をマージするため、この祖先コンポーネントからでも読める）
   const { ds } = useParams<{ ds?: string }>();
@@ -99,6 +101,34 @@ export function AppShell() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [feedbackOpen]);
+
+  // **開いたメニューを残さない。** Esc とメニュー外クリックで閉じる。
+  // 開いたままだと下の「列」ボタンなどに重なり、操作を妨げる。
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!accountRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setMenuOpen(false);
+      accountButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [menuOpen]);
+
+  // ページ移動でも開きっぱなしにしない
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname, location.search]);
 
   // 管理者・編集者が MFA 未設定なら、まず MFA 設定へ誘導する。
   // API 側でも特権操作は 403 になるため、画面だけ先回りする。
@@ -222,11 +252,13 @@ export function AppShell() {
           <div className="header-account ml-auto flex min-w-0 items-center gap-2">
             <LanguagePicker />
             {/* Job バッジ（UI 設計 1-8）は M4 で追加する */}
-            <div className="relative">
+            <div className="relative" ref={accountRef}>
               <button
+                ref={accountButtonRef}
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-expanded={menuOpen}
+                aria-haspopup="true"
                 className="flex items-center gap-1.5 rounded px-2 py-1 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <span className="account-avatar" aria-hidden="true">{user?.username?.slice(0, 1).toUpperCase() ?? "…"}</span>
@@ -235,7 +267,7 @@ export function AppShell() {
               </button>
 
               {menuOpen && (
-                <div className="account-menu absolute right-0 z-10 mt-2 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-md dark:border-slate-700 dark:bg-slate-900">
+                <div className="account-menu absolute right-0 z-30 mt-2 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-md dark:border-slate-700 dark:bg-slate-900">
                   <Link
                     to="/account/password"
                     onClick={() => setMenuOpen(false)}

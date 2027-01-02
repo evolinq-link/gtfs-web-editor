@@ -196,7 +196,7 @@ body {
   border-radius: .5rem;
   background: var(--ui-surface);
 }
-.table-workspace-scroll input.reference-picker-input { width: 7rem; }
+.table-workspace-scroll input.reference-picker-input { width: 6rem; }
 .table-workspace-pagination {
   flex-shrink: 0;
   margin-top: auto;
