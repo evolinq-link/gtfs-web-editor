@@ -134,8 +134,10 @@ test("AC-14: 形状を画面で編集し、選んだ便だけに保存できる"
     // 保存した形状を開き直し、点を消して上書きできる
     await page.goto(`${datasetPath}/shapes/${created.pk}`);
     await expect(count(saved.length)).toBeVisible();
+    const mapAfterReload = await page.locator(".leaflet-container").boundingBox();
+    if (!mapAfterReload) throw new Error("地図が表示されていません");
     await mode("削除");
-    await page.mouse.click(map.x + 80, map.y + map.height - 80);
+    await page.mouse.click(mapAfterReload.x + 80, mapAfterReload.y + mapAfterReload.height - 80);
     await expect(count(saved.length - 1)).toBeVisible();
     await save.click();
     await dialog.getByRole("radio", { name: /この形状を上書きする/ }).check();
