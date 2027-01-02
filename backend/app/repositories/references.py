@@ -16,7 +16,8 @@ DB と方針がずれたときにアプリだけが正しいつもりで動く�
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -105,6 +106,9 @@ class ReferenceCount:
     reference: IncomingReference
     count: int
     cascade_allowed: bool
+    # この参照先を消したときに DB の CASCADE で一緒に消える子孫の件数。
+    # 例: route → trips を連鎖削除すると stop_times も消える。
+    downstream: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         target = TABLES.get(self.reference.table)
@@ -115,7 +119,78 @@ class ReferenceCount:
             "count": self.count,
             "mode": self.reference.mode,
             "cascade_allowed": self.cascade_allowed,
+            "downstream": dict(self.downstream),
         }
+
+
+def cascade_descendants(
+    session: Session,
+    table: str,
+    pks: Iterable[int],
+    *,
+    include_cascade_allowed_blocks: bool = False,
+) -> dict[str, int]:
+    """渡した行を消すときに、DB の ON DELETE CASCADE で連鎖して消える件数。
+
+    削除ダイアログの「その先も消える」表示と、削除結果の `cascaded`・
+    行数キャッシュの更新に使う。途中の行を消すのは RESTRICT 側の
+    明示的な連鎖（`apply_cascade`）であり、ここでは DB が自動で消す
+    CASCADE の子孫だけを数える。
+
+    `include_cascade_allowed_blocks=True` は削除確認の表示用。明示的に
+    連鎖して消してよい RESTRICT の子（例: routes の trips）も辿り、
+    その先で消える stop_times まで件数を出す。実際の削除は呼び出し側が
+    名指ししたテーブルだけを消す（`apply_cascade`）ので、ここで数えた
+    テーブル名を `cascade` に含める必要がある。
+    """
+    if table not in TABLES:
+        return {}
+    initial = {int(pk) for pk in pks if pk is not None}
+    if not initial:
+        return {}
+
+    result: dict[str, int] = {}
+    seen: dict[str, set[int]] = {table: set(initial)}
+    frontier: dict[str, set[int]] = {table: set(initial)}
+
+    while frontier:
+        next_frontier: dict[str, set[int]] = {}
+        for parent_table, parent_pks in frontier.items():
+            for reference in incoming_references(parent_table):
+                if not (
+                    reference.mode == "cascade"
+                    or (
+                        include_cascade_allowed_blocks
+                        and reference.mode == "block"
+                        and _cascade_allowed(reference, parent_table)
+                    )
+                ):
+                    continue
+                target = TABLES.get(reference.table)
+                if target is None:
+                    continue
+                attribute = getattr(target.model, reference.attr, None)
+                if not isinstance(attribute, InstrumentedAttribute):
+                    continue
+                pk_column = getattr(target.model, target.pk_attr)
+                child_pks = {
+                    int(value)
+                    for value in session.scalars(
+                        select(pk_column).where(attribute.in_(parent_pks))
+                    ).all()
+                }
+                if not child_pks:
+                    continue
+                already = seen.setdefault(target.name, set())
+                new_children = child_pks - already
+                if not new_children:
+                    continue
+                already.update(new_children)
+                result[target.name] = result.get(target.name, 0) + len(new_children)
+                next_frontier.setdefault(target.name, set()).update(new_children)
+        frontier = next_frontier
+
+    return result
 
 
 def _cascade_allowed(reference: IncomingReference, source_table: str) -> bool:
@@ -132,11 +207,29 @@ def count_references(
     session: Session,
     info: TableInfo,
     pk: int,
+    *,
+    include_downstream: bool = False,
 ) -> list[ReferenceCount]:
-    """この行を指している件数をテーブルごとに数える。"""
+    """この行を指している件数をテーブルごとに数える。
+
+    `include_downstream=True` のときは、各参照先を消した場合に DB の CASCADE
+    で一緒に消える子孫の件数も付ける（削除確認ダイアログ用）。
+    """
     results: list[ReferenceCount] = []
 
-    for reference in incoming_references(info.name):
+    incoming = list(incoming_references(info.name))
+    if info.name == "calendar":
+        # calendar は services と pk を共有する 1:0..1 の行で、便は services
+        # を参照している。カレンダー行の削除画面でも「その運行日を使う便」を
+        # 見せないと、便が残ったまま曜日設定だけ消す操作を防げない。
+        # 兄弟の calendar_dates と calendar 自身は参照元ではないので除く。
+        incoming.extend(
+            reference
+            for reference in incoming_references("services")
+            if reference.table not in {"calendar", "calendar_dates"}
+        )
+
+    for reference in incoming:
         target = TABLES.get(reference.table)
         if target is None:
             continue
@@ -149,11 +242,30 @@ def count_references(
             session.scalar(select(func.count()).select_from(target.model).where(attribute == pk))
             or 0
         )
+        cascade_allowed = _cascade_allowed(reference, info.name)
+        downstream: dict[str, int] = {}
+        if (
+            include_downstream
+            and count > 0
+            and (reference.mode == "cascade" or (reference.mode == "block" and cascade_allowed))
+        ):
+            pk_column = getattr(target.model, target.pk_attr)
+            child_pks = [
+                int(value)
+                for value in session.scalars(select(pk_column).where(attribute == pk)).all()
+            ]
+            downstream = cascade_descendants(
+                session,
+                target.name,
+                child_pks,
+                include_cascade_allowed_blocks=True,
+            )
         results.append(
             ReferenceCount(
                 reference=reference,
                 count=int(count),
-                cascade_allowed=_cascade_allowed(reference, info.name),
+                cascade_allowed=cascade_allowed,
+                downstream=downstream,
             )
         )
 
@@ -219,14 +331,23 @@ def apply_cascade(
                     select(getattr(target.model, target.pk_attr)).where(attribute == pk)
                 ).all()
             )
+            # 明示的に消す行（trips）の下で DB が CASCADE で消す行
+            # （stop_times 等）も結果と行数キャッシュに含める
+            for table_name, count in cascade_descendants(
+                session, target.name, (int(child_pk) for child_pk in child_pks)
+            ).items():
+                applied[table_name] = applied.get(table_name, 0) + count
             for child_pk in child_pks:
                 child_counts = count_references(session, target, int(child_pk))
                 nested = apply_cascade(session, target, int(child_pk), child_counts, cascade)
                 for table_name, count in nested.items():
                     applied[table_name] = applied.get(table_name, 0) + count
 
-            session.execute(target.model.__table__.delete().where(attribute == pk))
-            applied[reference.table] = applied.get(reference.table, 0) + item.count
+            deleted = session.execute(target.model.__table__.delete().where(attribute == pk))
+            deleted_count = getattr(deleted, "rowcount", None)
+            applied[reference.table] = applied.get(reference.table, 0) + (
+                int(deleted_count) if deleted_count is not None else item.count
+            )
 
         # mode == "cascade" は DB が消すのでここでは何もしない。
         # 件数は呼び出し側が cascade_deleted_counts で数える。
@@ -288,6 +409,7 @@ __all__ = [
     "apply_cascade",
     "blocking_references",
     "cascade_deleted_counts",
+    "cascade_descendants",
     "count_references",
     "incoming_references",
 ]

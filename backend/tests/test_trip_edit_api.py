@@ -498,6 +498,82 @@ def test_replace_stop_times_renumbers_sequences(client: TestClient, dataset: Dat
     assert rows[0]["arrival_time"] == "08:00:00"
 
 
+def test_replace_rejects_time_reversal_between_stops(client: TestClient, dataset: Dataset) -> None:
+    """全置換でも停車順に沿った時刻を保存できる（要件18）。"""
+    trip = get_trip(client, dataset, "T1")
+    stops = client.get(url(dataset, "stops"), params={"sort": "stop_id"}).json()["items"]
+
+    response = client.put(
+        url(dataset, f"trips/{trip['pk']}/stop-times"),
+        json={
+            "version": trip["version"],
+            "stop_times": [
+                {
+                    "stop_pk": stops[0]["pk"],
+                    "arrival_time": "10:10:00",
+                    "departure_time": "10:10:00",
+                },
+                {
+                    "stop_pk": stops[1]["pk"],
+                    "arrival_time": "09:00:00",
+                    "departure_time": "09:00:00",
+                },
+            ],
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "arrival_time"
+    after = stop_times_of(client, dataset, trip["pk"])
+    assert [item["arrival_time"] for item in after] == ["07:00:00", "07:05:00", "07:12:00"]
+
+
+def test_replace_rejects_departure_before_arrival(client: TestClient, dataset: Dataset) -> None:
+    trip = get_trip(client, dataset, "T1")
+    stops = client.get(url(dataset, "stops"), params={"sort": "stop_id"}).json()["items"]
+
+    response = client.put(
+        url(dataset, f"trips/{trip['pk']}/stop-times"),
+        json={
+            "version": trip["version"],
+            "stop_times": [
+                {
+                    "stop_pk": stops[0]["pk"],
+                    "arrival_time": "08:10:00",
+                    "departure_time": "08:00:00",
+                },
+            ],
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "departure_time"
+
+
+def test_shift_after_stop_sequence_rejects_boundary_reversal(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """途中から後ろだけをシフトして境界の時刻が逆転する操作を拒否する。"""
+    trip = get_trip(client, dataset, "T2")
+    before = stop_times_of(client, dataset, trip["pk"])
+    first_sequence = before[0]["stop_sequence"]
+
+    response = client.post(
+        url(dataset, f"trips/{trip['pk']}/time-shift"),
+        json={
+            "version": trip["version"],
+            "delta_minutes": -15,
+            "after_stop_sequence": first_sequence,
+            "dry_run": False,
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "delta_seconds"
+    after = stop_times_of(client, dataset, trip["pk"])
+    assert [item["arrival_time"] for item in after] == [item["arrival_time"] for item in before]
+
+
 def test_replace_rejects_stop_from_other_dataset(
     client: TestClient, db_session: Session, dataset: Dataset
 ) -> None:
@@ -917,21 +993,47 @@ def test_update_stop_time_rejects_following_when_original_time_is_blank(
     assert after[2]["arrival_time"] == "07:12:00"
     assert get_trip(client, dataset, "T1")["version"] == trip["version"]
 
-    # 停車単体の時刻補完（shift_following=False）は許可する
+    # 停車単体の時刻補完（shift_following=False）は許可する。
+    # 前後の停車（07:00 と 07:12）の間の時刻にする
     fixed = client.patch(
         url(dataset, f"trips/{trip['pk']}/stop-times/{target['pk']}"),
         json={
             "version": trip["version"],
-            "arrival_time": "08:00:00",
-            "departure_time": "08:00:00",
+            "arrival_time": "07:06:00",
+            "departure_time": "07:06:00",
             "shift_following": False,
         },
     )
     assert fixed.status_code == 200, fixed.text
     after = stop_times_of(client, dataset, trip["pk"])
-    assert after[1]["arrival_time"] == "08:00:00"
+    assert after[1]["arrival_time"] == "07:06:00"
     assert after[2]["arrival_time"] == "07:12:00"
     assert fixed.json()["trip_version"] == trip["version"] + 1
+
+
+def test_update_stop_time_rejects_reversal_with_adjacent_stops(
+    client: TestClient, dataset: Dataset
+) -> None:
+    """Trip Editor の 1 停車更新でも、前後の停車との時刻逆転を拒否する。"""
+    trip = get_trip(client, dataset, "T1")
+    before = stop_times_of(client, dataset, trip["pk"])
+    second = before[1]
+
+    response = client.patch(
+        url(dataset, f"trips/{trip['pk']}/stop-times/{second['pk']}"),
+        json={
+            "version": trip["version"],
+            "arrival_time": "06:50:00",
+            "departure_time": "06:55:00",
+            "shift_following": False,
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "arrival_time"
+    after = stop_times_of(client, dataset, trip["pk"])
+    assert after[1]["arrival_time"] == before[1]["arrival_time"]
+    assert get_trip(client, dataset, "T1")["version"] == trip["version"]
 
 
 def test_update_stop_time_rejects_following_with_one_sided_blank(

@@ -56,3 +56,24 @@ export function referenceLabel(row: TableRow | Record<string, unknown>, target?:
   const { primary, secondary } = referenceParts(row, target);
   return secondary ? `${primary} / ${secondary}` : primary;
 }
+
+/**
+ * 表の行を利用者向けに 1 語で表す（削除確認・一括削除の失敗表示）。
+ *
+ * `primary_gtfs_id` が参照の展開形（`calendar.service_id` は
+ * `{pk, service_id}`）になっている表がある。オブジェクトをそのまま
+ * 文字列扱いすると内部 pk の `#8` に落ちるため、展開形から ID を取り出す。
+ */
+export function rowLabel(row: TableRow, spec: TableSpec | undefined): string {
+  const key = spec?.primary_gtfs_id ?? spec?.display_column;
+  const raw = key ? row[key] : undefined;
+  if (typeof raw === "string" && raw !== "") return raw;
+  if (typeof raw === "number") return String(raw);
+  if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
+    return referenceParts(raw as Record<string, unknown>, undefined).primary;
+  }
+
+  const display = spec?.display_column ? row[spec.display_column] : undefined;
+  if (typeof display === "string" && display !== "") return display;
+  return `#${String(row.pk ?? "")}`;
+}

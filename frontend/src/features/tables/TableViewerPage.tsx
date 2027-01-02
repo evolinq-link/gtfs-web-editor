@@ -22,7 +22,7 @@ import { CreateShapeForTripDialog } from "../shapes/CreateShapeForTripDialog";
 import { CopyTripDialog } from "../trips/CopyTripDialog";
 import { HolidayBulkDialog } from "../services/HolidayBulkDialog";
 import { DataTable } from "./DataTable";
-import { referenceLabel } from "./referenceValue";
+import { referenceLabel, rowLabel } from "./referenceValue";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../i18n/context";
 import { ConflictDialog, DeleteRowDialog } from "./RowEditDialogs";
@@ -863,14 +863,9 @@ export function TableViewerPage() {
     setBulkFailures(
       outcome.failures.map((failure) => {
         const row = targets.find((item) => item.pk === failure.pk);
-        const key = spec.primary_gtfs_id ?? spec.display_column;
-        const value = key ? row?.[key] : undefined;
         return {
           ...failure,
-          label:
-            typeof value === "string" || typeof value === "number"
-              ? String(value)
-              : `#${failure.pk}`,
+          label: row ? rowLabel(row, spec) : `#${failure.pk}`,
         };
       }),
     );

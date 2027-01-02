@@ -57,7 +57,9 @@ export function ImportPage() {
   const cancel = useCancelJob();
 
   const [source, setSource] = useState<ImportSourceState>(emptyImportSource);
-  const [replace, setReplace] = useState(true);
+  // **破壊的な全置換は既定で選ばない。** チェックを入れても確認ダイアログを挟む。
+  // 既存の編集を残したいのにうっかり置き換える事故を防ぐ。
+  const [replace, setReplace] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [jobId, setJobId] = useState<number | null>(null);
 

@@ -7,7 +7,7 @@ import { useToast } from "../../components/toastContext";
 import { describeError } from "../../lib/errors";
 import { ReferencePicker } from "../tables/ReferencePicker";
 import { useTripStopTimes } from "../tables/useTableData";
-import { validateTimes } from "./stopTimeEdit";
+import { validateStopTimeOrder, validateTimes } from "./stopTimeEdit";
 import { useReplaceStopTimes } from "./useTripEdit";
 
 /**
@@ -168,7 +168,8 @@ export function StopTimesEditor({
 
   const rowErrors = useMemo(() => {
     const errors = new Map<string, string>();
-    for (const row of rows ?? []) {
+    const list = rows ?? [];
+    for (const row of list) {
       if (row.stopPk === null) {
         errors.set(row.key, "停留所を選んでください。");
         continue;
@@ -176,6 +177,11 @@ export function StopTimesEditor({
       const times = validateTimes(row.arrival, row.departure);
       const message = times.arrival ?? times.departure;
       if (message !== null) errors.set(row.key, message);
+    }
+    // 停車順に対して前の出発より前の到着は保存できない（サーバでも拒否）
+    for (const [index, message] of validateStopTimeOrder(list)) {
+      const row = list[index];
+      if (row && !errors.has(row.key)) errors.set(row.key, message);
     }
     return errors;
   }, [rows]);

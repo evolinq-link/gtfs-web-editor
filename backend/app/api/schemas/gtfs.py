@@ -67,6 +67,13 @@ class ReferenceCount(BaseModel):
     cascade_allowed: bool = Field(
         description="cascade で名指しすれば削除してよいか。false なら別の手段が必要"
     )
+    downstream: dict[str, int] = Field(
+        default_factory=dict,
+        description=(
+            "この参照先を消した場合に DB の CASCADE で一緒に消える子孫の件数"
+            "（テーブル名 → 件数。例: trips を消すと stop_times も消える）"
+        ),
+    )
 
 
 class ReferencesResponse(BaseModel):

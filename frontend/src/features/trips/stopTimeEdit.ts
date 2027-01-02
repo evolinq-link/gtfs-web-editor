@@ -43,6 +43,43 @@ export function validateTimes(
 }
 
 /**
+ * 停車順に沿って時刻が逆行していないか（前の出発 ≦ 次の到着）。
+ *
+ * 戻り値は逆行する行の index → メッセージ。サーバの Validation と同じ規則
+ * （到着が空欄なら出発、出発が空欄なら到着を使う）で見る。
+ */
+export function validateStopTimeOrder(
+  rows: { arrival: string; departure: string }[],
+): Map<number, string> {
+  const errors = new Map<number, string>();
+  let previous: { index: number; departure: number } | null = null;
+
+  rows.forEach((row, index) => {
+    const arrivalBlank = row.arrival.trim() === "";
+    const departureBlank = row.departure.trim() === "";
+    const arrival = arrivalBlank ? null : toSeconds(row.arrival);
+    const departure = departureBlank ? null : toSeconds(row.departure);
+    const effectiveArrival = arrival ?? departure;
+    const effectiveDeparture = departure ?? arrival;
+
+    if (
+      effectiveArrival !== null &&
+      previous !== null &&
+      effectiveArrival < previous.departure
+    ) {
+      errors.set(
+        index,
+        `前の停車（順 ${previous.index + 1}）の出発 ${formatSeconds(previous.departure)} より前です`,
+      );
+    }
+    previous =
+      effectiveDeparture !== null ? { index, departure: effectiveDeparture } : null;
+  });
+
+  return errors;
+}
+
+/**
  * 元の到着・出発のどちらかが空欄なら後続追従はできない。
  * **空欄を 0 秒として扱わない**（08:00:00 を入れただけで 8 時間ずれるため）。
  */

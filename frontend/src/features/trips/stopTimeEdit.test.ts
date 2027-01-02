@@ -5,6 +5,7 @@ import {
   followingUnavailableReason,
   formatSeconds,
   toSeconds,
+  validateStopTimeOrder,
   validateTimes,
 } from "./stopTimeEdit";
 
@@ -44,5 +45,21 @@ describe("stopTimeEdit", () => {
       "出発は到着以降にしてください",
     );
     expect(validateTimes("25:30:00", "26:00:00")).toEqual({ arrival: null, departure: null });
+  });
+
+  it("停車順に沿って前の出発より後の到着を要求する", () => {
+    const errors = validateStopTimeOrder([
+      { arrival: "10:10:00", departure: "10:10:00" },
+      { arrival: "09:00:00", departure: "09:00:00" },
+    ]);
+    expect(errors.size).toBe(1);
+    expect(errors.get(1)).toContain("前の停車（順 1）");
+    expect(
+      validateStopTimeOrder([
+        { arrival: "07:00:00", departure: "07:00:00" },
+        { arrival: "", departure: "" },
+        { arrival: "07:10:00", departure: "07:10:00" },
+      ]).size,
+    ).toBe(0);
   });
 });

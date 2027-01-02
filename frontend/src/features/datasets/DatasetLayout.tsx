@@ -222,6 +222,16 @@ export function DatasetLayout() {
             <NavLink to={`/datasets/${datasetId}/diff`} className={linkClass}>
               {t("nav.datasetDiff")}
             </NavLink>
+            {/* 削除・変更の履歴へ迷わず辿れるようにする。監査ログは Project の
+                オーナー等 view_audit 権限を持つ人だけが見られる */}
+            {summary.data?.dataset.project && summary.data.dataset.permissions.view_audit && (
+              <NavLink
+                to={`/projects/${summary.data.dataset.project.id}/audit-log?dataset=${datasetId}`}
+                className={linkClass}
+              >
+                変更履歴（監査ログ）
+              </NavLink>
+            )}
           </nav>
         </details>
 
