@@ -3,7 +3,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
-import type { Page, ValidationIssue, ValidationRunDetail, ValidationRun } from "../../api/types";
+import type {
+  Page,
+  ValidationIssue,
+  ValidationProfile,
+  ValidationProfileOption,
+  ValidationRun,
+  ValidationRunDetail,
+} from "../../api/types";
 import { BlockSkeleton, ListSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
 import { useI18n } from "../../i18n/context";
@@ -12,7 +19,7 @@ import { useDatasetSummary } from "../datasets/useDatasets";
 import { useJob } from "../imports/useImport";
 import { useTableSpecs } from "../tables/useTableData";
 import { issueFixLink } from "./issueLink";
-import { useRunValidation } from "./useValidation";
+import { useRunValidation, useValidationProfiles } from "./useValidation";
 
 /**
  * S-10 品質チェック（UI 設計 11章）。
@@ -29,6 +36,48 @@ const SEVERITY_STYLES: Record<string, string> = {
   WARNING: "text-amber-700 dark:text-amber-400",
   INFO: "text-sky-700 dark:text-sky-400",
 };
+
+/** 標準のチェック規格。画面から別の版を選べる。 */
+const DEFAULT_VALIDATION_PROFILE: ValidationProfile = "gtfs_jp_4";
+
+/** プロファイル一覧を取得できないときの表示（選択自体は続けられる）。 */
+const FALLBACK_PROFILES: ValidationProfileOption[] = [
+  { name: "gtfs_jp_4", label: "GTFS-JP 第4.0版", file_count: 0 },
+  { name: "gtfs_jp_3", label: "GTFS-JP 第3版", file_count: 0 },
+  { name: "international", label: "GTFS 国際標準", file_count: 0 },
+];
+
+function ProfileSelector({
+  value,
+  onChange,
+  options,
+  disabled,
+}: {
+  value: ValidationProfile;
+  onChange: (profile: ValidationProfile) => void;
+  options: ValidationProfileOption[];
+  disabled: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+      <span>チェックする規格</span>
+      <select
+        aria-label="チェックする規格"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value as ValidationProfile)}
+        title="この GTFS 規格に合わせて品質チェックを実行します"
+        className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+      >
+        {options.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 function useLatestRun(datasetId: number) {
   return useQuery({
@@ -105,6 +154,11 @@ export function ValidationPage() {
   // **Job である。** 押した直後の応答は 202 で、結果はまだ無い。Job を追い、
   // 終わってから読み直す（「押したのに件数が変わらない」を作らない）
   const revalidate = useRunValidation(datasetId);
+  const profiles = useValidationProfiles();
+  const profileOptions = profiles.data?.profiles ?? FALLBACK_PROFILES;
+  const [profile, setProfile] = useState<ValidationProfile>(DEFAULT_VALIDATION_PROFILE);
+  const profileLabel = (value: string) =>
+    profileOptions.find((item) => item.name === value)?.label ?? value;
   const [jobId, setJobId] = useState<number | null>(null);
   const job = useJob(jobId);
   const finishedJobId = useRef<number | null>(null);
@@ -128,10 +182,13 @@ export function ValidationPage() {
   const checking = revalidate.isPending || jobId !== null;
 
   const runCheck = () => {
-    revalidate.mutate(undefined, {
+    revalidate.mutate(profile, {
       onSuccess: (result) => {
         setJobId(result.job_id ?? null);
-        toast.showSuccess("品質チェックを開始しました");
+        toast.showSuccess(
+          "品質チェックを開始しました",
+          `${profileLabel(profile)} の基準で検査します`,
+        );
       },
       onError: (error) => toast.showError(error),
     });
@@ -163,7 +220,13 @@ export function ValidationPage() {
           まだ実行されていません。取り込みを行うと自動で実行されます。
           <strong className="ml-1">手で作ったデータでもここから実行できます。</strong>
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <ProfileSelector
+            value={profile}
+            onChange={setProfile}
+            options={profileOptions}
+            disabled={!canEdit || checking}
+          />
           <button
             type="button"
             onClick={runCheck}
@@ -196,7 +259,7 @@ export function ValidationPage() {
       <header className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-lg font-semibold">{t("nav.validation")}</h1>
         <span className="text-sm text-slate-500 dark:text-slate-400">
-          {run.profile} / {run.validator_version} / {run.trigger}
+          {profileLabel(run.profile)} / {run.validator_version} / {run.trigger}
         </span>
         <span className="ml-auto text-sm">
           <span className={SEVERITY_STYLES.ERROR}>ERROR {run.error_count}</span>
@@ -205,7 +268,13 @@ export function ValidationPage() {
           <span className="mx-2 text-slate-300">|</span>
           <span className={SEVERITY_STYLES.INFO}>INFO {run.info_count}</span>
         </span>
-        <span>
+        <span className="flex flex-wrap items-center gap-2">
+          <ProfileSelector
+            value={profile}
+            onChange={setProfile}
+            options={profileOptions}
+            disabled={!canEdit || checking}
+          />
           <button
             type="button"
             onClick={runCheck}
@@ -373,8 +442,9 @@ export function ValidationPage() {
           <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
             {runs.data.items.map((item) => (
               <li key={item.id}>
-                #{item.id} {new Date(item.started_at).toLocaleString("ja-JP")} / {item.profile} /
-                ERROR {item.error_count} / WARNING {item.warning_count}
+                #{item.id} {new Date(item.started_at).toLocaleString("ja-JP")} /{" "}
+                {profileLabel(item.profile)} / ERROR {item.error_count} / WARNING{" "}
+                {item.warning_count}
                 {item.id === run.id && <span className="ml-1">（最新）</span>}
               </li>
             ))}

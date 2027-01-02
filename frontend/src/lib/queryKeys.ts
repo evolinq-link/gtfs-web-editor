@@ -69,6 +69,7 @@ export const queryKeys = {
    * spec は Dataset に依存しない（プロファイル単位）。
    * **言語もキーに入れる**（表示名はサーバが訳す / UI 設計 1-11）。
    */
+  specProfiles: () => ["spec", "profiles"] as const,
   specTables: (profile?: string, lang = "ja") =>
     ["spec", "tables", profile ?? "default", lang] as const,
   specTable: (table: string, profile?: string, lang = "ja") =>
