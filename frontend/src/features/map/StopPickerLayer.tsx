@@ -59,10 +59,10 @@ export function StopPickerLayer({
       marker.on("mouseout", () => {
         map.getContainer().style.cursor = "";
       });
-      marker.bindTooltip(point.stopName || point.stopId, {
-        direction: "top",
-        opacity: 0.95,
-      });
+      marker.bindTooltip(
+        `${point.stopName || "(名称なし)"}（${point.stopId}）`,
+        { direction: "top", opacity: 0.95 },
+      );
       markers.push(marker);
       // 同じ pk が重複して渡っても marker は 1 つに保つ
       if (!markersByPk.has(point.pk)) {

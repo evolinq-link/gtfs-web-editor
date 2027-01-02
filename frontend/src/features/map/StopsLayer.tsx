@@ -79,6 +79,11 @@ export function StopsLayer({ points, datasetId, showSequence = false }: StopsLay
       });
       stackPath(map, marker, OVERLAY_RANK.stop);
       marker.bindPopup(popupHtml(point, datasetId));
+      // 同じ名前の標柱が多いため、ホバーでも名称と stop_id を出す
+      marker.bindTooltip(
+        `${escapeHtml(point.stopName || "(名称なし)")}（${escapeHtml(point.stopId)}）`,
+        { direction: "top", opacity: 0.95 },
+      );
       marker.on("mouseover", () => {
         map.getContainer().style.cursor = "pointer";
       });
