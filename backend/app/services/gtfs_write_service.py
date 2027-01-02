@@ -795,8 +795,7 @@ def update_row(
         and values["stop_sequence"] != getattr(row, "stop_sequence", None)
     ):
         raise ValidationError(
-            "stop_sequence は行単位では変更できません。"
-            "便詳細の停車列編集で並べ替えてください。",
+            "stop_sequence は行単位では変更できません。便詳細の停車列編集で並べ替えてください。",
             details={"field": "stop_sequence"},
         )
     _check_row_integrity(info, row, values)

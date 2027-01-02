@@ -635,9 +635,7 @@ def _apply_rows(
                 else:
                     # 親を指定して位置を空欄にした新規行は、親の位置を引き継ぐ。
                     parent_id = row.values.get("parent_station")
-                    if parent_id and (
-                        "stop_lat" not in payload or "stop_lon" not in payload
-                    ):
+                    if parent_id and ("stop_lat" not in payload or "stop_lon" not in payload):
                         parent_pk = stop_id_to_pk.get(parent_id) or _find_stop_pk(
                             session, dataset.id, str(parent_id)
                         )
@@ -814,9 +812,7 @@ def preview_table(
     parsed = _parse_table_rows(rows)
     outer = session.begin_nested()
     try:
-        result = _apply_rows(
-            session, dataset, parsed, actor=None, table_input=True
-        )
+        result = _apply_rows(session, dataset, parsed, actor=None, table_input=True)
     finally:
         with contextlib.suppress(SQLAlchemyError):
             outer.rollback()
