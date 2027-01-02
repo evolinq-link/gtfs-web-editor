@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, api } from "../../api/client";
@@ -139,14 +139,22 @@ export function FeedInfoPage() {
 
   if (spec.isError || rows.isError) {
     return (
-      <QueryError
-        message="フィード情報を取得できませんでした。"
-        error={spec.error ?? rows.error}
-        onRetry={() => {
-          void spec.refetch();
-          void rows.refetch();
-        }}
-      />
+      <div className="space-y-2">
+        <QueryError
+          message="フィード情報を取得できませんでした。"
+          error={spec.error ?? rows.error}
+          onRetry={() => {
+            void spec.refetch();
+            void rows.refetch();
+          }}
+        />
+        <Link
+          to={`/datasets/${datasetId}`}
+          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+        >
+          Dataset の概要へ
+        </Link>
+      </div>
     );
   }
 

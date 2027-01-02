@@ -94,9 +94,10 @@ export function ReferencePicker({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const skipInitialFocus = useRef(autoFocus === true);
   const boxRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [resolvedLabel, setResolvedLabel] = useState<string | null>(null);
   // **表の `overflow-x-auto` に見切れさせない。** その祖先は仕様上
   // `overflow-y` も暗黙に `auto` になるため、素の `absolute` だと下や右が
   // 切れる（GTFS テーブル編集画面の中で開くたびに起きる）。`position: fixed`
@@ -176,6 +177,45 @@ export function ReferencePicker({
     setActiveIndex(0);
   }, [rows]);
 
+  // 行編集を始めた直後に先頭の参照欄へフォーカスしても、値の末尾へ
+  // スクロールして先頭が見切れないようにする。
+  useEffect(() => {
+    if (!autoFocus) return;
+    const input = inputRef.current;
+    if (input) input.scrollLeft = 0;
+  }, [autoFocus]);
+
+  // 新規行の自動提案などで値だけが入った場合、`valueLabel` が無くても
+  // 参照先の行を引いて名前を表示する（内部 pk の「#18」を出さない）。
+  useEffect(() => {
+    if (
+      emit !== "pk" ||
+      value === "" ||
+      pickedLabel !== null ||
+      valueLabel !== undefined ||
+      !spec?.resource
+    ) {
+      setResolvedLabel(null);
+      return;
+    }
+    const controller = new AbortController();
+    api
+      .get<TableRow>(`/api/datasets/${datasetId}/${spec.resource}/${value}`, {
+        signal: controller.signal,
+      })
+      .then((row) => {
+        if (controller.signal.aborted) return;
+        const { id, name } = labelOf(row, spec);
+        const label =
+          name && name !== id ? (id ? name + " / " + id : name) : id || name;
+        setResolvedLabel(label || null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResolvedLabel(null);
+      });
+    return () => controller.abort();
+  }, [datasetId, emit, pickedLabel, spec, value, valueLabel]);
+
   const pick = (row: TableRow) => {
     const { id, name } = labelOf(row, spec);
     const next = emit === "pk" ? String(row.pk) : id;
@@ -200,7 +240,7 @@ export function ReferencePicker({
     emit === "pk"
       ? value === ""
         ? ""
-        : (pickedLabel ?? valueLabel ?? "（選択済み）")
+        : (pickedLabel ?? valueLabel ?? resolvedLabel ?? "（選択済み）")
       : value;
 
   return (
@@ -209,17 +249,12 @@ export function ReferencePicker({
         <span className="mb-1 block break-words text-sm">現在の選択: {shownValue}</span>
       )}
       <input
+        ref={inputRef}
         autoFocus={autoFocus}
         value={open ? keyword : shownValue}
+        title={!open ? shownValue : undefined}
         onChange={(event) => {
           setKeyword(event.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => {
-          if (skipInitialFocus.current) {
-            skipInitialFocus.current = false;
-            return;
-          }
           setOpen(true);
         }}
         onClick={() => setOpen(true)}

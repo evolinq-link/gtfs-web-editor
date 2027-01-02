@@ -235,11 +235,14 @@ export function DatasetLayout() {
             {t("nav.groupCreate")}
           </summary>
           <nav className="mt-1 space-y-0.5" aria-label={t("nav.groupCreate")}>
-            {/* **作る順のおすすめをまとめた入口。** 取り込み・便の編集・運賃・
-                読み仮名は、概要画面や GTFS作成 の中から進めるので、ここには
-                重ねて置かない（同じ行き先への入口を増やしすぎない） */}
+            {/* **作る順のおすすめをまとめた入口。** 取り込みは独立した画面なので、
+                サイドバーに入口を置いて現在位置が分かるようにする。便の編集・
+                運賃・読み仮名は概要画面や GTFS作成 から進める。 */}
             <NavLink to={`/datasets/${datasetId}/create`} className={linkClass}>
               {t("nav.creationChecklist")}
+            </NavLink>
+            <NavLink to={`/datasets/${datasetId}/import`} className={linkClass}>
+              {t("nav.import")}
             </NavLink>
             <NavLink to={`/datasets/${datasetId}/export`} className={linkClass}>
               {t("nav.export")}

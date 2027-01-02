@@ -601,6 +601,8 @@ function EditCell({
       }
     },
     className: `w-full rounded border px-1 py-0.5 text-sm dark:bg-slate-900 ${
+      column.type === "date" ? "min-w-[9.5rem]" : ""
+    } ${
       error
         ? "border-rose-400 dark:border-rose-600"
         : "border-slate-300 dark:border-slate-700"
@@ -657,16 +659,21 @@ function EditCell({
     );
   }
 
+  const isWeekday = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/.test(
+    column.name,
+  );
   const minWidth =
     column.type === "date"
       ? "min-w-[9.5rem]"
-      : column.enum_values.length > 0
-        ? "min-w-[4.5rem]"
-        : column.references
-          ? "min-w-[8rem]"
-          : column.type === "time"
-            ? "min-w-[7.5rem]"
-            : "min-w-[7rem]";
+      : isWeekday
+        ? "min-w-[3.75rem]"
+        : column.enum_values.length > 0
+          ? "min-w-[4.5rem]"
+          : column.references
+            ? "min-w-[8rem]"
+            : column.type === "time"
+              ? "min-w-[7.5rem]"
+              : "min-w-[7rem]";
 
   return (
     <span className={`block ${minWidth}`}>
@@ -813,17 +820,14 @@ export function DataTable({
     visibleColumns.includes(column.name),
   );
   // 操作列は 1 本にまとめる（行編集・複製・削除・地図・専用画面への入口）。
-  // 編集中は固定しない — 固定列が入力欄の右端に重なって日付などを隠すため。
+  // 横スクロール中も固定すると、右端のデータ列（agency の URL・メールなど）や
+  // 編集中の入力欄に重なるため、固定せず表の最後の列として置く。
   const hasActionColumn =
     spec.editable ||
     spec.has_geometry ||
     spec.table === "trips" ||
     spec.table === "routes" ||
     spec.table === "services";
-  const actionSticky = edit === null;
-  const actionHeaderClass = actionSticky
-    ? "sticky right-0 z-20 bg-slate-50 dark:bg-slate-900"
-    : "";
   // 最初の編集可能な列。編集開始時にここへフォーカスを置く
   const firstEditableIndex = columns.findIndex((column) => column.editable && (creating || !column.key_locked));
   const sortKeys = sort ? sort.split(",") : [];
@@ -943,7 +947,7 @@ export function DataTable({
             {hasActionColumn && (
               <th
                 scope="col"
-                className={`w-px whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right font-medium dark:border-slate-800 ${actionHeaderClass}`}
+                className="w-px whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right font-medium dark:border-slate-800"
               >
                 操作
               </th>
@@ -1124,15 +1128,7 @@ export function DataTable({
                   ),
                 )}
                 {hasActionColumn && (
-                  <td
-                    className={`whitespace-nowrap px-1 py-1 text-right align-top ${
-                      actionSticky ? "sticky right-0 z-[1]" : ""
-                    } ${
-                      editing
-                        ? "bg-sky-50 dark:bg-sky-950"
-                        : "bg-white dark:bg-slate-950"
-                    }`}
-                  >
+                  <td className="whitespace-nowrap px-1 py-1 text-right align-top">
                     {editing ? (
                       spec.editable && (
                         <span className="inline-flex gap-1">

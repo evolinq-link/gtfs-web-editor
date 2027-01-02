@@ -145,6 +145,28 @@ body {
 .dataset-sidebar a[aria-current="page"] { background: var(--ui-tint); color: var(--ui-accent); box-shadow: inset 3px 0 var(--ui-accent); }
 .dataset-sidebar a { overflow-wrap: anywhere; transition: none; }
 
+@media (min-width: 768px) {
+  .dataset-sidebar {
+    position: sticky;
+    top: 5.5rem;
+    max-height: calc(100dvh - 7rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .dataset-sidebar-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: .25rem;
+  }
+  .dataset-sidebar-footer {
+    flex-shrink: 0;
+    position: static;
+    margin-top: 0;
+  }
+}
+
 .table-workspace-results {
   border: 1px solid var(--ui-border);
   border-radius: .5rem;
@@ -170,6 +192,7 @@ body {
     grid-template-rows: minmax(0, 1fr);
   }
   .dataset-layout:has(.table-workspace) > .dataset-sidebar {
+    position: static;
     align-self: stretch;
     height: 100%;
     min-height: 0;
