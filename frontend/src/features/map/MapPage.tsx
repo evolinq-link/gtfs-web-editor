@@ -286,6 +286,19 @@ export function MapPage() {
   const shapesQuery = useGeoShapes(datasetId, bounds, showShapes && !scoped);
   const tripMap = useTripMap(datasetId, tripPk);
   const routeMap = useRouteMap(datasetId, routePk && !tripPk ? routePk : undefined);
+  // 選んだ便・路線に停車が無い（作成直後など）ときは、地図を空にせず
+  // Dataset の登録済み停留所を表示する。
+  const scopedStopsEmpty =
+    scoped &&
+    (tripPk
+      ? tripMap.data !== undefined && tripMap.data.stops.length === 0
+      : routeMap.data !== undefined && routeMap.data.stops.features.length === 0);
+  const fallbackStopsQuery = useGeoStops(
+    datasetId,
+    bounds,
+    {},
+    showStops && scopedStopsEmpty,
+  );
 
   const routeOptions = useRouteOptions(datasetId);
   const tripOptions = useTripOptions(datasetId, routePk);
@@ -322,17 +335,39 @@ export function MapPage() {
     showSequence: boolean;
   }>(() => {
     if (tripPk && tripMap.data) {
+      const tripPoints = tripStopsToPoints(tripMap.data.stops);
+      if (tripPoints.length === 0 && showStops && fallbackStopsQuery.data) {
+        return {
+          stopPoints: featuresToPoints(fallbackStopsQuery.data.features),
+          showSequence: false,
+        };
+      }
       // Trip 表示のときだけ停車順のラベルを出す
-      return { stopPoints: tripStopsToPoints(tripMap.data.stops), showSequence: true };
+      return { stopPoints: tripPoints, showSequence: true };
     }
     if (routePk && routeMap.data) {
-      return { stopPoints: featuresToPoints(routeMap.data.stops.features), showSequence: false };
+      const routePoints = featuresToPoints(routeMap.data.stops.features);
+      if (routePoints.length === 0 && showStops && fallbackStopsQuery.data) {
+        return {
+          stopPoints: featuresToPoints(fallbackStopsQuery.data.features),
+          showSequence: false,
+        };
+      }
+      return { stopPoints: routePoints, showSequence: false };
     }
     if (showStops && stopsQuery.data) {
       return { stopPoints: featuresToPoints(stopsQuery.data.features), showSequence: false };
     }
     return { stopPoints: [], showSequence: false };
-  }, [tripPk, tripMap.data, routePk, routeMap.data, showStops, stopsQuery.data]);
+  }, [
+    tripPk,
+    tripMap.data,
+    routePk,
+    routeMap.data,
+    showStops,
+    stopsQuery.data,
+    fallbackStopsQuery.data,
+  ]);
 
   const lines = useMemo(() => {
     if (tripPk && tripMap.data?.shape?.geometry) {
@@ -374,6 +409,12 @@ export function MapPage() {
   const truncationReasons: string[] = [];
   if (!scoped && stopsQuery.data?.truncated) {
     const total = stopsQuery.data.total_in_bbox;
+    truncationReasons.push(
+      `停留所${total !== null ? `（表示範囲内 ${total.toLocaleString()} 件）` : ""}`,
+    );
+  }
+  if (scopedStopsEmpty && fallbackStopsQuery.data?.truncated) {
+    const total = fallbackStopsQuery.data.total_in_bbox;
     truncationReasons.push(
       `停留所${total !== null ? `（表示範囲内 ${total.toLocaleString()} 件）` : ""}`,
     );
@@ -429,18 +470,32 @@ export function MapPage() {
     ((showStops && stopsQuery.isPending) || (showShapes && shapesQuery.isPending));
   const mapLoading = scoped ? (tripPk ? tripLoading : routeLoading) : baseLoading;
   const mapRefreshing = scoped
-    ? tripPk
-      ? tripMap.isFetching && tripMap.data !== undefined
-      : routeMap.isFetching && routeMap.data !== undefined
+    ? (tripPk
+        ? tripMap.isFetching && tripMap.data !== undefined
+        : routeMap.isFetching && routeMap.data !== undefined) ||
+      (scopedStopsEmpty &&
+        fallbackStopsQuery.isFetching &&
+        fallbackStopsQuery.data !== undefined)
     : (showStops && stopsQuery.isFetching && stopsQuery.data !== undefined) ||
       (showShapes && shapesQuery.isFetching && shapesQuery.data !== undefined);
   const scopedDataReady = tripPk ? tripMap.data !== undefined : routeMap.data !== undefined;
-  const stopsReady = scoped ? scopedDataReady : !showStops || stopsQuery.data !== undefined;
+  const stopsReady = scoped
+    ? scopedDataReady &&
+      (!scopedStopsEmpty || !showStops || fallbackStopsQuery.data !== undefined)
+    : !showStops || stopsQuery.data !== undefined;
   const allStops = scoped ? null : summary.data?.row_counts.stops ?? null;
   const mapFailedWithoutData = scoped
     ? tripPk
-      ? tripMap.isError && tripMap.data === undefined
-      : routeMap.isError && routeMap.data === undefined
+      ? (tripMap.isError && tripMap.data === undefined) ||
+        (scopedStopsEmpty &&
+          showStops &&
+          fallbackStopsQuery.isError &&
+          fallbackStopsQuery.data === undefined)
+      : (routeMap.isError && routeMap.data === undefined) ||
+        (scopedStopsEmpty &&
+          showStops &&
+          fallbackStopsQuery.isError &&
+          fallbackStopsQuery.data === undefined)
     : (showStops && stopsQuery.isError && stopsQuery.data === undefined) ||
       (showShapes && shapesQuery.isError && shapesQuery.data === undefined);
 
@@ -795,6 +850,19 @@ export function MapPage() {
             error={stopsQuery.error}
             onRetry={() => void stopsQuery.refetch()}
           />
+        )}
+        {scopedStopsEmpty && showStops && fallbackStopsQuery.isError && (
+          <QueryError
+            compact
+            message="停留所を取得できませんでした。"
+            error={fallbackStopsQuery.error}
+            onRetry={() => void fallbackStopsQuery.refetch()}
+          />
+        )}
+        {scopedStopsEmpty && showStops && (
+          <p className="text-xs text-[var(--ui-text-muted)]">
+            この{tripPk ? "便" : "路線"}には停車がありません。登録済みの全停留所を表示しています。
+          </p>
         )}
         {shapesQuery.isError && (
           <QueryError

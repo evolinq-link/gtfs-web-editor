@@ -71,7 +71,7 @@ export function StopsLayer({ points, datasetId, showSequence = false }: StopsLay
       const marker = L.circleMarker([point.lat, point.lon], {
         renderer,
         // 親駅（location_type=1）は少し大きく描いて区別する
-        radius: point.locationType === 1 ? 7 : 5,
+        radius: point.locationType === 1 ? 8 : 6,
         weight: 2,
         color: "#ffffff",
         fillColor: point.locationType === 1 ? "#0ea5e9" : "#38bdf8",
@@ -79,6 +79,12 @@ export function StopsLayer({ points, datasetId, showSequence = false }: StopsLay
       });
       stackPath(map, marker, OVERLAY_RANK.stop);
       marker.bindPopup(popupHtml(point, datasetId));
+      marker.on("mouseover", () => {
+        map.getContainer().style.cursor = "pointer";
+      });
+      marker.on("mouseout", () => {
+        map.getContainer().style.cursor = "";
+      });
 
       if (showSequence && point.sequence !== undefined) {
         marker.bindTooltip(String(point.sequence), {
