@@ -113,9 +113,7 @@ def summarize_diff(log: AuditLog) -> str | None:
             continue
         if before[key] == after[key]:
             continue
-        parts.append(
-            f"{key}: {_short_diff_value(before[key])} → {_short_diff_value(after[key])}"
-        )
+        parts.append(f"{key}: {_short_diff_value(before[key])} → {_short_diff_value(after[key])}")
         if len(parts) >= 2:
             break
     return " / ".join(parts) if parts else None

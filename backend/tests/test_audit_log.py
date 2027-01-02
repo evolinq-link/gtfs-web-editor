@@ -135,17 +135,13 @@ def test_action_user_and_date_filters_narrow_audit_log(
     db_session.commit()
     login(db_client, "audit_filter_admin")
 
-    by_action = db_client.get(
-        f"/api/projects/{project.id}/audit-log", params={"action": "UPDATE"}
-    )
+    by_action = db_client.get(f"/api/projects/{project.id}/audit-log", params={"action": "UPDATE"})
     assert by_action.status_code == 200, by_action.text
     assert {item["summary"] for item in by_action.json()["items"]} == {"更新1", "更新2"}
     updated = next(item for item in by_action.json()["items"] if item["summary"] == "更新1")
     assert updated["diff"] == "stop_name: 旧駅名 → 新駅名"
 
-    by_user = db_client.get(
-        f"/api/projects/{project.id}/audit-log", params={"user_id": actor.id}
-    )
+    by_user = db_client.get(f"/api/projects/{project.id}/audit-log", params={"user_id": actor.id})
     assert by_user.status_code == 200, by_user.text
     assert [item["summary"] for item in by_user.json()["items"]] == ["更新1"]
 
