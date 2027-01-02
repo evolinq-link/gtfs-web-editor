@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { SaveModeNotice } from "../../components/SaveModeNotice";
 import { SkeletonRows } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
@@ -304,8 +305,15 @@ export function ReadingsPage() {
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">読み仮名・翻訳</h1>
         <span className="text-sm">
-          残り <span className="text-rose-700 dark:text-rose-400">✖{errorCount}</span>{" "}
-          <span className="text-amber-700 dark:text-amber-400">⚠{warningCount}</span>
+          残り{" "}
+          <span className="inline-flex items-center gap-0.5 text-[var(--state-error-text)]">
+            <Icon name="alertCircle" size={14} />
+            {errorCount}
+          </span>{" "}
+          <span className="inline-flex items-center gap-0.5 text-[var(--state-warning-text)]">
+            <Icon name="alertTriangle" size={14} />
+            {warningCount}
+          </span>
         </span>
         <button
           type="button"
@@ -316,7 +324,7 @@ export function ReadingsPage() {
               onError: (error) => toast.showError(error),
             })
           }
-          className="ml-auto rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="ml-auto rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           title="読み仮名を埋め終わったら再検証して残り作業を確認します"
         >
           {revalidate.isPending ? "再検証中…" : "再検証する"}
@@ -324,7 +332,7 @@ export function ReadingsPage() {
       </header>
 
       {done && (
-        <p className="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+        <p className="rounded border border-[var(--state-success-border)] bg-[var(--state-success-bg)] px-3 py-2 text-sm text-[var(--state-success-text)]">
           この言語の未設定はありません。再検証して結果を確認してください。
         </p>
       )}
@@ -360,7 +368,7 @@ export function ReadingsPage() {
               setTable(event.target.value);
               setField("");
             }}
-            className="rounded border border-slate-300 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+            className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 bg-[var(--ui-surface)]"
           >
             <option value="">全て</option>
             {[...new Set((targets.data?.targets ?? []).map((item) => item.table))].map((name) => (
@@ -376,7 +384,7 @@ export function ReadingsPage() {
           <select
             value={language}
             onChange={(event) => setLanguage(event.target.value)}
-            className="rounded border border-slate-300 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+            className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 bg-[var(--ui-surface)]"
           >
             <option value="ja-Hrkt">ja-Hrkt（読み仮名）</option>
             <option value="en">en（英訳）</option>
@@ -385,7 +393,7 @@ export function ReadingsPage() {
         </label>
 
         {missing.data?.truncated && (
-          <span className="text-xs text-amber-700 dark:text-amber-400">
+          <span className="text-xs text-[var(--state-warning-text)]">
             全 {missing.data.total.toLocaleString()} 件のうち {missing.data.returned} 件を
             表示しています（保存すると次が出ます）。
           </span>
@@ -393,24 +401,24 @@ export function ReadingsPage() {
       </div>
 
       {!canEdit && (
-        <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-xs text-[var(--ui-text)] bg-[var(--ui-surface)]">
           編集権限がないため閲覧のみです。
         </p>
       )}
 
       {/* --- 表から指定された行（要件42 の「問題から入る」導線）------------- */}
       {focusRow.row !== null && (
-        <section className="rounded border border-sky-300 bg-sky-50 p-3 dark:border-sky-800 dark:bg-sky-950">
-          <h2 className="text-xs font-semibold text-sky-900 dark:text-sky-100">
+        <section className="rounded border border-[var(--state-info-border)] bg-[var(--state-info-bg)] p-3">
+          <h2 className="text-xs font-semibold text-[var(--ui-accent)]">
             表から指定された行
           </h2>
           <div className="mt-1 flex flex-wrap items-end gap-3 text-sm">
             <span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-[var(--ui-text-muted)]">
                 {focusRow.row.table} / {focusRow.row.field}
               </span>
               <span className="block font-medium">{focusRow.row.value}</span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-[var(--ui-text-muted)]">
                 {focusRow.row.recordId}
               </span>
             </span>
@@ -432,11 +440,11 @@ export function ReadingsPage() {
                 }}
                 onBlur={(event) => saveFocusRow(event.target.value)}
                 placeholder={language === "ja-Hrkt" ? "ひらがな・カタカナ" : ""}
-                className="mt-0.5 block w-64 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 block w-64 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
               />
             </label>
             {focusRow.row.current && (
-              <span className="text-xs text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs text-[var(--state-success-text)]">
                 設定済み（上書きできます）
               </span>
             )}
@@ -471,9 +479,9 @@ export function ReadingsPage() {
       )}
 
       {/* --- 一覧 --------------------------------------------------------- */}
-      <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto rounded border border-[var(--ui-border)]">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left dark:bg-slate-900">
+          <thead className="bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
             <tr>
               <th className="w-8 px-2 py-1.5" />
               <th className="px-2 py-1.5">テーブル</th>
@@ -489,7 +497,7 @@ export function ReadingsPage() {
                 <SkeletonRows rows={6} columns={6} />
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-2 py-6 text-center text-slate-500">
+                  <td colSpan={6} className="px-2 py-6 text-center text-[var(--ui-text-muted)]">
                     {missingOnly
                       ? // **次にできることを書く。** 未設定が無いのは正常な状態であり、
                         // 「対象がありません」だけでは行き止まりに見える
@@ -505,26 +513,26 @@ export function ReadingsPage() {
               return (
                 <tr
                   key={key}
-                  className={`border-t border-slate-100 dark:border-slate-800 ${
+                  className={`border-t border-[var(--ui-border)] ${
                     // 飛んで来た行を目立たせる（どれを直せばよいか分かるように）
-                    highlighted ? "bg-sky-50 dark:bg-sky-950" : ""
+                    highlighted ? "bg-[var(--ui-accent-soft)]" : ""
                   }`}
                 >
                   <td className="px-2 py-1 text-center">
                     {row.severity === "ERROR" && (
-                      <span className="text-rose-700 dark:text-rose-400" title="必須">
-                        ✖
+                      <span className="inline-flex text-[var(--state-error-text)]" title="必須">
+                        <Icon name="alertCircle" size={14} />
                       </span>
                     )}
                     {row.severity === "WARNING" && (
-                      <span className="text-amber-800 dark:text-amber-300" title="推奨">
-                        ⚠
+                      <span className="inline-flex text-[var(--state-warning-text)]" title="推奨">
+                        <Icon name="alertTriangle" size={14} />
                       </span>
                     )}
                   </td>
-                  <td className="px-2 py-1 text-xs text-slate-600 dark:text-slate-400">
+                  <td className="px-2 py-1 text-xs text-[var(--ui-text-muted)]">
                     {row.table}
-                    <span className="ml-1 text-slate-400">{row.field}</span>
+                    <span className="ml-1 text-[var(--ui-disabled-text)]">{row.field}</span>
                   </td>
                   <td className="px-2 py-1 font-mono text-xs">{row.recordId}</td>
                   <td className="max-w-[16rem] truncate px-2 py-1">{row.value}</td>
@@ -557,12 +565,12 @@ export function ReadingsPage() {
                         }
                       }}
                       placeholder={language === "ja-Hrkt" ? "ひらがな・カタカナ" : ""}
-                      className="w-full rounded border border-slate-300 px-1 py-0.5 disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+                      className="w-full rounded border border-[var(--ui-border)] px-1 py-0.5 disabled:bg-[var(--ui-surface-subtle)] bg-[var(--ui-surface)]"
                     />
                     {/* **どちらの方式で解決されたかを見せる**（設計書 A-5-4） */}
                     {row.via === "field_value" && (
                       <span
-                        className="text-[10px] text-slate-500"
+                        className="text-[10px] text-[var(--ui-text-muted)]"
                         title="同じ表記すべてに適用される指定（field_value 方式）です。この行だけ変えると record_id 方式の行が作られ、そちらが優先されます"
                       >
                         同名一括（field_value）
@@ -570,15 +578,21 @@ export function ReadingsPage() {
                     )}
                   </td>
                   <td className="px-2 py-1 text-center text-xs">
-                    {state === "saving" && <span className="text-slate-500">●</span>}
+                    {state === "saving" && (
+                      <span className="inline-block h-2 w-2 rounded-full bg-[var(--ui-text-muted)]" />
+                    )}
                     {state === "saved" && (
-                      <span className="text-emerald-600 dark:text-emerald-400">✓</span>
+                      <span className="inline-flex text-[var(--state-success-text)]">
+                        <Icon name="check" size={14} />
+                      </span>
                     )}
                     {state === "error" && (
-                      <span className="text-rose-700 dark:text-rose-400">!</span>
+                      <span className="inline-flex text-[var(--state-error-text)]">
+                        <Icon name="alertCircle" size={14} />
+                      </span>
                     )}
                     {state === "idle" && drafts[key] !== undefined && (
-                      <span className="text-slate-400">…</span>
+                      <span className="text-[var(--ui-disabled-text)]">…</span>
                     )}
                   </td>
                 </tr>
@@ -593,11 +607,24 @@ export function ReadingsPage() {
           mode="cell"
           extra="入力欄から離れても保存します（IME の変換確定では保存しません）"
         />
-        <p className="text-xs text-slate-500 dark:text-slate-400">✓ 保存済み ● 保存中 ! 保存失敗</p>
+        <p className="flex flex-wrap items-center gap-3 text-xs text-[var(--ui-text-muted)]">
+          <span className="inline-flex items-center gap-1">
+            <Icon name="check" size={12} />
+            保存済み
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-2 w-2 rounded-full bg-[var(--ui-text-muted)]" />
+            保存中
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Icon name="alertCircle" size={12} />
+            保存失敗
+          </span>
+        </p>
       </div>
 
       {missing.isError && (
-        <p className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+        <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]">
           {ApiError.is(missing.error)
             ? describeError(missing.error).message
             : "一覧を読み込めませんでした。"}
@@ -643,18 +670,20 @@ function TargetPicker({
             title={`${target.table}.${target.field}`}
             className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
               isActive
-                ? "border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950 dark:text-sky-100"
-                : "border-slate-300 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                ? "border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]"
+                : "border-[var(--ui-border)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-subtle)] bg-[var(--ui-surface)]"
             }`}
           >
             {isDone ? (
-              <span className="text-emerald-600 dark:text-emerald-400">✓</span>
+              <span className="inline-flex text-[var(--state-success-text)]">
+                <Icon name="check" size={14} />
+              </span>
             ) : (
               <span
                 className={
                   target.severity_if_missing === "ERROR"
-                    ? "text-rose-700 dark:text-rose-400"
-                    : "text-amber-800 dark:text-amber-300"
+                    ? "text-[var(--state-error-text)]"
+                    : "text-[var(--state-warning-text)]"
                 }
               >
                 {count ?? "…"}

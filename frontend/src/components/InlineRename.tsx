@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useImeGuard } from "../lib/imeEnter";
+import { Icon } from "./Icon";
 import { useToast } from "./toastContext";
 
 /**
@@ -40,9 +41,9 @@ export function InlineRename({
           }}
           title={disabledReason ?? "名前を変更する"}
           aria-label={ariaLabel}
-          className="text-sm text-slate-400 hover:text-slate-600 disabled:opacity-40 dark:hover:text-slate-300"
+          className="p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
         >
-          ✎
+          <Icon name="edit" size={14} />
         </button>
       </span>
     );
@@ -79,7 +80,7 @@ export function InlineRename({
           if (event.key === "Escape") cancel();
         }}
         aria-label={ariaLabel}
-        className="rounded border border-slate-300 px-1.5 py-0.5 text-base font-semibold disabled:opacity-50 dark:border-slate-600 dark:bg-slate-950"
+        className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-base font-semibold disabled:opacity-50"
       />
       <button
         type="button"
@@ -87,9 +88,9 @@ export function InlineRename({
         disabled={pending}
         title="保存"
         aria-label="保存"
-        className="text-emerald-600 disabled:opacity-40 dark:text-emerald-400"
+        className="p-1 text-[var(--state-success-text)]"
       >
-        ✓
+        <Icon name="check" size={14} />
       </button>
       <button
         type="button"
@@ -97,9 +98,9 @@ export function InlineRename({
         disabled={pending}
         title="取消"
         aria-label="取消"
-        className="text-slate-400 disabled:opacity-40 dark:text-slate-500"
+        className="p-1 text-[var(--ui-text-muted)]"
       >
-        ✕
+        <Icon name="close" size={14} />
       </button>
     </span>
   );

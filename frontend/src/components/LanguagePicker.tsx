@@ -25,7 +25,7 @@ export function LanguagePicker() {
         value={lang}
         onChange={(event) => setLang(event.target.value as Lang)}
         title={t("common.language")}
-        className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+        className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
       >
         {OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>

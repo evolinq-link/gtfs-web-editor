@@ -343,7 +343,7 @@ export function ShapeEditLayer({
         className: "gtfs-vertex-handle",
         html:
           '<span class="block h-4 w-4 cursor-grab rounded-full border-2 ' +
-          'border-slate-900 bg-white shadow active:cursor-grabbing"></span>',
+          'border-[var(--ui-border)] bg-[var(--ui-surface)] shadow active:cursor-grabbing"></span>',
         iconSize: [16, 16],
         iconAnchor: [8, 8],
       }),

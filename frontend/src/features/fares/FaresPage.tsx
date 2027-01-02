@@ -173,7 +173,7 @@ export function FaresPage() {
         />
         <Link
           to={`/datasets/${datasetId}`}
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="text-sm text-[var(--ui-accent)] hover:underline"
         >
           Dataset の概要へ
         </Link>
@@ -188,28 +188,28 @@ export function FaresPage() {
     <div className="max-w-4xl space-y-4">
       <header>
         <h1 className="text-lg font-semibold">運賃</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           方式を選んで設定します。保存先は GTFS のまま（
           <code>fare_attributes.txt</code> / <code>fare_rules.txt</code>）です。
         </p>
       </header>
 
       {/* --- いまの状態 ---------------------------------------------------- */}
-      <section className="rounded border border-slate-200 p-3 text-sm dark:border-slate-800">
-        <h2 className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+      <section className="rounded border border-[var(--ui-border)] p-3 text-sm">
+        <h2 className="text-xs font-semibold tracking-wide text-[var(--ui-text-muted)]">
           いまの設定
         </h2>
         {current && (
           <>
             <p className="mt-1">
               <strong>{METHOD_LABELS[current.method]}</strong>
-              <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="ml-2 text-xs text-[var(--ui-text-muted)]">
                 運賃 {current.fare_count} 件 / 規則 {current.rule_count} 件
                 {current.zone_rule_count > 0 && `（ゾーン規則 ${current.zone_rule_count} 件）`}
               </span>
             </p>
             {/* **方式は宣言ではなく形から読んでいる。** そう伝える */}
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
               GTFS に「この feed は均一運賃」と書く欄はありません。規則の形（規則が無い /
               ゾーンを指す / 路線を指す）から判断しています。
             </p>
@@ -218,13 +218,13 @@ export function FaresPage() {
                 {current.fares.slice(0, 12).map((fare) => (
                   <li
                     key={fare.pk}
-                    className="rounded bg-slate-100 px-1.5 py-0.5 tabular-nums dark:bg-slate-800"
+                    className="rounded bg-[var(--state-neutral-bg)] px-1.5 py-0.5 tabular-nums bg-[var(--ui-surface-subtle)]"
                   >
                     {fare.price} {fare.currency_type}
                   </li>
                 ))}
                 {current.fares.length > 12 && (
-                  <li className="px-1 text-slate-500">ほか {current.fares.length - 12} 件</li>
+                  <li className="px-1 text-[var(--ui-text-muted)]">ほか {current.fares.length - 12} 件</li>
                 )}
               </ul>
             )}
@@ -233,16 +233,16 @@ export function FaresPage() {
       </section>
 
       {/* --- 均一運賃 ------------------------------------------------------ */}
-      <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+      <section className="rounded border border-[var(--ui-border)] p-3">
         <h2 className="text-sm font-semibold">均一運賃（一律 200 円など）</h2>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           金額を 1 つ決めるだけです。<strong>規則を作らない</strong>
           設定にすると、GTFS では全便に適用されます（均一運賃の素直な表現）。
         </p>
 
         <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">
           <label className="text-xs">
-            <span className="block text-slate-600 dark:text-slate-300">金額</span>
+            <span className="block text-[var(--ui-text-muted)]">金額</span>
             <input
               value={price}
               onChange={(event) => {
@@ -251,18 +251,18 @@ export function FaresPage() {
               }}
               inputMode="decimal"
               placeholder="200"
-              className="mt-0.5 w-24 rounded border border-slate-300 px-2 py-1 text-right tabular-nums dark:border-slate-700 dark:bg-slate-900"
+              className="mt-0.5 w-24 rounded border border-[var(--ui-border)] px-2 py-1 text-right tabular-nums bg-[var(--ui-surface)]"
             />
           </label>
           <label className="text-xs">
-            <span className="block text-slate-600 dark:text-slate-300">支払い</span>
+            <span className="block text-[var(--ui-text-muted)]">支払い</span>
             <select
               value={paymentMethod}
               onChange={(event) => {
                 setPaymentMethod(Number(event.target.value));
                 setPlan(null);
               }}
-              className="mt-0.5 rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+              className="mt-0.5 rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
             >
               <option value={0}>0. 乗車時に支払う</option>
               <option value={1}>1. 乗車前に支払う</option>
@@ -281,7 +281,7 @@ export function FaresPage() {
           </label>
           {!unlimited && (
             <label className="text-xs">
-              <span className="block text-slate-600 dark:text-slate-300">乗換回数</span>
+              <span className="block text-[var(--ui-text-muted)]">乗換回数</span>
               <input
                 type="number"
                 min={0}
@@ -290,7 +290,7 @@ export function FaresPage() {
                   setTransfers(Number(event.target.value));
                   setPlan(null);
                 }}
-                className="mt-0.5 w-20 rounded border border-slate-300 px-2 py-1 text-right dark:border-slate-700 dark:bg-slate-900"
+                className="mt-0.5 w-20 rounded border border-[var(--ui-border)] px-2 py-1 text-right bg-[var(--ui-surface)]"
               />
             </label>
           )}
@@ -298,7 +298,7 @@ export function FaresPage() {
 
         {/* --- 適用範囲 ---------------------------------------------------- */}
         <fieldset className="mt-3 text-xs">
-          <legend className="text-slate-600 dark:text-slate-300">適用範囲</legend>
+          <legend className="text-[var(--ui-text-muted)]">適用範囲</legend>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1">
               <input
@@ -333,9 +333,9 @@ export function FaresPage() {
                 value={routeFilter}
                 onChange={(event) => setRouteFilter(event.target.value)}
                 placeholder="路線名で絞り込む"
-                className="w-full rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs bg-[var(--ui-surface)]"
               />
-              <div className="mt-1 max-h-40 overflow-y-auto rounded border border-slate-200 p-2 dark:border-slate-800">
+              <div className="mt-1 max-h-40 overflow-y-auto rounded border border-[var(--ui-border)] p-2">
                 {filteredRouteOptions.map((route) => (
                   <label key={route.pk} className="flex items-center gap-1">
                     <input
@@ -354,10 +354,10 @@ export function FaresPage() {
                   </label>
                 ))}
                 {routeOptions.length === 0 && (
-                  <p className="text-slate-500 dark:text-slate-400">路線がありません。</p>
+                  <p className="text-[var(--ui-text-muted)]">路線がありません。</p>
                 )}
                 {routeOptions.length > 0 && filteredRouteOptions.length === 0 && (
-                  <p className="text-slate-500 dark:text-slate-400">該当なし</p>
+                  <p className="text-[var(--ui-text-muted)]">該当なし</p>
                 )}
               </div>
             </div>
@@ -366,7 +366,7 @@ export function FaresPage() {
 
         {/* --- 何が起きるか（要件16）--------------------------------------- */}
         {plan && (
-          <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          <div className="mt-3 rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] p-2 text-xs text-[var(--state-warning-text)]">
             <p>
               <strong>{plan.fare_id}</strong> を{" "}
               {plan.applies_to_all ? "すべての便" : `${plan.route_count} 路線`} に設定します。
@@ -395,7 +395,7 @@ export function FaresPage() {
             onClick={() => preview.mutate()}
             disabled={!valid || reason !== null || preview.isPending}
             title={reason ?? "設定すると何が変わるかを先に見ます"}
-            className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
           >
             {preview.isPending ? "確認中…" : "変更内容を確認"}
           </button>
@@ -404,28 +404,28 @@ export function FaresPage() {
             onClick={() => apply.mutate()}
             disabled={!valid || reason !== null || plan === null || apply.isPending}
             title={plan === null ? "先に「変更内容を確認」を押してください" : (reason ?? undefined)}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {apply.isPending ? "設定中…" : "この内容で設定する"}
           </button>
-          {reason && <span className="text-xs text-slate-500 dark:text-slate-400">{reason}</span>}
+          {reason && <span className="text-xs text-[var(--ui-text-muted)]">{reason}</span>}
         </div>
       </section>
 
       {/* --- これから作る方式 ---------------------------------------------- */}
-      <section className="rounded border border-dashed border-slate-300 p-3 text-sm dark:border-slate-700">
+      <section className="rounded border border-dashed border-[var(--ui-border)] p-3 text-sm">
         <h2 className="text-sm font-semibold">ゾーン制・対キロ制</h2>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           <Link
             to={`/datasets/${datasetId}/fares/zones`}
-            className="font-medium text-sky-700 underline hover:no-underline dark:text-sky-400"
+            className="font-medium text-[var(--ui-accent)] underline hover:no-underline"
           >
             ゾーン制運賃を設定する
           </Link>
           （エリア A → エリア B は 300 円）。
           <Link
             to={`/datasets/${datasetId}/fares/distance`}
-            className="ml-1 font-medium text-sky-700 underline hover:no-underline dark:text-sky-400"
+            className="ml-1 font-medium text-[var(--ui-accent)] underline hover:no-underline"
           >
             対キロ制（距離帯）運賃を設定する
           </Link>

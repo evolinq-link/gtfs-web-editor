@@ -70,7 +70,7 @@ const markdownComponents: Components = {
   h2: ({ children, id }) => (
     <h2
       id={id}
-      className="mt-8 scroll-mt-4 border-b border-slate-200 pb-1.5 text-xl font-semibold dark:border-slate-800"
+      className="mt-8 scroll-mt-4 border-b border-[var(--ui-border)] pb-1.5 text-xl font-semibold"
     >
       {children}
     </h2>
@@ -92,20 +92,20 @@ const markdownComponents: Components = {
   a: ({ children, href }) => (
     <a
       href={href}
-      className="break-words text-sky-700 underline hover:no-underline dark:text-sky-400"
+      className="break-words text-[var(--ui-accent)] underline hover:no-underline"
     >
       {children}
     </a>
   ),
-  hr: () => <hr className="my-8 border-slate-200 dark:border-slate-800" />,
+  hr: () => <hr className="my-8 border-[var(--ui-border)]" />,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
   code: ({ children }) => (
-    <code className="break-words whitespace-pre-wrap rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em] dark:bg-slate-800">
+    <code className="break-words whitespace-pre-wrap rounded bg-[var(--state-neutral-bg)] px-1 py-0.5 font-mono text-[0.9em] bg-[var(--ui-surface-subtle)]">
       {children}
     </code>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="mt-3 rounded-r border-l-4 border-slate-300 bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-600 [&>p]:mt-0 [&>p+p]:mt-2 [&_ul]:mt-1 [&_ol]:mt-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+    <blockquote className="mt-3 rounded-r border-l-4 border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-sm leading-relaxed text-[var(--ui-text-muted)] [&>p]:mt-0 [&>p+p]:mt-2 [&_ul]:mt-1 [&_ol]:mt-1 bg-[var(--ui-surface)] dark:text-[var(--ui-disabled-text)]">
       {children}
     </blockquote>
   ),
@@ -114,7 +114,7 @@ const markdownComponents: Components = {
       src={typeof src === "string" ? src : undefined}
       alt={alt ?? ""}
       loading="lazy"
-      className="mt-3 h-auto max-w-full rounded border border-slate-200 dark:border-slate-800"
+      className="mt-3 h-auto max-w-full rounded border border-[var(--ui-border)]"
     />
   ),
   table: ({ children }) => (
@@ -125,13 +125,13 @@ const markdownComponents: Components = {
     </div>
   ),
   thead: ({ children }) => (
-    <thead className="border-b border-slate-300 bg-slate-50 text-left dark:border-slate-700 dark:bg-slate-900">
+    <thead className="border-b border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] text-left bg-[var(--ui-surface)]">
       {children}
     </thead>
   ),
   th: ({ children }) => <th className="px-2.5 py-2 align-top font-medium">{children}</th>,
   td: ({ children }) => (
-    <td className="break-words border-t border-slate-100 px-2.5 py-2 align-top dark:border-slate-800">
+    <td className="break-words border-t border-[var(--ui-border)] px-2.5 py-2 align-top">
       {children}
     </td>
   ),
@@ -150,7 +150,7 @@ function ManualBody({ file }: { file: string }) {
 
   if (doc.isError) {
     return (
-      <p className="mt-6 text-sm text-rose-700 dark:text-rose-400">
+      <p className="mt-6 text-sm text-[var(--state-error-text)]">
         マニュアルを読み込めませんでした。時間をおいて再度お試しください。
       </p>
     );
@@ -175,8 +175,8 @@ export function ManualPage() {
   const activeDoc = DOCS.find((doc) => doc.key === activeKey) ?? DEFAULT_DOC;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div className="min-h-screen bg-[var(--ui-surface-subtle)] text-[var(--ui-text)]">
+      <header className="border-b border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)]">
         <div className="mx-auto flex min-h-12 max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
           <span className="min-w-0 text-sm font-semibold tracking-tight">
             <span className="hidden sm:inline">{PRODUCT_TITLE} — </span>
@@ -186,7 +186,7 @@ export function ManualPage() {
             <LanguagePicker />
             <Link
               to="/"
-              className="whitespace-nowrap text-sm text-sky-700 hover:underline dark:text-sky-400"
+              className="whitespace-nowrap text-sm text-[var(--ui-accent)] hover:underline"
             >
               トップへ戻る
             </Link>
@@ -203,8 +203,8 @@ export function ManualPage() {
               onClick={() => setSearchParams({ doc: doc.key })}
               className={`rounded px-3 py-1.5 text-sm ${
                 doc.key === activeKey
-                  ? "bg-sky-600 font-medium text-white"
-                  : "border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                  ? "bg-[var(--ui-accent)] font-medium text-white"
+                  : "border border-[var(--ui-border)] text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]"
               }`}
             >
               {doc.title}
@@ -212,7 +212,7 @@ export function ManualPage() {
           ))}
         </nav>
 
-        <article className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-4 sm:px-5 dark:border-slate-800 dark:bg-slate-900">
+        <article className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] px-4 py-4 sm:px-5 bg-[var(--ui-surface)]">
           <ManualBody key={activeDoc.file} file={activeDoc.file} />
         </article>
       </main>

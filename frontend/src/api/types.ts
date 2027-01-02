@@ -319,6 +319,18 @@ export interface ValidationRunDetail extends ValidationRun {
   by_code: { code: string; severity: string; count: number }[];
 }
 
+/** 品質チェックで選べる GTFS 規格（`GET /api/spec/profiles`）。 */
+export interface ValidationProfileOption {
+  name: ValidationProfile;
+  label: string;
+  file_count: number;
+}
+
+export interface ValidationProfileList {
+  profiles: ValidationProfileOption[];
+  default_profile: string;
+}
+
 export interface ValidationIssue {
   id: number;
   severity: "ERROR" | "WARNING" | "INFO";

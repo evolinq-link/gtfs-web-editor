@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, downloadFile } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { useToast } from "../../components/toastContext";
 
 /**
@@ -113,14 +114,14 @@ export function StopsExcelImportExport({
   };
 
   return (
-    <div className="space-y-2 rounded border border-slate-200 p-2 text-xs dark:border-slate-800">
+    <div className="space-y-2 rounded border border-[var(--ui-border)] p-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">停留所を Excel で出し入れする</span>
         <button
           type="button"
           onClick={() => void download()}
           disabled={downloading}
-          className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2 py-1 hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
         >
           {downloading
             ? "作成中…"
@@ -130,7 +131,7 @@ export function StopsExcelImportExport({
         </button>
       </div>
 
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="text-[var(--ui-text-muted)]">
         {hasExistingStops
           ? "いまの停留所を Excel にして出力します。編集してそのまま下から取り込めます。"
           : "まだ停留所がありません。サンプル入りの表をダウンロードし、書き換えて取り込むと始められます。"}
@@ -153,18 +154,18 @@ export function StopsExcelImportExport({
             onClick={() => apply.mutate()}
             disabled={preview === null || apply.isPending}
             title={preview === null ? "先にファイルを選んでください" : undefined}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {apply.isPending ? "取り込み中…" : "この内容で取り込む"}
           </button>
         </div>
       )}
 
-      {read.isPending && <p className="text-slate-500 dark:text-slate-400">読み取り中…</p>}
+      {read.isPending && <p className="text-[var(--ui-text-muted)]">読み取り中…</p>}
 
       {/* --- 読み取り結果（当てる前に見せる）------------------------------- */}
       {preview && (
-        <div className="space-y-2 rounded border border-sky-200 bg-sky-50 p-2 dark:border-sky-900 dark:bg-sky-950">
+        <div className="space-y-2 rounded border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] p-2">
           <p>
             <strong>作成 {preview.created} 件</strong>
             {" / "}
@@ -172,7 +173,7 @@ export function StopsExcelImportExport({
             {preview.errors.length > 0 && (
               <>
                 {" / "}
-                <strong className="text-rose-700 dark:text-rose-400">
+                <strong className="text-[var(--state-error-text)]">
                   エラー {preview.errors.length} 件
                 </strong>
               </>
@@ -181,12 +182,13 @@ export function StopsExcelImportExport({
 
           {/* **黙って捨てない。** 当たらなかった見出し・行ごとのエラーを名指しで出す */}
           {preview.unmatched_headers.length > 0 && (
-            <p className="text-amber-800 dark:text-amber-300">
-              ⚠ 当たらなかった見出し: {preview.unmatched_headers.join("、")}
+            <p className="inline-flex items-start gap-1.5 text-[var(--state-warning-text)]">
+              <Icon name="alertTriangle" size={14} className="mt-0.5" />
+              <span>当たらなかった見出し: {preview.unmatched_headers.join("、")}</span>
             </p>
           )}
           {preview.errors.length > 0 && (
-            <ul className="space-y-0.5 text-rose-700 dark:text-rose-400">
+            <ul className="space-y-0.5 text-[var(--state-error-text)]">
               {preview.errors.map((error) => (
                 <li key={`${error.row}-${error.message}`}>
                   {error.row} 行目: {error.message}

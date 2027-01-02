@@ -14,10 +14,12 @@ import {
 } from "../../lib/tableSettings";
 import { disabledReason } from "../../lib/permissionReason";
 import { useCancelOnEscape } from "../../lib/useCancelOnEscape";
+import { Icon } from "../../components/Icon";
 import { SaveModeNotice } from "../../components/SaveModeNotice";
 import { TableSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
 import { useDatasetSummary } from "../datasets/useDatasets";
+import { READING_LANGUAGE, useMissingReadings } from "../readings/useReadings";
 import { CreateShapeForTripDialog } from "../shapes/CreateShapeForTripDialog";
 import { CopyTripDialog } from "../trips/CopyTripDialog";
 import { HolidayBulkDialog } from "../services/HolidayBulkDialog";
@@ -197,6 +199,13 @@ export function TableViewerPage() {
   // 参照先の spec（CSV に GTFS ID を書くため）。一覧はキャッシュ済み
   const specsQuery = useTableSpecs(profile);
   const spec = specQuery.data;
+  const readingField = spec?.reading_fields[0]?.field;
+  const missingReadings = useMissingReadings(datasetId, {
+    language: READING_LANGUAGE,
+    tables: table,
+    field: readingField,
+    enabled: Boolean(readingField),
+  });
 
   // **この Dataset の所属 Project での実効権限を見る。** グローバルな
   // `usePermission()` はシステム管理者かどうかしか見ておらず、Project 内
@@ -754,7 +763,7 @@ export function TableViewerPage() {
       <div className="space-y-3">
         <div
           role="alert"
-          className="rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200"
+          className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] p-3 text-sm text-[var(--state-error-text)]"
         >
           {ApiError.is(error) ? describeError(error).message : "テーブルを読み込めませんでした。"}
         </div>
@@ -765,26 +774,26 @@ export function TableViewerPage() {
               if (specQuery.isError) void specQuery.refetch();
               if (summary.isError) void summary.refetch();
             }}
-            className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 hover:bg-[var(--ui-surface-subtle)]"
           >
             再試行
           </button>
           <Link
             to={`/datasets/${datasetId}`}
-            className="rounded border border-slate-300 px-2 py-1 text-sky-700 hover:bg-slate-50 dark:border-slate-700 dark:text-sky-400 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 text-[var(--ui-accent)] hover:bg-[var(--ui-surface-subtle)]"
           >
             Dataset の概要へ
           </Link>
           <Link
             to={backTo}
-            className="text-sky-700 underline hover:no-underline dark:text-sky-400"
+            className="text-[var(--ui-accent)] underline hover:no-underline"
           >
             {backLabel}
           </Link>
         </div>
         {!summary.isError && tables.length > 0 && (
-          <details className="rounded border border-slate-200 p-2 text-sm dark:border-slate-800">
-            <summary className="cursor-pointer text-slate-700 dark:text-slate-300">
+          <details className="rounded border border-[var(--ui-border)] p-2 text-sm">
+            <summary className="cursor-pointer text-[var(--ui-text)]">
               テーブル一覧から選ぶ
             </summary>
             <ul className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -796,7 +805,7 @@ export function TableViewerPage() {
                         ? `/datasets/${datasetId}/${item.resource}`
                         : `/datasets/${datasetId}/tables/${item.table}`
                     }
-                    className="text-sky-700 hover:underline dark:text-sky-400"
+                    className="text-[var(--ui-accent)] hover:underline"
                   >
                     {item.label}（{item.table}）
                   </Link>
@@ -879,6 +888,7 @@ export function TableViewerPage() {
   const rowCountCache = summary.data?.row_counts[table];
   const filterQuery = filtersToQuery(filters);
   const hasActiveQuery = keyword !== "" || filters.length > 0;
+  const emptyResults = data !== undefined && data.items.length === 0 && hasActiveQuery;
   const filteredTotal = hasActiveQuery ? (data?.total ?? null) : null;
   // 件数は行と同じ応答（`rowsQuery.data.total`）から取る。概要の集計は
   // 別クエリなので、作成・削除直後に片方だけ先に新しくなると「古い件数と
@@ -889,15 +899,15 @@ export function TableViewerPage() {
 
   return (
     <div className="table-workspace space-y-3">
-      {/* --- 見出し ------------------------------------------------------- */}
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="text-lg font-semibold">
+      {/* --- 1 段目: 見出し・件数・列/CSV ------------------------------- */}
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-bold">
           {spec.label}
-          <span className="ml-2 text-sm font-normal text-slate-600 dark:text-slate-300">
+          <span className="ml-2 font-mono text-sm font-normal text-[var(--ui-text-muted)]">
             {spec.table}
           </span>
         </h1>
-        <span className="text-sm text-slate-600 dark:text-slate-300">
+        <span className="num text-sm text-[var(--ui-text-muted)]">
           {displayedRowCount !== undefined && !countBusy
             ? `全 ${displayedRowCount.toLocaleString()} 行`
             : ""}
@@ -906,65 +916,48 @@ export function TableViewerPage() {
             : ""}
         </span>
         {refreshing && (
-          <span role="status" className="text-xs text-slate-600 dark:text-slate-300">
+          <span role="status" className="text-xs text-[var(--ui-text-muted)]">
             更新中…
           </span>
         )}
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-          Tier {spec.tier}
-        </span>
+        <span className="badge badge-neutral">Tier {spec.tier}</span>
         {spec.gtfs_file ? (
-          <span className="text-xs text-slate-600 dark:text-slate-300">{spec.gtfs_file}</span>
+          <span className="font-mono text-xs text-[var(--ui-text-muted)]">{spec.gtfs_file}</span>
         ) : (
           <span
-            className="text-xs text-slate-600 dark:text-slate-300"
+            className="text-xs text-[var(--ui-text-muted)]"
             title="GTFS のファイルに対応しない内部テーブルです（設計書 D-7 / D-8）"
           >
             内部テーブル
           </span>
         )}
+        <span className="text-xs text-[var(--ui-text-muted)]">
+          表示中 {visibleColumns.length}列／全{spec.columns.length}列
+        </span>
+        {spec.description && (
+          <details className="relative">
+            <summary
+              className="flex h-6 w-6 cursor-pointer list-none items-center justify-center rounded-full border border-[var(--ui-border)] text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)]"
+              aria-label="この表の説明"
+              title="この表の説明"
+            >
+              <Icon name="info" size={14} />
+            </summary>
+            <p className="absolute left-0 top-full z-20 mt-1 w-80 rounded-[var(--radius-card)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-3 text-xs leading-relaxed text-[var(--ui-text)] shadow-[var(--ui-shadow-overlay)]">
+              {spec.description}
+            </p>
+          </details>
+        )}
 
         <div className="ml-auto flex items-center gap-2">
-          {/* **順番にデータを作れるようにする入口。** 取り込む GTFS が無い場合、
-              事業者 → 運行日 → 停留所 → 路線 → 便 の順にここから作る */}
-          {/* 停留所は表の中の「+ 停留所を追加」で足す。編集できないときはその表を
-              出さないので、他の表と同じ無効なボタンで理由を示す */}
-          {spec.editable && (spec.table !== "stops" || rowEditReason !== null) && (
-            <button
-              type="button"
-              onClick={startNewRow}
-              disabled={rowEditReason !== null || editing.edit !== null || stopsDraftDirty}
-              title={
-                rowEditReason ??
-                (editing.edit !== null
-                  ? "編集中です。保存または取消してから追加してください"
-                  : `${spec.label}に行を追加します`)
-              }
-              className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
-            >
-              + 新規
-            </button>
-          )}
-          {/* **年16日×2運行日を手で入れさせない。** calendar_dates はここが
-              主な入口なので、行を1件ずつ足す代わりの手段をここに置く */}
-          {spec.table === "calendar_dates" && (
-            <button
-              type="button"
-              onClick={() => setHolidayOpen(true)}
-              disabled={rowEditReason !== null}
-              title={rowEditReason ?? "日本の祝日をまとめて例外日に設定します"}
-              className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
-            >
-              祝日をまとめて設定
-            </button>
-          )}
           <ColumnPicker spec={spec} visible={visibleColumns} onChange={changeColumns} />
           <button
             type="button"
             onClick={downloadCsv}
             title="いま表示している列・絞り込み・並び順のまま CSV に書き出します（GTFS の Export とは別です）"
-            className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
           >
+            <Icon name="download" size={14} />
             表示中を CSV
           </button>
         </div>
@@ -973,8 +966,8 @@ export function TableViewerPage() {
       {/* **停留所が 1 件も無くても、表だけで作り始められる入口。**
           表形式の直接編集が主な入口で、Excel は従来の方法として折りたたむ */}
       {spec.table === "stops" && (
-        <details className="rounded border border-slate-200 p-2 text-xs dark:border-slate-800">
-          <summary className="cursor-pointer text-slate-600 dark:text-slate-300">
+        <details className="rounded border border-[var(--ui-border)] p-2 text-xs">
+          <summary className="cursor-pointer text-[var(--ui-text-muted)]">
             Excel ファイルで出し入れする（従来の方法）
           </summary>
           <div className="mt-2">
@@ -1012,19 +1005,19 @@ export function TableViewerPage() {
               onChange={(event) => setSearchDraft(event.target.value)}
               aria-label="キーワード検索"
               placeholder={`${spec.keyword_search_columns.join(" / ")} を検索`}
-              className="w-72 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="w-72 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
             />
             <button
               type="submit"
-              className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="rounded border border-[var(--ui-border)] px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
               検索
             </button>
-            {(keyword !== "" || searchDraft !== "") && (
+            {(keyword !== "" || searchDraft !== "") && !emptyResults && (
               <button
                 type="button"
                 onClick={clearKeyword}
-                className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
               >
                 検索を解除
               </button>
@@ -1032,7 +1025,7 @@ export function TableViewerPage() {
           </form>
         )}
         {keyword && spec.keyword_search_columns.some((column) => !visibleColumns.includes(column)) && (
-          <p className="w-full text-sm text-slate-700 dark:text-slate-300">
+          <p className="w-full text-sm text-[var(--ui-text)]">
             検索には非表示の列も含まれます。
             {" "}{spec.columns.filter((column) =>
               spec.keyword_search_columns.includes(column.name) && !visibleColumns.includes(column.name)
@@ -1059,18 +1052,58 @@ export function TableViewerPage() {
           datasetId={datasetId}
           profile={profile}
         />
+        <div className="ml-auto flex items-center gap-2">
+          {/* **順番にデータを作れるようにする入口。** 取り込む GTFS が無い場合、
+              事業者 → 運行日 → 停留所 → 路線 → 便 の順にここから作る */}
+          {spec.editable && (spec.table !== "stops" || rowEditReason !== null) && (
+            <button
+              type="button"
+              onClick={startNewRow}
+              disabled={rowEditReason !== null || editing.edit !== null || stopsDraftDirty}
+              title={
+                rowEditReason ??
+                (editing.edit !== null
+                  ? "編集中です。保存または取消してから追加してください"
+                  : `${spec.label}に行を追加します`)
+              }
+              aria-label="+ 新規"
+              className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
+            >
+              <Icon name="plus" size={14} />
+              新規
+            </button>
+          )}
+          {/* **年16日×2運行日を手で入れさせない。** calendar_dates はここが
+              主な入口なので、行を1件ずつ足す代わりの手段をここに置く */}
+          {spec.table === "calendar_dates" && (
+            <button
+              type="button"
+              onClick={() => setHolidayOpen(true)}
+              disabled={rowEditReason !== null}
+              title={rowEditReason ?? "日本の祝日をまとめて例外日に設定します"}
+              className="rounded border border-[var(--ui-border)] px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
+            >
+              祝日をまとめて設定
+            </button>
+          )}
+        </div>
       </fieldset>
 
-      {/* **表が何であるかを表が説明する。** 「運行日 ID」「経路形状」のように
-          GTFS のファイルに対応しない内部テーブルは、名前だけでは何の表なのかが
-          分からない（利用者は仕様書を引くことになる）。説明文は spec が持つ */}
-      {spec.description && (
-        <p className="max-w-4xl text-xs text-slate-600 dark:text-slate-400">{spec.description}</p>
+      {missingReadings.data && missingReadings.data.total > 0 && readingField && (
+        <div className="banner banner-warning flex flex-wrap items-center gap-2">
+          <span>読み未設定 {missingReadings.data.total.toLocaleString()} 件</span>
+          <Link
+            to={`/datasets/${datasetId}/readings?table=${encodeURIComponent(table)}&field=${encodeURIComponent(readingField)}&lang=${READING_LANGUAGE}`}
+            className="font-medium underline"
+          >
+            読み仮名を設定する
+          </Link>
+        </div>
       )}
 
       {/* --- 巨大テーブルの注意 ------------------------------------------- */}
       {keyset && (
-        <p className="rounded border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
+        <p className="banner banner-info">
           このテーブルは行数が多いため、ページ番号ではなくカーソルで送ります。
           {table === "shape_points" && (
             <>
@@ -1105,7 +1138,7 @@ export function TableViewerPage() {
           第4.0版の出力には出ないので、作ったのに Export に無いという食い違いが
           起きる。出力の版は Dataset の設定で決まる（設計書 D-14 / G-3） */}
       {spec.legacy_jp && (
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <p className="banner banner-info">
           これは <strong>GTFS-JP 旧版</strong>（初版〜第3版）のファイルです。編集・追加は
           できますが、<strong>第4.0版で出力するときは含まれません</strong>。旧版として
           出力する場合は{" "}
@@ -1119,12 +1152,12 @@ export function TableViewerPage() {
       {/* **編集できない理由と行き先を示す。** ボタンが無い理由が分からないと
           「壊れている」と受け取られる（UI 設計 1-6） */}
       {spec && !spec.editable && spec.table === "shape_points" && canEdit && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-xs bg-[var(--ui-surface)]">
           点列はここでは編集できません。1 点だけ書き換えても地図用の形状
           （`geom`・簡略化・全長）が追従しないためです。編集は{" "}
           <Link
             to={`/datasets/${datasetId}/tables/shapes`}
-            className="text-sky-700 underline dark:text-sky-400"
+            className="text-[var(--ui-accent)] underline"
           >
             shapes
           </Link>{" "}
@@ -1135,7 +1168,7 @@ export function TableViewerPage() {
 
       {/* **列を勝手に足したことを黙らない。** 表の形が変わった理由を伝える */}
       {addedColumns.length > 0 && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+        <p className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-xs bg-[var(--ui-surface)]">
           この表に列が追加されたため表示に含めました:{" "}
           <strong>
             {addedColumns
@@ -1148,7 +1181,7 @@ export function TableViewerPage() {
 
       {/* --- 編集中の操作の案内 ------------------------------------------- */}
       {editing.edit !== null && (
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <div className="banner banner-info sticky top-0 z-20 flex flex-wrap items-center gap-2">
           {creatingNew ? "行を追加しています。" : "1 行を編集しています。"}
           {/* **自動で入れた値であることを明かす。** 黙って入っていると
               「既にある値」と誤解され、そのまま保存されうる（UI 設計 1-10） */}
@@ -1179,7 +1212,7 @@ export function TableViewerPage() {
             </span>
           )}
           <SaveModeNotice mode="row" creating={creatingNew} extra="検索・絞り込み・ページ移動は保存または取消の後にできます。" />
-          <button type="button" disabled={!canSave} onClick={() => saveDraft()} className="ml-auto rounded bg-sky-700 px-3 py-1.5 text-white disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-200">{creatingNew ? "作成" : "保存"}</button>
+          <button type="button" disabled={!canSave} onClick={() => saveDraft()} className="ml-auto rounded bg-[var(--ui-accent)] px-3 py-1.5 text-white hover:bg-[var(--ui-accent-hover)] disabled:bg-[var(--ui-disabled-bg)] disabled:text-[var(--ui-disabled-text)]">{creatingNew ? "作成" : "保存"}</button>
           <button type="button" disabled={saving} onClick={requestCancelEdit} className="rounded border border-current px-3 py-1.5">取消</button>
         </div>
       )}
@@ -1194,7 +1227,7 @@ export function TableViewerPage() {
               type="button"
               disabled={!canSave || saving}
               onClick={() => saveDraft(blocker.proceed)}
-              className="rounded bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent-hover)] disabled:opacity-50"
             >
               保存して移動
             </button>
@@ -1219,10 +1252,14 @@ export function TableViewerPage() {
         <p>保存していない変更を破棄して、編集を終了しますか？</p>
       </ConfirmDialog>
 
-      {initialLoading && <p role="status" className="text-sm text-slate-700 dark:text-slate-300">表の行を読み込み中…</p>}
+      {initialLoading && (
+        <p role="status" className="text-sm text-[var(--ui-text-muted)]">
+          {spec.gtfs_file ?? spec.table} を読み込み中…
+        </p>
+      )}
 
       {!changingView && rowsQuery.isError && (
-        <div className="rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+        <div className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] p-3 text-sm text-[var(--state-error-text)]">
           <p>
             {ApiError.is(rowsQuery.error)
               ? describeError(rowsQuery.error).message
@@ -1237,7 +1274,7 @@ export function TableViewerPage() {
           <button
             type="button"
             onClick={() => void rowsQuery.refetch()}
-            className="mt-2 rounded border border-rose-300 px-2 py-0.5 text-xs hover:bg-rose-100 dark:border-rose-700 dark:hover:bg-rose-900"
+            className="mt-2 rounded border border-[var(--state-error-border)] px-2 py-0.5 text-xs hover:bg-[var(--state-error-bg)]"
           >
             再試行
           </button>
@@ -1245,7 +1282,7 @@ export function TableViewerPage() {
       )}
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-sky-300 bg-sky-50 px-3 py-2 text-sm dark:border-sky-800 dark:bg-sky-950">
+        <div className="flex flex-wrap items-center gap-2 rounded border border-[var(--state-info-border)] bg-[var(--state-info-bg)] px-3 py-2 text-sm">
           <span>{t("common.selected", { count: selected.size })}</span>
           <button
             type="button"
@@ -1261,7 +1298,7 @@ export function TableViewerPage() {
           <button
             type="button"
             onClick={() => setSelected(new Set())}
-            className="rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-2 py-1 text-xs"
           >
             {t("common.clearSelection")}
           </button>
@@ -1271,7 +1308,7 @@ export function TableViewerPage() {
       {/* **消せなかった行を黙って落とさない。** 参照されている行は残るので、
           どれがなぜ残ったのかを出す（要件16） */}
       {bulkFailures.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <div className="rounded border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-3 py-2 text-xs text-[var(--state-warning-text)]">
           <p className="font-medium">{t("common.deleteFailedRows")}</p>
           <ul className="mt-1 space-y-0.5">
             {bulkFailures.map((item) => (
@@ -1305,19 +1342,6 @@ export function TableViewerPage() {
         />
       )}
 
-      {data !== undefined && data.items.length === 0 && hasActiveQuery && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
-          <span>条件に一致する行がありません。</span>
-          <button
-            type="button"
-            onClick={clearSearchAndFilters}
-            className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-white dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            検索・絞り込みを解除
-          </button>
-        </div>
-      )}
-
       {(initialLoading || data !== undefined) && (
         <section className="table-workspace-results" aria-label="表とページ操作">
           {spec.table === "stops" && rowEditReason === null && data !== undefined ? (
@@ -1332,6 +1356,13 @@ export function TableViewerPage() {
               }
               visibleStops={data.items}
               allowBlankRows={!hasActiveQuery && (data.total ?? 0) === 0}
+              visibleColumns={visibleColumns}
+              emptyMessage={
+                keyword
+                  ? `「${keyword}」に一致する${spec.label}はありません。`
+                  : `条件に一致する${spec.label}はありません。`
+              }
+              onClearSearch={hasActiveQuery ? clearSearchAndFilters : undefined}
               selected={selected}
               onToggleSelect={toggleSelect}
               onToggleAll={toggleAll}
@@ -1383,6 +1414,12 @@ export function TableViewerPage() {
             selected={selected}
             onToggleSelect={toggleSelect}
             onToggleAll={toggleAll}
+            emptyMessage={
+              keyword
+                ? `「${keyword}」に一致する${spec.label}はありません。`
+                : `条件に一致する${spec.label}はありません。`
+            }
+            onClearSearch={hasActiveQuery ? clearSearchAndFilters : undefined}
           />
           )}
           <fieldset disabled={editOpen || stopsApplying} className="table-workspace-pagination flex min-w-0 flex-wrap items-center gap-3 px-3 py-2">
@@ -1414,12 +1451,12 @@ export function TableViewerPage() {
               }}
             />
 
-            <label className="ml-auto flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
+            <label className="ml-auto flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
               表示件数
               <select
                 value={effectivePageSize}
                 onChange={(event) => changePageSize(Number(event.target.value))}
-                className="rounded border border-slate-300 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-900"
+                className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 bg-[var(--ui-surface)]"
               >
                 {[25, 50, 100, 200].map((size) => (
                   <option key={size} value={size}>
@@ -1430,7 +1467,7 @@ export function TableViewerPage() {
             </label>
           </fieldset>
           {Object.keys(filterQuery).length > 0 && data?.total === null && (
-            <p className="px-3 pb-2 text-xs text-slate-600 dark:text-slate-300">
+            <p className="px-3 pb-2 text-xs text-[var(--ui-text-muted)]">
               絞り込み後の総件数は表示していません（大規模テーブルでは数えるのに時間がかかるため）。
             </p>
           )}

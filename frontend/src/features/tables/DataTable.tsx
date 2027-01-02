@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import type { ColumnSpec, TableRow, TableSpec } from "../../api/types";
 import { SkeletonRows } from "../../components/Skeleton";
+import { Icon } from "../../components/Icon";
 import { enumOptionLabel } from "../../lib/enumOption";
 import { useImeGuard } from "../../lib/imeEnter";
 import { ReferencePicker } from "./ReferencePicker";
@@ -86,6 +87,9 @@ interface DataTableProps {
   selected?: Set<number>;
   onToggleSelect?: (pk: number) => void;
   onToggleAll?: (pks: number[]) => void;
+  /** 検索・絞り込みで 0 件になったときの案内。 */
+  emptyMessage?: string;
+  onClearSearch?: (() => void) | undefined;
 }
 
 /**
@@ -203,6 +207,17 @@ function referenceDetailPath(
   }
 }
 
+function isNumericColumn(column: ColumnSpec): boolean {
+  return [
+    "integer",
+    "float",
+    "latitude",
+    "longitude",
+    "currency_amount",
+    "time",
+  ].includes(column.type);
+}
+
 function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
   // --- 参照列（API 設計 6-1）------------------------------------------------
   if (column.references) {
@@ -227,7 +242,7 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
         <>
           {primary}
           {secondary && (
-            <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
+            <span className="ml-1 text-xs text-[var(--ui-text-muted)]">
               {secondary}
             </span>
           )}
@@ -237,7 +252,7 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
       return path ? (
         <Link
           to={path}
-          className="text-sky-700 hover:underline dark:text-sky-400"
+          className="text-[var(--ui-text)] hover:text-[var(--ui-accent)] hover:underline"
         >
           {body}
         </Link>
@@ -250,16 +265,16 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
     if (typeof raw === "string" && raw) {
       return (
         <span
-          className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"
+          className="inline-flex items-center gap-1 text-[var(--state-warning-text)]"
           title={`この ID は参照先に存在しません（Validation で確認できます）: ${raw}`}
         >
-          <span aria-hidden>⚠</span>
+          <Icon name="alertTriangle" size={14} />
           {raw}
           <span className="text-xs">(未解決)</span>
         </span>
       );
     }
-    return <span className="text-slate-400">—</span>;
+    return <span className="text-[var(--ui-disabled-text)]">—</span>;
   }
 
   const value = row[column.name];
@@ -276,7 +291,7 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
     return (
       <Link
         to={`/datasets/${datasetId}/trips/${row.pk}`}
-        className="text-sky-700 hover:underline dark:text-sky-400"
+        className="font-mono text-[var(--ui-text)] hover:text-[var(--ui-accent)] hover:underline"
       >
         {value}
       </Link>
@@ -293,22 +308,18 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
       <span>
         <span>{formatValue(value)}</span>
         {reading ? (
-          <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
+          <span className="ml-1 text-xs text-[var(--ui-text-muted)]">
             （{reading}）
           </span>
         ) : (
-          // **直す画面へ 1 クリックで飛べるようにする**（要件42「問題から入る」）。
-          // 該当行まで絞り込み、入力欄にフォーカスした状態で開く
+          // 行ごとの橙色表示は集計バナーへ集約し、セル内は小さな橙ドットだけにする。
           <Link
             to={readingFixPath(datasetId, spec.table, column.name, row.pk)}
-            className={`ml-1 text-xs underline decoration-dotted ${
-              readingRequired.reading_requirement === "必須"
-                ? "text-rose-700 dark:text-rose-400"
-                : "text-amber-800 dark:text-amber-300"
-            }`}
+            className="ml-1 inline-flex align-middle"
+            aria-label="読み仮名が未設定です"
             title={`読み仮名（ja-Hrkt）が未設定です（${readingRequired.reading_requirement}）。クリックで読み仮名の画面を開きます`}
           >
-            読み未設定
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--state-warning-text)]" />
           </Link>
         )}
       </span>
@@ -320,7 +331,7 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
     return (
       <span title={`${column.name} = ${formatValue(value)}`}>
         {label}
-        <span className="ml-1 text-xs text-slate-400">
+        <span className="ml-1 text-xs text-[var(--ui-disabled-text)]">
           ({formatValue(value)})
         </span>
       </span>
@@ -333,13 +344,13 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
   if (column.type === "color") {
     const hex = typeof value === "string" ? value.replace(/^#/, "") : "";
     if (!/^[0-9a-fA-F]{6}$/.test(hex))
-      return <span className="text-slate-400">—</span>;
+      return <span className="text-[var(--ui-disabled-text)]">—</span>;
     return (
       <span className="inline-flex items-center gap-1">
         <span
           aria-hidden
           style={{ backgroundColor: `#${hex}` }}
-          className="inline-block h-3.5 w-3.5 rounded border border-slate-300 dark:border-slate-600"
+          className="inline-block h-3.5 w-3.5 rounded border border-[var(--ui-border)]"
         />
         <span className="font-mono text-xs">{hex.toUpperCase()}</span>
       </span>
@@ -349,7 +360,25 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
   const text = formatValue(value);
   if (column.type === "date" && /^\d{8}$/.test(text)) {
     const parts = [text.slice(0, 4), text.slice(4, 6), text.slice(6)];
-    return <time dateTime={parts.join("-")}>{parts.join("/")}</time>;
+    return (
+      <time dateTime={parts.join("-")} className="tabular-nums whitespace-nowrap">
+        {parts.join("/")}
+      </time>
+    );
+  }
+  if (column.type === "latitude" || column.type === "longitude") {
+    const numberValue = typeof value === "number" ? value : Number(value);
+    if (value !== null && value !== "" && Number.isFinite(numberValue)) {
+      return <span className="tabular-nums">{numberValue.toFixed(6)}</span>;
+    }
+  }
+  if (column.type === "time" && typeof value === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(value)) {
+    const [hour = "0", minute = "0", second = "0"] = value.split(":");
+    return (
+      <span className="font-mono tabular-nums whitespace-nowrap">
+        {`${hour.padStart(2, "0")}:${minute}:${second.padStart(2, "0")}`}
+      </span>
+    );
   }
   const isNumeric = [
     "integer",
@@ -359,7 +388,11 @@ function Cell({ column, row, spec, datasetId, targetSpec }: CellProps) {
     "currency_amount",
   ].includes(column.type);
   return (
-    <span className={isNumeric ? "tabular-nums" : undefined}>
+    <span
+      className={`${isNumeric ? "tabular-nums" : ""} ${
+        column.name === spec.primary_gtfs_id ? "font-mono text-[var(--ui-text-muted)]" : ""
+      }`}
+    >
       {formatValue(value)}
     </span>
   );
@@ -456,8 +489,8 @@ function ColorCell({
           aria-label="色を選ぶ"
           className={`h-7 w-9 shrink-0 cursor-pointer rounded border bg-transparent p-0.5 ${
             error
-              ? "border-rose-400 dark:border-rose-600"
-              : "border-slate-300 dark:border-slate-700"
+              ? "border-[var(--state-error-text)]"
+              : "border-[var(--ui-border)]"
           }`}
         />
         <input
@@ -471,10 +504,10 @@ function ColorCell({
           maxLength={7}
           spellCheck={false}
           title="規定の色番号を貼り付けられます（例: E60012）"
-          className={`w-20 rounded border px-1 py-0.5 font-mono text-sm uppercase dark:bg-slate-900 ${
+          className={`w-20 rounded border px-1 py-0.5 font-mono text-sm uppercase bg-[var(--ui-surface)] ${
             error
-              ? "border-rose-400 dark:border-rose-600"
-              : "border-slate-300 dark:border-slate-700"
+              ? "border-[var(--state-error-text)]"
+              : "border-[var(--ui-border)]"
           }`}
         />
         {hex !== "" && (
@@ -482,14 +515,14 @@ function ColorCell({
             type="button"
             onClick={() => onChange("")}
             title="未設定に戻します（GTFS の既定色になります）"
-            className="shrink-0 rounded border border-slate-300 px-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="shrink-0 rounded border border-[var(--ui-border)] px-1 text-xs text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)] border-[var(--ui-border)] text-[var(--ui-text)] hover:bg-[var(--ui-surface-subtle)]"
           >
             空に
           </button>
         )}
       </span>
       {error && (
-        <span className="mt-0.5 block text-[10px] text-rose-700 dark:text-rose-400">
+        <span className="mt-0.5 block text-[10px] text-[var(--state-error-text)]">
           {error}
         </span>
       )}
@@ -516,7 +549,7 @@ function PickLocationButton({
       type="button"
       onClick={onPick}
       title="地図をクリックして緯度・経度を決めます"
-      className="mt-0.5 block rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+      className="mt-0.5 block rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
     >
       地図から選ぶ
     </button>
@@ -551,6 +584,7 @@ function EditCell({
     // **欄に名前を付ける。** 行の中の入力欄は見出しと離れていて、読み上げでは
     // 何の欄か分からない（`label` 要素を置く場所が無いので aria-label で持つ）
     "aria-label": column.label,
+    "aria-invalid": error ? true : undefined,
     // **編集を始めたら最初の欄にフォーカスする。** ボタンにフォーカスが
     // 残ったままだと、キーボードだけで入力も取消もできない
     autoFocus,
@@ -569,13 +603,15 @@ function EditCell({
         onCancel();
       }
     },
-    className: `w-full rounded border px-1 py-0.5 text-sm dark:bg-slate-900 ${
+    className: `cell-input w-full text-sm ${
       column.type === "date" ? "min-w-[9.5rem]" : ""
     } ${
-      error
-        ? "border-rose-400 dark:border-rose-600"
-        : "border-slate-300 dark:border-slate-700"
-    }`,
+      ["integer", "float", "latitude", "longitude", "currency_amount", "time"].includes(
+        column.type,
+      )
+        ? "text-right tabular-nums"
+        : ""
+    } ${column.name === "stop_id" || column.name.endsWith("_id") ? "font-mono" : ""}`,
   };
 
   // **色は選ばせる。** 16 進数を打たせても、出来上がりの色は想像できない
@@ -620,7 +656,7 @@ function EditCell({
           </button>
         )}
         {error && (
-          <span className="block text-xs text-rose-700 dark:text-rose-400">
+          <span className="block text-xs text-[var(--state-error-text)]">
             {error}
           </span>
         )}
@@ -718,7 +754,7 @@ function EditCell({
       {column.type === "latitude" && <span className="block text-xs">小数・−90〜90</span>}
       {column.type === "longitude" && <span className="block text-xs">小数・−180〜180</span>}
       {error && (
-        <span className="mt-0.5 block text-xs text-rose-700 dark:text-rose-400">
+        <span className="mt-0.5 block text-xs text-[var(--state-error-text)]">
           {error}
         </span>
       )}
@@ -731,7 +767,12 @@ function RowMenu({ onDelete }: { onDelete: () => void }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   return <>
-    <button ref={trigger} type="button" popoverTarget={id}
+    <button
+      ref={trigger}
+      type="button"
+      popoverTarget={id}
+      aria-label="その他"
+      title="その他の操作"
       onClick={() => {
         const rect = trigger.current?.getBoundingClientRect();
         if (rect && menu.current) {
@@ -739,13 +780,24 @@ function RowMenu({ onDelete }: { onDelete: () => void }) {
           menu.current.style.top = Math.min(rect.bottom + 4, window.innerHeight - 56) + "px";
         }
       }}
-      className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-      その他
+      className="rounded border border-[var(--ui-border)] p-1 text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)]"
+    >
+      <Icon name="more" size={14} />
     </button>
-    <div id={id} ref={menu} popover="auto"
-      className="fixed right-auto bottom-auto m-0 w-32 rounded border border-slate-300 bg-white p-1 text-slate-900 shadow dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-      <button type="button" className="w-full rounded px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
-        onClick={() => { menu.current?.hidePopover(); onDelete(); }}>
+    <div
+      id={id}
+      ref={menu}
+      popover="auto"
+      className="fixed right-auto bottom-auto m-0 w-32 rounded-[var(--radius-control)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1 text-[var(--ui-text)] shadow-[var(--ui-shadow-overlay)]"
+    >
+      <button
+        type="button"
+        className="w-full rounded px-2 py-1.5 text-left text-xs text-[var(--ui-text-muted)] hover:bg-[var(--state-error-bg)] hover:text-[var(--state-error-text)]"
+        onClick={() => {
+          menu.current?.hidePopover();
+          onDelete();
+        }}
+      >
         削除
       </button>
     </div>
@@ -780,6 +832,8 @@ export function DataTable({
   selected,
   onToggleSelect,
   onToggleAll,
+  emptyMessage,
+  onClearSearch,
 }: DataTableProps) {
   // 選択できるのは「消せる表 × 権限あり」のときだけ
   const selectable =
@@ -862,13 +916,13 @@ export function DataTable({
 
   return (
     <div ref={scrollArea} className="table-workspace-scroll relative max-h-[70vh] overflow-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead ref={header} className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+      <table className="data-table w-full border-collapse text-[13px]">
+        <thead ref={header} className="sticky top-0 z-10">
           <tr>
             {selectable && (
               <th
                 scope="col"
-                className="w-8 border-b border-slate-200 px-2 dark:border-slate-800"
+                className="w-8 border-b border-[var(--ui-border)] px-2"
               >
                 <input
                   type="checkbox"
@@ -880,6 +934,11 @@ export function DataTable({
             )}
             {columns.map((column) => {
               const state = sortStateOf(column.name);
+              const numeric = isNumericColumn(column);
+              const primary =
+                column.name === spec.display_column &&
+                spec.display_is_name &&
+                column.name !== spec.primary_gtfs_id;
               return (
                 <th
                   key={column.name}
@@ -902,21 +961,21 @@ export function DataTable({
                           : "none"
                       : undefined
                   }
-                  className={`whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-left font-medium dark:border-slate-800 ${
-                    column.sortable
-                      ? "cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
-                      : ""
+                  className={`whitespace-nowrap text-left font-semibold ${
+                    numeric ? "text-right" : ""
+                  } ${column.sortable ? "cursor-pointer hover:bg-[var(--ui-surface-subtle)]" : ""} ${
+                    primary ? "primary-col" : ""
                   }`}
                   title={`${column.name}（${column.type} / ${column.requirement}）${
                     column.description ? `\n${column.description}` : ""
                   }`}
                 >
-                  <span className="inline-flex items-center gap-1">
+                  <span className={`inline-flex items-center gap-1 ${numeric ? "justify-end" : ""}`}>
                     {column.label}
                     {/* 必須区分はサーバの値に従う（プロファイル依存） */}
                     {column.requirement === "必須" && (
                       <span
-                        className="text-rose-700 dark:text-rose-400"
+                        className="text-[var(--state-error-text)]"
                         aria-label="必須"
                       >
                         *
@@ -924,14 +983,14 @@ export function DataTable({
                     )}
                     {column.jp_extension && (
                       <span
-                        className="rounded bg-indigo-100 px-1 text-[10px] text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                        className="rounded bg-[var(--ui-accent-soft)] px-1 text-[10px] text-[var(--ui-accent)]"
                         title="GTFS-JP 独自の列"
                       >
                         JP
                       </span>
                     )}
-                    {state === "asc" && <span aria-hidden>▲</span>}
-                    {state === "desc" && <span aria-hidden>▼</span>}
+                    {state === "asc" && <Icon name="chevronDown" size={12} className="rotate-180" />}
+                    {state === "asc" ? null : state === "desc" ? <Icon name="chevronDown" size={12} /> : null}
                   </span>
                 </th>
               );
@@ -939,7 +998,7 @@ export function DataTable({
             {showActionColumn && (
               <th
                 scope="col"
-                className="w-px whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right font-medium dark:border-slate-800"
+                className="action-col w-px whitespace-nowrap text-right font-semibold"
               >
                 操作
               </th>
@@ -950,7 +1009,7 @@ export function DataTable({
           {/* **新規行は一番上に出す。** 追加したものが見えない位置にあると
               入力できたのか分からない（並び順に紛れるのを避ける） */}
           {creating && edit !== null && (
-            <tr data-editing-row className="border-b-2 border-sky-300 bg-sky-50 dark:border-sky-800 dark:bg-sky-950">
+            <tr data-editing-row className="border-b-2 bg-[var(--ui-row-selected)]">
               {selectable && <td />}
               {columns.map((column, columnIndex) =>
                 column.editable ? (
@@ -976,7 +1035,7 @@ export function DataTable({
                         どれなのか分からなくなる */}
                     {column.requirement === "必須" &&
                       !edit.errors[column.name] && (
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-[var(--ui-text-muted)]">
                           必須
                         </span>
                       )}
@@ -988,7 +1047,7 @@ export function DataTable({
                 ) : (
                   <td
                     key={column.name}
-                    className="px-2 py-1 text-xs text-slate-400"
+                    className="px-2 py-1 text-xs text-[var(--ui-disabled-text)]"
                   >
                     {/* 作成時に入力できない列（派生値・自動採番） */}—
                   </td>
@@ -1013,9 +1072,18 @@ export function DataTable({
                   columns.length + (selectable ? 1 : 0) + (showActionColumn ? 1 : 0),
                   1,
                 )}
-                className="px-2 py-6 text-center text-slate-500 dark:text-slate-400"
+                className="px-3 py-10 text-center text-[var(--ui-text-muted)]"
               >
-                行がありません。
+                <p>{emptyMessage ?? "行がありません。"}</p>
+                {onClearSearch && (
+                  <button
+                    type="button"
+                    onClick={onClearSearch}
+                    className="mt-2 rounded border border-[var(--ui-border)] px-2.5 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
+                  >
+                    検索を解除
+                  </button>
+                )}
               </td>
             </tr>
           )}
@@ -1030,10 +1098,10 @@ export function DataTable({
                   if (editReason === null && edit === null && spec.editable)
                     onStartEdit?.(row);
                 }}
-                className={`border-b border-slate-100 last:border-0 dark:border-slate-800 ${
+                className={`border-b border-[var(--ui-border)] last:border-0 ${
                   editing
-                    ? "bg-sky-50 dark:bg-sky-950"
-                    : "hover:bg-slate-50 dark:hover:bg-slate-900"
+                    ? "bg-[var(--ui-row-selected)]"
+                    : "hover:bg-[var(--ui-surface-subtle)]"
                 }`}
               >
                 {selectable && (
@@ -1081,7 +1149,15 @@ export function DataTable({
                   ) : (
                     <td
                       key={column.name}
-                      className="px-2 py-1 align-top"
+                      className={`align-top ${
+                        isNumericColumn(column) ? "text-right whitespace-nowrap tabular-nums" : ""
+                      } ${
+                        column.name === spec.display_column &&
+                        spec.display_is_name &&
+                        column.name !== spec.primary_gtfs_id
+                          ? "primary-col"
+                          : ""
+                      }`}
                     >
                       <div
                         className={`truncate ${
@@ -1107,8 +1183,8 @@ export function DataTable({
                   ),
                 )}
                 {showActionColumn && (
-                  <td className="whitespace-nowrap px-1 py-1 text-right align-top">
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <td className="action-col whitespace-nowrap text-right align-top">
+                    <span className="row-actions inline-flex items-center gap-1 whitespace-nowrap">
                         {spec.editable && (
                           <>
                             <button
@@ -1119,14 +1195,14 @@ export function DataTable({
                                 editReason ??
                                 "この行を編集します（ダブルクリックでも開けます）"
                               }
-                              className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                              className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                             >
                               編集
                             </button>
                             {(onCopyTrip || onCopyStop) && (
                               <button
                                 type="button"
-                                className="rounded border border-slate-300 px-1.5 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                                 onClick={() => (onCopyTrip ?? onCopyStop)?.(row)}
                               >
                                 複製
@@ -1137,7 +1213,7 @@ export function DataTable({
                             )}
                           </>
                         )}
-                        {/* **停車列の並べ替え・複製は専用画面でしかできない。**
+                        {/* **停車列の並べ替え・複製は専用画面でしかできない。** 
                             表の行編集は arrival/departure などの単純な列しか
                             直せず、Trip Editor（`/trips/{pk}`）への入口がここに
                             無いと、機能があっても辿り着けない */}
@@ -1146,8 +1222,9 @@ export function DataTable({
                             to={`/datasets/${datasetId}/trips/${row.pk}`}
                             title="この便を編集する（停車列の並べ替え・複製など）"
                             aria-label="この便を編集する"
+                            className="p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                           >
-                            ✎
+                            <Icon name="edit" size={14} />
                           </Link>
                         )}
                         {/* **形状は便に対して割り当てるもの。** 一覧の行から
@@ -1166,9 +1243,9 @@ export function DataTable({
                                 "空の形状を作ってこの便に割り当て、停留所を結んだ下書きで形状編集画面を開きます"
                               }
                               aria-label="この便の形状を作成する"
-                              className="disabled:opacity-40"
+                              className="p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                             >
-                              📐
+                              <Icon name="map" size={14} />
                             </button>
                           )}
                         {/* **点列はここからしか開かない。** 形状で絞らない
@@ -1182,8 +1259,9 @@ export function DataTable({
                               }
                               title="この形状の点を表で見る"
                               aria-label="この形状の点を表で見る"
+                              className="p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                             >
-                              ⋯
+                              <Icon name="more" size={14} />
                             </Link>
                           )}
                         {/* **曜日パターン・例外日は専用画面でしかできない。**
@@ -1195,8 +1273,9 @@ export function DataTable({
                             to={`/datasets/${datasetId}/services/${row.pk}`}
                             title="運行日（曜日パターン・例外日）を編集する"
                             aria-label="運行日を編集する"
+                            className="p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                           >
-                            📅
+                            <Icon name="calendar" size={14} />
                           </Link>
                         )}
                         {/* services は座標を持たないため、地図リンクの対象外
@@ -1210,21 +1289,17 @@ export function DataTable({
                               to={mapLink}
                               title="地図で見る"
                               aria-label="地図で見る"
-                              className={
-                                spec.table === "stops"
-                                  ? "rounded border border-slate-300 px-1.5 py-0.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                                  : undefined
-                              }
+                              className="p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                             >
-                              {spec.table === "stops" ? "地図" : "🗺"}
+                              <Icon name="map" size={14} />
                             </Link>
                           ) : spec.table !== "stops" ? (
                             // 座標が無い行。**空欄にせず理由が分かるようにする**
                             <span
-                              className="cursor-help text-amber-800 dark:text-amber-400"
+                              className="cursor-help text-[var(--state-warning-text)]"
                               title="座標が設定されていないため地図に表示できません"
                             >
-                              ⚠
+                              <Icon name="alertTriangle" size={14} />
                             </span>
                           ) : null)}
                     </span>

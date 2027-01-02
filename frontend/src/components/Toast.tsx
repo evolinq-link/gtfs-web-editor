@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { describeError } from "../lib/errors";
+import { Icon } from "./Icon";
 import { ToastContext } from "./toastContext";
 import type { ToastApi, ToastSeverity } from "./toastContext";
 
@@ -89,14 +90,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const SEVERITY_STYLES: Record<ToastSeverity, string> = {
-  error:
-    "border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100",
-  warning:
-    "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100",
-  success:
-    "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100",
-  info: "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100",
+const SEVERITY_CLASSES: Record<ToastSeverity, string> = {
+  error: "toast-error",
+  warning: "toast-warning",
+  success: "toast-success",
+  info: "toast-info",
+};
+
+const SEVERITY_ICONS: Record<ToastSeverity, "alertCircle" | "alertTriangle" | "check" | "info"> = {
+  error: "alertCircle",
+  warning: "alertTriangle",
+  success: "check",
+  info: "info",
 };
 
 const SEVERITY_LABELS: Record<ToastSeverity, string> = {
@@ -116,24 +121,21 @@ function ToastViewport({
   if (toasts.length === 0) return null;
 
   return (
-    <div
-      className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-3"
-      aria-live="polite"
-      aria-atomic="false"
-    >
+    <div className="toast-viewport" aria-live="polite" aria-atomic="false">
       {toasts.map((toast) => (
         <div
           key={toast.id}
           role={toast.severity === "error" ? "alert" : "status"}
-          className={`pointer-events-auto w-full max-w-xl rounded-md border px-3 py-2 text-sm shadow-sm ${SEVERITY_STYLES[toast.severity]}`}
+          className={`toast-card ${SEVERITY_CLASSES[toast.severity]}`}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-2.5">
+            <Icon name={SEVERITY_ICONS[toast.severity]} size={16} className="mt-0.5" />
             <div className="min-w-0 flex-1">
-              <p className="font-medium">
+              <p className="font-semibold">
                 <span className="sr-only">{SEVERITY_LABELS[toast.severity]}: </span>
                 {toast.title}
               </p>
-              {toast.message && <p className="mt-0.5 break-words">{toast.message}</p>}
+              {toast.message && <p className="mt-0.5 break-words opacity-90">{toast.message}</p>}
               {toast.hint && <p className="mt-1 text-xs opacity-80">{toast.hint}</p>}
               {toast.requestId && (
                 <p className="tabular mt-1 text-xs opacity-70">
@@ -144,10 +146,10 @@ function ToastViewport({
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
-              className="rounded px-1 text-xs opacity-70 hover:opacity-100"
+              className="rounded p-0.5 opacity-70 hover:opacity-100"
               aria-label="閉じる"
             >
-              ✕
+              <Icon name="close" size={14} />
             </button>
           </div>
         </div>

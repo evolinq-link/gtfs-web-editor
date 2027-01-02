@@ -119,8 +119,8 @@ function RedirectIfAuthenticated() {
 
 function FullPageMessage({ message }: { message: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{message}</p>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--ui-surface-subtle)] px-4">
+      <p className="text-sm text-[var(--ui-text-muted)]">{message}</p>
     </div>
   );
 }
@@ -130,7 +130,7 @@ function FullPageLoading() {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950"
+      className="flex min-h-screen items-center justify-center bg-[var(--ui-surface-subtle)] px-4"
     >
       <span className="sr-only">読み込み中…</span>
       <div className="w-full max-w-sm space-y-3">

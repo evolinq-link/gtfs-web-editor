@@ -38,9 +38,9 @@ export function RepositoryPicker({
 
   if (!repository.available) {
     return (
-      <div className="mt-3 rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+      <div className="mt-3 rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] px-3 py-2 text-sm bg-[var(--ui-surface)]">
         <p>{repository.reason ?? "リポジトリに接続できません。"}</p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           ZIP のアップロードと URL 取り込みは利用できます。
         </p>
       </div>
@@ -57,7 +57,7 @@ export function RepositoryPicker({
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="富山地方鉄道 / toyama"
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
           />
         </label>
         <label className="text-xs">
@@ -67,7 +67,7 @@ export function RepositoryPicker({
             onChange={(event) =>
               setPrefectureId(event.target.value ? Number(event.target.value) : null)
             }
-            className="mt-0.5 block rounded border border-slate-300 px-1 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 block rounded border border-[var(--ui-border)] px-1 py-1 text-sm bg-[var(--ui-surface)]"
           >
             <option value="">すべて</option>
             {(feeds.data?.prefectures ?? []).map((pref) => (
@@ -88,7 +88,7 @@ export function RepositoryPicker({
       </div>
 
       {feeds.isError && (
-        <p className="rounded border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">
+        <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-xs text-[var(--state-error-text)]">
           {ApiError.is(feeds.error)
             ? describeError(feeds.error).message
             : "リポジトリを検索できませんでした。"}
@@ -97,14 +97,14 @@ export function RepositoryPicker({
 
       {feeds.data && (
         <>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--ui-text-muted)]">
             {feeds.data.total.toLocaleString()} 件
             {feeds.data.has_more ? `（先頭 ${feeds.data.items.length} 件を表示）` : ""}
             {feeds.isFetching ? " 更新中…" : ""}
           </p>
 
           <ul
-            className="max-h-72 divide-y divide-slate-200 overflow-y-auto rounded border border-slate-200 dark:divide-slate-800 dark:border-slate-800"
+            className="max-h-72 divide-y divide-[var(--ui-border)] overflow-y-auto rounded border border-[var(--ui-border)]"
             role="listbox"
             aria-label="リポジトリのフィード"
           >
@@ -119,23 +119,23 @@ export function RepositoryPicker({
                     onClick={() => onSelect(active ? null : feed)}
                     className={`flex w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 px-3 py-2 text-left text-sm ${
                       active
-                        ? "bg-sky-50 dark:bg-sky-950"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-900"
+                        ? "bg-[var(--ui-accent-soft)]"
+                        : "hover:bg-[var(--ui-surface-subtle)]"
                     }`}
                   >
                     <span className="font-medium">{feed.organization_name}</span>
-                    <span className="text-slate-600 dark:text-slate-400">{feed.feed_name}</span>
+                    <span className="text-[var(--ui-text-muted)]">{feed.feed_name}</span>
                     {feed.prefecture && (
-                      <span className="rounded bg-slate-100 px-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded bg-[var(--state-neutral-bg)] px-1 text-xs text-[var(--ui-text-muted)] bg-[var(--ui-surface-subtle)]">
                         {feed.prefecture}
                       </span>
                     )}
                     {feed.expired && (
-                      <span className="rounded bg-amber-100 px-1 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                      <span className="rounded bg-[var(--state-warning-bg)] px-1 text-xs text-[var(--state-warning-text)]">
                         期限切れ
                       </span>
                     )}
-                    <span className="ml-auto text-xs tabular-nums text-slate-500">
+                    <span className="ml-auto text-xs tabular-nums text-[var(--ui-text-muted)]">
                       {feed.valid_from ?? "?"} 〜 {feed.valid_to ?? "?"}
                     </span>
                   </button>
@@ -143,7 +143,7 @@ export function RepositoryPicker({
               );
             })}
             {feeds.data.items.length === 0 && (
-              <li className="px-3 py-6 text-center text-sm text-slate-500">
+              <li className="px-3 py-6 text-center text-sm text-[var(--ui-text-muted)]">
                 該当するフィードがありません。
                 {!includeExpired && "「期限切れも表示」で見つかる場合があります。"}
               </li>
@@ -164,8 +164,8 @@ export function RepositoryPicker({
 /** 選んだフィードの詳細。**ライセンスと出所を確認してから取り込ませる。** */
 function SelectedFeed({ feed }: { feed: RegistryFeed }) {
   return (
-    <dl className="grid gap-x-3 gap-y-1 rounded border border-sky-300 bg-sky-50 px-3 py-2 text-xs sm:grid-cols-[6rem_1fr] dark:border-sky-800 dark:bg-sky-950">
-      <dt className="text-sky-800 dark:text-sky-300">事業者</dt>
+    <dl className="grid gap-x-3 gap-y-1 rounded border border-[var(--state-info-border)] bg-[var(--state-info-bg)] px-3 py-2 text-xs sm:grid-cols-[6rem_1fr]">
+      <dt className="text-[var(--ui-accent)]">事業者</dt>
       <dd>
         {feed.organization_name}
         {feed.organization_web_url && (
@@ -179,7 +179,7 @@ function SelectedFeed({ feed }: { feed: RegistryFeed }) {
           </a>
         )}
       </dd>
-      <dt className="text-sky-800 dark:text-sky-300">フィード</dt>
+      <dt className="text-[var(--ui-accent)]">フィード</dt>
       <dd>
         {feed.feed_name}（{feed.key}）
         {feed.page_url && (
@@ -188,16 +188,16 @@ function SelectedFeed({ feed }: { feed: RegistryFeed }) {
           </a>
         )}
       </dd>
-      <dt className="text-sky-800 dark:text-sky-300">有効期間</dt>
+      <dt className="text-[var(--ui-accent)]">有効期間</dt>
       <dd className="tabular-nums">
         {feed.valid_from ?? "?"} 〜 {feed.valid_to ?? "?"}
         {feed.expired && (
-          <strong className="ml-1 text-amber-700 dark:text-amber-400">
+          <strong className="ml-1 text-[var(--state-warning-text)]">
             この版は有効期間が過ぎています
           </strong>
         )}
       </dd>
-      <dt className="text-sky-800 dark:text-sky-300">ライセンス</dt>
+      <dt className="text-[var(--ui-accent)]">ライセンス</dt>
       <dd>
         {feed.license_url ? (
           <a href={feed.license_url} target="_blank" rel="noreferrer" className="underline">
@@ -207,7 +207,7 @@ function SelectedFeed({ feed }: { feed: RegistryFeed }) {
           (feed.license_id ?? "—")
         )}
       </dd>
-      <dt className="text-sky-800 dark:text-sky-300">最終更新</dt>
+      <dt className="text-[var(--ui-accent)]">最終更新</dt>
       <dd className="tabular-nums">
         {feed.last_updated_at ? feed.last_updated_at.slice(0, 16).replace("T", " ") : "—"}
       </dd>

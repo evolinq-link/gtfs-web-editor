@@ -18,7 +18,7 @@ export function DatasetListPanel() {
   return (
     <section className="mt-10">
       <h2 className="text-base font-semibold">Dataset</h2>
-      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+      <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">
         取り込んだ GTFS フィード。1 つの Dataset が 1 つのフィードに対応します。
       </p>
 
@@ -36,14 +36,14 @@ export function DatasetListPanel() {
       )}
 
       {datasets.data && datasets.data.items.length === 0 && (
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-3 text-sm text-[var(--ui-text-muted)]">
           まだありません。プロジェクトを開いて「+ 新規 Dataset」から作成し、 GTFS ZIP
           を取り込んでください。
         </p>
       )}
 
       {datasets.data && datasets.data.items.length > 0 && (
-        <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm dark:bg-slate-900 dark:divide-slate-800 dark:border-slate-800">
+        <ul className="mt-4 divide-y divide-[var(--ui-border)] rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] shadow-sm bg-[var(--ui-surface)]">
           {datasets.data.items.map((dataset) => {
             const rows = Object.values(dataset.row_counts).reduce(
               (total, count) => total + count,
@@ -53,7 +53,7 @@ export function DatasetListPanel() {
               <li key={dataset.id} className="flex flex-wrap items-center gap-3 px-4 py-4">
                 <Link
                   to={`/datasets/${dataset.id}`}
-                  className="break-all font-medium text-sky-700 hover:underline dark:text-sky-400"
+                  className="break-all font-medium text-[var(--ui-accent)] hover:underline"
                 >
                   {dataset.name}
                 </Link>
@@ -65,14 +65,14 @@ export function DatasetListPanel() {
                   {DATASET_STATUS_LABELS[dataset.status] ?? dataset.status}
                 </span>
                 {dataset.gtfs_jp_version && (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="rounded bg-[var(--state-neutral-bg)] px-1.5 py-0.5 text-xs text-[var(--ui-text-muted)] bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]">
                     {dataset.gtfs_jp_version}
                   </span>
                 )}
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-[var(--ui-text-muted)]">
                   {dataset.project?.name ?? "—"}
                 </span>
-                <span className="ml-auto text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                <span className="ml-auto text-xs tabular-nums text-[var(--ui-text-muted)]">
                   {rows > 0 ? `${rows.toLocaleString()} 行` : "—"}
                 </span>
               </li>

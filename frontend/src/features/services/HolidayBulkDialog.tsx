@@ -109,9 +109,9 @@ export function HolidayBulkDialog({
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4">
-      <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded bg-white p-4 shadow-xl dark:bg-slate-900">
+      <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded bg-[var(--ui-surface)] p-4 shadow-xl bg-[var(--ui-surface)]">
         <h2 className="text-base font-semibold">祝日をまとめて設定</h2>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
           日本の祝日を取得して、
           <strong>平日ダイヤは運休（2）・休日ダイヤは追加運行（1）</strong>
           として一度に入れます。既にある例外日は上書きします。
@@ -125,7 +125,7 @@ export function HolidayBulkDialog({
               value={from}
               onChange={(event) => setFrom(event.target.value)}
               placeholder="YYYYMMDD"
-              className="w-28 rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+              className="w-28 rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
             />
           </label>
           〜
@@ -133,7 +133,7 @@ export function HolidayBulkDialog({
             value={to}
             onChange={(event) => setTo(event.target.value)}
             placeholder="YYYYMMDD"
-            className="w-28 rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+            className="w-28 rounded border border-[var(--ui-border)] px-2 py-1 bg-[var(--ui-surface)]"
           />
           <label className="ml-2 flex items-center gap-1 text-xs">
             <input
@@ -145,7 +145,7 @@ export function HolidayBulkDialog({
           </label>
         </div>
         {!valid && (
-          <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+          <p className="mt-1 text-xs text-[var(--state-error-text)]">
             期間は YYYYMMDD で、開始日が終了日より後にならないように指定してください。
           </p>
         )}
@@ -153,13 +153,13 @@ export function HolidayBulkDialog({
         {/* --- 対象の運行日 -------------------------------------------------- */}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="text-xs">
-            <span className="text-slate-600 dark:text-slate-300">運休にする運行日（平日）</span>
+            <span className="text-[var(--ui-text-muted)]">運休にする運行日（平日）</span>
             <select
               value={closedPk}
               onChange={(event) =>
                 setClosedPk(event.target.value === "" ? "" : Number(event.target.value))
               }
-              className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
             >
               <option value="">（なし）</option>
               {options.map((item) => (
@@ -170,13 +170,13 @@ export function HolidayBulkDialog({
             </select>
           </label>
           <label className="text-xs">
-            <span className="text-slate-600 dark:text-slate-300">追加運行にする運行日（休日）</span>
+            <span className="text-[var(--ui-text-muted)]">追加運行にする運行日（休日）</span>
             <select
               value={openPk}
               onChange={(event) =>
                 setOpenPk(event.target.value === "" ? "" : Number(event.target.value))
               }
-              className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
             >
               <option value="">（なし）</option>
               {options.map((item) => (
@@ -188,22 +188,22 @@ export function HolidayBulkDialog({
           </label>
         </div>
         {sameChosen && (
-          <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+          <p className="mt-1 text-xs text-[var(--state-error-text)]">
             同じ運行日を運休と追加運行の両方には指定できません。
           </p>
         )}
 
         {/* --- 何が入るか --------------------------------------------------- */}
-        <div className="mt-3 rounded border border-slate-200 p-2 dark:border-slate-800">
+        <div className="mt-3 rounded border border-[var(--ui-border)] p-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <h3 className="text-xs font-semibold text-[var(--ui-text-muted)]">
               入る日（{count} 日）
             </h3>
             <button
               type="button"
               onClick={() => void holidays.refetch()}
               disabled={!valid || holidays.isFetching}
-              className="ml-auto rounded border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700"
+              className="ml-auto rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs"
             >
               {holidays.isFetching ? "取得中…" : "取り直す"}
             </button>
@@ -212,7 +212,7 @@ export function HolidayBulkDialog({
           {/* **取得できないことを黙って 0 件にしない。** 運休のはずの日が
               運行のまま出力されるため、理由と代わりの手段を出す */}
           {holidays.isError ? (
-            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+            <p className="mt-1 text-xs text-[var(--state-warning-text)]">
               {ApiError.is(holidays.error)
                 ? describeError(holidays.error).message
                 : "祝日を取得できませんでした。"}
@@ -220,9 +220,9 @@ export function HolidayBulkDialog({
               例外日は下の欄から 1 日ずつ手で入れられます。
             </p>
           ) : holidays.isFetching ? (
-            <p className="mt-1 text-xs text-slate-500">取得中…</p>
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">取得中…</p>
           ) : count === 0 ? (
-            <p className="mt-1 text-xs text-slate-500">この期間に祝日はありません。</p>
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">この期間に祝日はありません。</p>
           ) : (
             <ul className="mt-1 flex flex-wrap gap-1 text-xs">
               {holidays.data?.items.map((item) => (
@@ -230,8 +230,8 @@ export function HolidayBulkDialog({
                   key={item.date}
                   className={`rounded px-1.5 py-0.5 ${
                     item.kind === "year_end"
-                      ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                      : "bg-slate-100 dark:bg-slate-800"
+                      ? "bg-[var(--state-warning-bg)] text-[var(--state-warning-text)]"
+                      : "bg-[var(--state-neutral-bg)]"
                   }`}
                   title={
                     item.kind === "year_end" ? "年末年始（法定祝日ではありません）" : item.name
@@ -249,7 +249,7 @@ export function HolidayBulkDialog({
             type="button"
             onClick={() => apply.mutate()}
             disabled={!valid || count === 0 || nothingChosen || sameChosen || apply.isPending}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {apply.isPending ? "設定中…" : `${count} 日を設定する`}
           </button>
@@ -257,12 +257,12 @@ export function HolidayBulkDialog({
             type="button"
             onClick={onClose}
             disabled={apply.isPending}
-            className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700"
+            className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm"
           >
             閉じる
           </button>
           {nothingChosen && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-[var(--ui-text-muted)]">
               運行日を少なくとも 1 つ選んでください。
             </span>
           )}

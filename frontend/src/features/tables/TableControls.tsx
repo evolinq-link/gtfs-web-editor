@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useFloatingDropdownStyle } from "../../lib/useFloatingDropdownStyle";
 
 import type { ColumnSpec, FilterOp, TableSpec } from "../../api/types";
+import { Icon } from "../../components/Icon";
 import { enumOptionLabel } from "../../lib/enumOption";
 import { useImeGuard } from "../../lib/imeEnter";
 import { ReferencePicker } from "./ReferencePicker";
@@ -65,24 +66,30 @@ export function ColumnPicker({ spec, visible, onChange }: ColumnPickerProps) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="rounded border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
       >
-        列 ({visible.length}/{spec.columns.length}) ▾
+        <Icon name="columns" size={14} />
+        列 ({visible.length}/{spec.columns.length})
+        <Icon name="chevronDown" size={12} />
       </button>
 
       {open && dropdownStyle && createPortal(
-        <div style={dropdownStyle} className="z-50 overflow-y-auto rounded-md border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <div style={dropdownStyle} className="z-50 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-3 shadow-[var(--ui-shadow-overlay)]">
+          {/* **列を絞ると入力も減る。** 注記はスクロールしても上部に固定する */}
+          <p className="sticky -top-3 z-10 -mx-3 -mt-3 mb-2 border-b border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 py-2 text-xs text-[var(--ui-text-muted)]">
+            ここで外した任意列は、次の編集から非表示になります。必須列と編集中の列は編集時に表示します。
+          </p>
           <div className="mb-2 flex gap-2 text-xs">
             <button
               type="button"
-              className="rounded border border-slate-300 px-1.5 py-0.5 dark:border-slate-700"
+              className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 hover:bg-[var(--ui-surface-subtle)]"
               onClick={() => onChange(spec.columns.map((column) => column.name))}
             >
               全選択
             </button>
             <button
               type="button"
-              className="rounded border border-slate-300 px-1.5 py-0.5 dark:border-slate-700"
+              className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 hover:bg-[var(--ui-surface-subtle)]"
               onClick={() =>
                 onChange(
                   spec.columns
@@ -97,7 +104,7 @@ export function ColumnPicker({ spec, visible, onChange }: ColumnPickerProps) {
           {spec.columns.map((column) => (
             <label
               key={column.name}
-              className="flex items-center gap-2 px-1 py-0.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="flex items-center gap-2 px-1 py-0.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
               <input
                 type="checkbox"
@@ -105,15 +112,9 @@ export function ColumnPicker({ spec, visible, onChange }: ColumnPickerProps) {
                 onChange={() => toggle(column.name)}
               />
               <span className="truncate">{column.label}</span>
-              <span className="ml-auto truncate text-xs text-slate-600 dark:text-slate-300">{column.name}</span>
+              <span className="ml-auto truncate font-mono text-xs text-[var(--ui-text-muted)]">{column.name}</span>
             </label>
           ))}
-          {/* **列を絞ると入力も減る。** 新規作成・編集の入力欄はここで表示中の
-              列だけになるため、めったに使わない列を外すと1行あたりの入力が
-              楽になる（気付きにくいので明示する） */}
-          <p className="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-            ここで外した任意列は、次の編集から非表示になります。必須列と編集中の列は編集時に表示します。
-          </p>
         </div>, document.body,
       )}
     </div>
@@ -153,18 +154,18 @@ export function FilterBar({ spec, filters, onChange, datasetId, profile }: Filte
         return (
           <span
             key={`${filter.column}-${filter.op}-${index}`}
-            className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded bg-[var(--state-neutral-bg)] px-2 py-0.5 text-xs"
           >
             <span>{target?.label ?? filter.column}</span>
-            <span className="text-slate-500">{OP_LABELS[filter.op as FilterOp] ?? filter.op}</span>
+            <span className="text-[var(--ui-text-muted)]">{OP_LABELS[filter.op as FilterOp] ?? filter.op}</span>
             {filter.op !== "isnull" && <span className="font-medium">{filter.value}</span>}
             <button
               type="button"
               aria-label="このフィルタを外す"
-              className="ml-1 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+              className="ml-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
               onClick={() => onChange(filters.filter((_, position) => position !== index))}
             >
-              ✕
+              <Icon name="close" size={12} />
             </button>
           </span>
         );
@@ -182,9 +183,9 @@ export function FilterBar({ spec, filters, onChange, datasetId, profile }: Filte
               value: "",
             });
           }}
-          className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+          className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
         >
-          <option value="">＋ 絞り込み</option>
+          <option value="">絞り込みを追加</option>
           {filterable.map((column) => (
             <option key={column.name} value={column.name}>
               {column.label}
@@ -197,7 +198,7 @@ export function FilterBar({ spec, filters, onChange, datasetId, profile }: Filte
             <select
               value={draft.op}
               onChange={(event) => setDraft({ ...draft, op: event.target.value })}
-              className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+              className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
             >
               {ops.map((op) => (
                 <option key={op} value={op}>
@@ -228,7 +229,7 @@ export function FilterBar({ spec, filters, onChange, datasetId, profile }: Filte
                 <select
                   value={draft.value}
                   onChange={(event) => setDraft({ ...draft, value: event.target.value })}
-                  className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
                 >
                   <option value="">選択…</option>
                   {columnSpec.enum_values.map((item) => (
@@ -246,14 +247,14 @@ export function FilterBar({ spec, filters, onChange, datasetId, profile }: Filte
                     if (event.key === "Enter" && ime.isCommitKey(event)) add();
                   }}
                   placeholder={draft.op === "between" ? "下限,上限" : "値"}
-                  className="w-32 rounded border border-slate-300 px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                  className="w-32 rounded border border-[var(--ui-border)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
                 />
               ))}
 
             <button
               type="button"
               onClick={add}
-              className="rounded bg-slate-900 px-2 py-0.5 text-xs text-white dark:bg-slate-100 dark:text-slate-900"
+              className="rounded bg-[var(--ui-accent)] px-2 py-0.5 text-xs text-white hover:bg-[var(--ui-accent-hover)]"
             >
               追加
             </button>
@@ -310,7 +311,7 @@ export function TripQuickFilters({
   return (
     <>
       {routeColumn?.reference_table && (
-        <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
           路線
           <ReferencePicker
             datasetId={datasetId}
@@ -323,7 +324,7 @@ export function TripQuickFilters({
         </label>
       )}
       {serviceColumn?.reference_table && (
-        <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
           運行日
           <ReferencePicker
             datasetId={datasetId}
@@ -336,12 +337,12 @@ export function TripQuickFilters({
         </label>
       )}
       {directionColumn && directionColumn.enum_values.length > 0 && (
-        <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
           方向
           <select
             value={eqValueOf(filters, "direction_id")}
             onChange={(event) => onChange(withEqFilter(filters, "direction_id", event.target.value))}
-            className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+            className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-1 py-0.5 text-xs bg-[var(--ui-surface)]"
           >
             <option value="">すべて</option>
             {directionColumn.enum_values.map((item) => (
@@ -403,7 +404,7 @@ export function Pagination({
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-slate-600 dark:text-slate-400" role={loading ? "status" : undefined}>
+      <span className="text-[var(--ui-text-muted)]" role={loading ? "status" : undefined}>
         {loading
           ? "件数を読み込み中…"
           : rowCount === 0
@@ -420,9 +421,10 @@ export function Pagination({
           type="button"
           onClick={onPrevious}
           disabled={loading || !canGoBack}
-          className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40 dark:border-slate-700"
+          aria-label="前のページ"
+          className="rounded border border-[var(--ui-border)] px-1.5 py-1"
         >
-          ‹
+          <Icon name="chevronLeft" size={14} />
         </button>
 
         {showNumbers &&
@@ -431,10 +433,10 @@ export function Pagination({
               key={number}
               type="button"
               onClick={() => onPageChange(number)}
-              className={`rounded px-2 py-0.5 ${
+              className={`min-w-7 rounded px-2 py-0.5 tabular-nums ${
                 number === page
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "border border-slate-300 dark:border-slate-700"
+                  ? "border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] font-semibold text-[var(--ui-accent)]"
+                  : "border border-[var(--ui-border)] hover:bg-[var(--ui-surface-subtle)]"
               }`}
             >
               {number}
@@ -445,9 +447,10 @@ export function Pagination({
           type="button"
           onClick={onNext}
           disabled={loading || !hasMore}
-          className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40 dark:border-slate-700"
+          aria-label="次のページ"
+          className="rounded border border-[var(--ui-border)] px-1.5 py-1"
         >
-          ›
+          <Icon name="chevronRight" size={14} />
         </button>
       </div>
     </div>

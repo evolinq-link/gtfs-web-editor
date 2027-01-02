@@ -21,7 +21,9 @@ import { feedbackFormUrl, feedbackIssueUrl } from "../lib/feedback";
 import { PRODUCT_NAME } from "../lib/product";
 import { useScrollTopOnNavigate } from "../lib/useScrollTopOnNavigate";
 import type { MessageKey } from "../i18n/context";
+import { Breadcrumbs } from "./Breadcrumbs";
 import { AppFooter, ExternalIcon, ExternalLink } from "./CompanyCredit";
+import { Icon } from "./Icon";
 import { LanguagePicker } from "./LanguagePicker";
 import { useToast } from "./toastContext";
 
@@ -55,6 +57,38 @@ const NAV_ITEMS: NavItem[] = [
   // { to: "/admin/gis-layers", label: "nav.gisLayers", permission: "manage_settings" },
 ];
 
+
+const TOP_LEVEL_LABELS: Record<string, string> = {
+  "/dashboard": "プロジェクト",
+  "/jobs": "処理",
+  "/admin/users": "ユーザー管理",
+  "/manual": "マニュアル",
+  "/new": "新規 GTFS",
+  "/account/password": "パスワード変更",
+  "/account/mfa": "MFA 設定",
+  "/account/routing": "経路探索 API キー",
+};
+
+/** Dataset / Project 配下は各レイアウトが名前付きパンくずを出す。 */
+function AppBreadcrumbs({ pathname }: { pathname: string }) {
+  if (pathname.startsWith("/datasets/") || pathname.startsWith("/projects/")) return null;
+  const label =
+    Object.entries(TOP_LEVEL_LABELS).find(([prefix]) => pathname.startsWith(prefix))?.[1] ??
+    null;
+  if (label === null) return null;
+  return (
+    <div className="mb-3">
+      <Breadcrumbs
+        items={
+          pathname === "/dashboard"
+            ? [{ label: "プロジェクト" }]
+            : [{ label: "ホーム", to: "/dashboard" }, { label }]
+        }
+      />
+    </div>
+  );
+}
+
 export function AppShell() {
   const { t } = useI18n();
   const user = useCurrentUser();
@@ -73,7 +107,12 @@ export function AppShell() {
   // `/datasets/:ds/...` の配下でだけ埋まる（React Router がルート階層全体の
   // params をマージするため、この祖先コンポーネントからでも読める）
   const { ds } = useParams<{ ds?: string }>();
-  const currentDatasetId = ds ? Number(ds) : null;
+  const queryDataset = new URLSearchParams(location.search).get("dataset");
+  const currentDatasetId = ds
+    ? Number(ds)
+    : location.pathname.endsWith("/audit-log") && queryDataset
+      ? Number(queryDataset)
+      : null;
   const showCompanyLinks = isCompanyLinksEnabled();
   const feedbackFormHref = feedbackFormUrl();
   const feedbackIssueHref = feedbackIssueUrl();
@@ -155,8 +194,8 @@ export function AppShell() {
   };
 
   return (
-    <div className="app-shell min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="app-header border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div className="app-shell min-h-screen bg-[var(--ui-surface-subtle)] text-[var(--ui-text)]">
+      <header className="app-header border-b border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)]">
         <div className="app-header-inner mx-auto flex max-w-[100rem] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Link to="/dashboard" className="brand flex shrink-0 items-center gap-2.5 text-sm font-semibold tracking-tight">
             <span className="brand-mark" aria-hidden="true">
@@ -187,8 +226,8 @@ export function AppShell() {
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 text-sm whitespace-nowrap ${
                     isActive
-                      ? "bg-sky-50 font-semibold text-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                      : "text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800"
+                      ? "bg-[var(--ui-accent-soft)] font-semibold text-[var(--ui-accent)]"
+                      : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]"
                   }`
                 }
               >
@@ -202,22 +241,20 @@ export function AppShell() {
                   onClick={() => setFeedbackOpen((open) => !open)}
                   aria-expanded={feedbackOpen}
                   aria-haspopup="true"
-                  className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm whitespace-nowrap text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm whitespace-nowrap text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]"
                 >
                   {t("nav.feedback")}
-                  <span aria-hidden="true" className="text-slate-400">
-                    ▾
-                  </span>
+                  <Icon name="chevronDown" size={14} />
                 </button>
                 {feedbackOpen && (
-                  <div className="absolute left-0 z-10 mt-2 w-64 rounded-md border border-slate-200 bg-white py-1 shadow-md dark:border-slate-700 dark:bg-slate-900">
+                  <div className="absolute left-0 z-10 mt-2 w-64 rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] py-1 shadow-md bg-[var(--ui-surface)]">
                     {feedbackFormHref && (
                       <a
                         href={feedbackFormHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => setFeedbackOpen(false)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
                       >
                         <span>{t("nav.feedbackForm")}</span>
                         <ExternalIcon />
@@ -230,7 +267,7 @@ export function AppShell() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => setFeedbackOpen(false)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
                       >
                         <span>{t("nav.feedbackIssue")}</span>
                         <ExternalIcon />
@@ -259,33 +296,33 @@ export function AppShell() {
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-expanded={menuOpen}
                 aria-haspopup="true"
-                className="flex items-center gap-1.5 rounded px-2 py-1 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded px-2 py-1 text-sm hover:bg-[var(--ui-surface-subtle)]"
               >
                 <span className="account-avatar" aria-hidden="true">{user?.username?.slice(0, 1).toUpperCase() ?? "…"}</span>
                 <span className="max-w-28 truncate">{user?.username ?? "…"}</span>
-                <span aria-hidden="true" className="text-slate-400">⌄</span>
+                <Icon name="chevronDown" size={14} />
               </button>
 
               {menuOpen && (
-                <div className="account-menu absolute right-0 z-30 mt-2 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-md dark:border-slate-700 dark:bg-slate-900">
+                <div className="account-menu absolute right-0 z-30 mt-2 w-52 rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] py-1 shadow-md bg-[var(--ui-surface)]">
                   <Link
                     to="/account/password"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="block px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
                   >
                     {t("nav.changePassword")}
                   </Link>
                   <Link
                     to="/account/mfa"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="block px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
                   >
                     {t("nav.mfaSettings")}
                   </Link>
                   <Link
                     to="/account/routing"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="block px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
                   >
                     {t("nav.routingKey")}
                   </Link>
@@ -293,7 +330,7 @@ export function AppShell() {
                     type="button"
                     onClick={handleLogout}
                     disabled={logout.isPending}
-                    className="block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50 disabled:opacity-50 dark:hover:bg-slate-800"
+                    className="block w-full px-3 py-1.5 text-left text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
                   >
                     {logout.isPending ? t("nav.loggingOut") : t("nav.logout")}
                   </button>
@@ -302,7 +339,7 @@ export function AppShell() {
                       <span>{t("company.providedBy")}</span>
                       <ExternalLink
                         href={companyUrl(COMPANY_SITE, "account-menu")}
-                        className="font-medium text-slate-600 hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300"
+                        className="font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-accent)]"
                       >
                         {t("company.name")}
                       </ExternalLink>
@@ -317,6 +354,7 @@ export function AppShell() {
 
       {/* 表は横に広いので、Dataset 配下では画面幅を広く使う */}
       <main className="workspace mx-auto max-w-[100rem] px-4 py-6 sm:px-6 sm:py-8">
+        <AppBreadcrumbs pathname={location.pathname} />
         <Outlet />
       </main>
 

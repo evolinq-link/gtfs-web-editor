@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { BlockSkeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toastContext";
 import { describeError, fieldErrorMap } from "../../lib/errors";
@@ -174,14 +175,14 @@ export function NewGtfsWizard() {
   if (!projects.isPending && !hasProjects && !canManageProjects) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           所属している Project がありません。Dataset を作成するには、まず
           いずれかの Project のメンバーに追加してもらうか、admin に
           Project を作ってもらってください。
         </p>
         <Link
           to="/"
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="text-sm text-[var(--ui-accent)] hover:underline"
         >
           ダッシュボードへ
         </Link>
@@ -279,7 +280,7 @@ export function NewGtfsWizard() {
     <div className="mx-auto max-w-3xl space-y-4">
       <header>
         <h1 className="text-lg font-semibold">GTFS を追加</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           プロジェクトと Dataset を作ります。既存の GTFS
           ファイルを取り込むことも、
           <strong>ファイルを使わず空の Dataset から作り始める</strong>
@@ -295,13 +296,16 @@ export function NewGtfsWizard() {
             aria-current={step === item ? "step" : undefined}
             className={`rounded border px-2 py-1 ${
               step === item
-                ? "border-sky-700 bg-sky-700 font-medium text-white"
+                ? "border-[var(--ui-accent)] bg-[var(--ui-accent)] font-medium text-white"
                 : step > item
-                  ? "border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                  : "border-slate-300 text-slate-500 dark:border-slate-700"
+                  ? "border-[var(--state-success-border)] bg-[var(--state-success-bg)] text-[var(--state-success-text)]"
+                  : "border-[var(--ui-border)] text-[var(--ui-text-muted)]"
             }`}
           >
-            {step > item ? "✓ " : `${item}. `}
+            {step > item && (
+              <Icon name="check" size={14} className="mr-1 inline align-[-2px]" />
+            )}
+            {step > item ? "" : `${item}. `}
             {STEP_LABELS[item]}
           </li>
         ))}
@@ -309,7 +313,7 @@ export function NewGtfsWizard() {
 
       {/* --- ① プロジェクト ------------------------------------------------ */}
       {step === 1 && (
-        <section className="space-y-3 rounded border border-slate-200 p-4 dark:border-slate-800">
+        <section className="space-y-3 rounded border border-[var(--ui-border)] p-4">
           <h2 className="text-sm font-medium">どのプロジェクトに入れますか</h2>
 
           {hasProjects && (
@@ -331,7 +335,7 @@ export function NewGtfsWizard() {
                       event.target.value ? Number(event.target.value) : null,
                     );
                   }}
-                  className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="mt-1 block w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
                 >
                   <option value="">選択してください</option>
                   {(projects.data?.items ?? []).map((project) => (
@@ -356,7 +360,7 @@ export function NewGtfsWizard() {
             <span className="flex-1">
               新しいプロジェクトを作る
               {!canManageProjects && (
-                <span className="ml-1 text-xs text-slate-500">
+                <span className="ml-1 text-xs text-[var(--ui-text-muted)]">
                   （システム管理者のみ）
                 </span>
               )}
@@ -367,10 +371,10 @@ export function NewGtfsWizard() {
                     value={projectName}
                     onChange={(event) => setProjectName(event.target.value)}
                     placeholder="事業者名・案件名（例: 富山地鉄バス）"
-                    className="block w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    className="block w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
                   />
                   {projectErrors.name && (
-                    <span className="block text-xs text-rose-700 dark:text-rose-400">
+                    <span className="block text-xs text-[var(--state-error-text)]">
                       {projectErrors.name}
                     </span>
                   )}
@@ -381,7 +385,7 @@ export function NewGtfsWizard() {
                       setProjectDescription(event.target.value)
                     }
                     placeholder="説明（任意）"
-                    className="block w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    className="block w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
                   />
                 </span>
               )}
@@ -389,7 +393,7 @@ export function NewGtfsWizard() {
           </label>
 
           {!hasProjects && !projects.isPending && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--ui-text-muted)]">
               プロジェクトがまだありません。事業者や案件ごとに 1 つ作ります。
             </p>
           )}
@@ -397,7 +401,7 @@ export function NewGtfsWizard() {
           {projectMode === "existing" &&
             projectId !== null &&
             !canCreateDatasetHere && (
-              <p className="text-xs text-rose-700 dark:text-rose-400">
+              <p className="text-xs text-[var(--state-error-text)]">
                 このプロジェクトで Dataset を作成する権限がありません。
                 プロジェクトの管理者に依頼してください。
               </p>
@@ -420,34 +424,34 @@ export function NewGtfsWizard() {
 
       {/* --- ② Dataset ----------------------------------------------------- */}
       {step === 2 && (
-        <section className="space-y-3 rounded border border-slate-200 p-4 dark:border-slate-800">
+        <section className="space-y-3 rounded border border-[var(--ui-border)] p-4">
           <h2 className="text-sm font-medium">
             「{projectLabel}」に作る Dataset
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--ui-text-muted)]">
             ダイヤ改正や提出回ごとに 1
             つ作ります（同じプロジェクト内では重複できません）。
           </p>
 
           <label className="block text-sm">
-            名称 <span className="text-rose-700">*</span>
+            名称 <span className="text-[var(--state-error-text)]">*</span>
             <input
               type="text"
               value={datasetName}
               onChange={(event) => setDatasetName(event.target.value)}
               disabled={createdDatasetId !== null}
               placeholder="R8.4.1 ダイヤ改正"
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm disabled:opacity-60 bg-[var(--ui-surface)]"
             />
           </label>
           {datasetErrors.name && (
-            <p className="text-xs text-rose-700 dark:text-rose-400">
+            <p className="text-xs text-[var(--state-error-text)]">
               {datasetErrors.name}
             </p>
           )}
           {ApiError.is(createDataset.error) &&
             createDataset.error.status === 409 && (
-              <p className="text-xs text-rose-700 dark:text-rose-400">
+              <p className="text-xs text-[var(--state-error-text)]">
                 {describeError(createDataset.error).message}
               </p>
             )}
@@ -459,12 +463,12 @@ export function NewGtfsWizard() {
               value={datasetDescription}
               onChange={(event) => setDatasetDescription(event.target.value)}
               disabled={createdDatasetId !== null}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm disabled:opacity-60 bg-[var(--ui-surface)]"
             />
           </label>
 
           {createdDatasetId !== null && (
-            <p className="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
+            <p className="rounded border border-[var(--state-success-border)] bg-[var(--state-success-bg)] px-3 py-2 text-xs text-[var(--state-success-text)]">
               この Dataset は作成済みです（#{createdDatasetId}
               ）。名称の変更は概要画面から行えます。
             </p>
@@ -474,7 +478,7 @@ export function NewGtfsWizard() {
               もう一度確認する。** ①の権限チェックだけに頼ると、②へ到達する
               経路が増えたときにまた抜け穴になる */}
           {createdDatasetId === null && !canCreateDatasetHere && (
-            <p className="text-xs text-rose-700 dark:text-rose-400">
+            <p className="text-xs text-[var(--state-error-text)]">
               このプロジェクトで Dataset を作成する権限がありません。
               プロジェクトの管理者に依頼してください。
             </p>
@@ -495,7 +499,7 @@ export function NewGtfsWizard() {
 
       {/* --- ③ 取り込み元 -------------------------------------------------- */}
       {step === 3 && (
-        <section className="space-y-3 rounded border border-slate-200 p-4 dark:border-slate-800">
+        <section className="space-y-3 rounded border border-[var(--ui-border)] p-4">
           <h2 className="text-sm font-medium">GTFS の取り込み元</h2>
           <ImportSourceForm
             state={source}
@@ -506,7 +510,7 @@ export function NewGtfsWizard() {
             disabled={!canImportHere}
           />
           {!canImportHere && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--ui-text-muted)]">
               取り込みの権限がありません（Project の編集者以上が必要です）。Dataset
               は作成済みなので、 権限のある人が後から取り込めます。
             </p>
@@ -515,8 +519,8 @@ export function NewGtfsWizard() {
           {/* **取り込みは必須ではない。** ②の時点で Dataset は既にサーバにある
               （空の器）ので、ここで止めても後からいつでも表編集や取り込みができる。
               その道を隠さない — 押せる場所を必ず用意する */}
-          <div className="rounded border border-dashed border-slate-300 p-3 text-xs dark:border-slate-700">
-            <p className="text-slate-600 dark:text-slate-300">
+          <div className="rounded border border-dashed border-[var(--ui-border)] p-3 text-xs">
+            <p className="text-[var(--ui-text-muted)]">
               GTFS ファイルが無くてもかまいません。
               <strong>取り込まずに空の Dataset のまま</strong>
               テーブル編集画面を開き、agency・stops・routes などを 1
@@ -528,7 +532,7 @@ export function NewGtfsWizard() {
                 createdDatasetId !== null &&
                 void navigate(`/datasets/${createdDatasetId}`)
               }
-              className="mt-2 rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="mt-2 rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
               取り込まずに、この Dataset を開く
             </button>
@@ -546,7 +550,7 @@ export function NewGtfsWizard() {
       {/* --- ④ 実行と結果 -------------------------------------------------- */}
       {step === 4 && createdDatasetId !== null && (
         <section className="space-y-3">
-          {sending && <p className="text-sm text-slate-500">送信中…</p>}
+          {sending && <p className="text-sm text-[var(--ui-text-muted)]">送信中…</p>}
           {running && job.data && <ImportProgressPanel job={job.data} />}
           {result !== null && (
             <ImportResultPanel datasetId={createdDatasetId} result={result} />
@@ -564,13 +568,13 @@ export function NewGtfsWizard() {
                   setJobId(null);
                   setStep(3);
                 }}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm"
               >
                 取り込み元を選び直す
               </button>
               <Link
                 to={`/datasets/${createdDatasetId}`}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm"
               >
                 Dataset を開く
               </Link>
@@ -582,7 +586,7 @@ export function NewGtfsWizard() {
             job.data === undefined &&
             !sending && (
               <div className="space-y-2">
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-[var(--ui-text-muted)]">
                   取り込みを開始できませんでした。
                 </p>
                 <div className="flex gap-2">
@@ -592,13 +596,13 @@ export function NewGtfsWizard() {
                       setJobId(null);
                       setStep(3);
                     }}
-                    className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700"
+                    className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm"
                   >
                     取り込み元を選び直す
                   </button>
                   <Link
                     to={`/datasets/${createdDatasetId}`}
-                    className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700"
+                    className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm"
                   >
                     Dataset を開く
                   </Link>
@@ -628,12 +632,12 @@ function Footer({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+    <div className="flex items-center gap-2 border-t border-[var(--ui-border)] pt-3">
       <button
         type="button"
         onClick={onBack}
         disabled={busy}
-        className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
       >
         {backLabel}
       </button>
@@ -641,7 +645,7 @@ function Footer({
         type="button"
         onClick={onNext}
         disabled={busy || disabled}
-        className="ml-auto rounded bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+        className="ml-auto rounded bg-[var(--ui-accent)] px-4 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
       >
         {busy ? "処理中…" : nextLabel}
       </button>

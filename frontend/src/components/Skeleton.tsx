@@ -6,7 +6,7 @@
  * ばらばらな「読み込み中…」テキストを増やさない。
  */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <span aria-hidden className={`inline-block animate-pulse rounded bg-slate-200 dark:bg-slate-700 ${className}`} />;
+  return <span aria-hidden className={`inline-block animate-pulse rounded bg-[var(--ui-border)] ${className}`} />;
 }
 
 /** 表の本体（tbody）に入れる骨格行。 */
@@ -22,7 +22,7 @@ export function SkeletonRows({
       {Array.from({ length: rows }, (_, rowIndex) => (
         <tr
           key={`skeleton-row-${rowIndex}`}
-          className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+          className="border-b border-[var(--ui-border)] last:border-0"
         >
           {Array.from({ length: columns }, (_, columnIndex) => (
             <td key={`skeleton-cell-${columnIndex}`} className="px-2 py-2">
@@ -50,7 +50,7 @@ export function TableSkeleton({
   label?: string;
 }) {
   return (
-    <div role="status" aria-live="polite" className="rounded border border-slate-200 dark:border-slate-800">
+    <div role="status" aria-live="polite" className="rounded-[var(--radius-card)] border border-[var(--ui-border)] bg-[var(--ui-surface)]">
       <span className="sr-only">{label}</span>
       <div className="space-y-2 p-3">
         <Skeleton className="h-5 w-1/3" />
@@ -80,7 +80,7 @@ export function ListSkeleton({
       {Array.from({ length: rows }, (_, index) => (
         <div
           key={`list-skeleton-${index}`}
-          className="flex items-center gap-3 rounded border border-slate-200 px-3 py-2.5 dark:border-slate-800"
+          className="flex items-center gap-3 rounded border border-[var(--ui-border)] px-3 py-2.5"
         >
           <Skeleton className="h-4 w-1/3" />
           <Skeleton className="h-4 w-16" />

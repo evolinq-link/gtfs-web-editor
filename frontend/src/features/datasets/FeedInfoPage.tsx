@@ -150,7 +150,7 @@ export function FeedInfoPage() {
         />
         <Link
           to={`/datasets/${datasetId}`}
-          className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+          className="text-sm text-[var(--ui-accent)] hover:underline"
         >
           Dataset の概要へ
         </Link>
@@ -196,16 +196,16 @@ export function FeedInfoPage() {
       <header>
         <h1 className="text-lg font-semibold">
           {spec.data?.label ?? "フィード情報"}
-          <span className="ml-2 text-sm font-normal text-slate-500">feed_info.txt</span>
+          <span className="ml-2 text-sm font-normal text-[var(--ui-text-muted)]">feed_info.txt</span>
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           提供者・言語・有効期間・版を設定します。
           <strong className="ml-1">GTFS ではこのファイルは 1 件だけ</strong>
           なので、表ではなくこの画面で編集します。
         </p>
       </header>
 
-      <div className="grid gap-3 rounded border border-slate-200 p-4 sm:grid-cols-2 dark:border-slate-800">
+      <div className="grid gap-3 rounded border border-[var(--ui-border)] p-4 sm:grid-cols-2">
         {columns.map((column) => (
           <Field
             key={column.name}
@@ -219,7 +219,7 @@ export function FeedInfoPage() {
       </div>
 
       {save.isError && Object.keys(errors).length === 0 && (
-        <p className="text-xs text-rose-700 dark:text-rose-400">
+        <p className="text-xs text-[var(--state-error-text)]">
           {ApiError.is(save.error) ? describeError(save.error).message : "保存できませんでした。"}
         </p>
       )}
@@ -230,13 +230,13 @@ export function FeedInfoPage() {
           onClick={submit}
           disabled={reason !== null || save.isPending}
           title={reason ?? undefined}
-          className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
         >
           {save.isPending ? "保存中…" : "保存"}
         </button>
-        {reason && <span className="text-xs text-slate-500 dark:text-slate-400">{reason}</span>}
+        {reason && <span className="text-xs text-[var(--ui-text-muted)]">{reason}</span>}
         {!current && !reason && (
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-[var(--ui-text-muted)]">
             まだ未設定です。保存すると作成します。
           </span>
         )}
@@ -278,10 +278,10 @@ function Field({
 
   return (
     <label className="block text-xs sm:col-span-1">
-      <span className="text-slate-600 dark:text-slate-300">
+      <span className="text-[var(--ui-text-muted)]">
         {column.label}
         {column.requirement === "必須" && (
-          <span className="ml-1 text-rose-700 dark:text-rose-400">*</span>
+          <span className="ml-1 text-[var(--state-error-text)]">*</span>
         )}
       </span>
       {column.enum_values.length > 0 ? (
@@ -289,7 +289,7 @@ function Field({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           disabled={disabled}
-          className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
         >
           <option value="">（なし）</option>
           {column.enum_values.map((item) => (
@@ -305,10 +305,10 @@ function Field({
           disabled={disabled}
           list={listId}
           placeholder={column.type === "date" ? "YYYYMMDD" : (column.suggestions[0] ?? "")}
-          className={`mt-0.5 w-full rounded border px-2 py-1 text-sm disabled:opacity-60 dark:bg-slate-900 ${
+          className={`mt-0.5 w-full rounded border px-2 py-1 text-sm disabled:opacity-60 bg-[var(--ui-surface)] ${
             error
-              ? "border-rose-400 dark:border-rose-600"
-              : "border-slate-300 dark:border-slate-700"
+              ? "border-[var(--state-error-border)]"
+              : "border-[var(--ui-border)]"
           }`}
         />
       )}
@@ -320,10 +320,10 @@ function Field({
         </datalist>
       )}
       {error ? (
-        <span className="text-[11px] text-rose-700 dark:text-rose-400">{error}</span>
+        <span className="text-[11px] text-[var(--state-error-text)]">{error}</span>
       ) : (
         column.description && (
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] text-[var(--ui-text-muted)]">
             {column.description}
           </span>
         )

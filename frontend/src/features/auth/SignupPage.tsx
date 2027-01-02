@@ -62,23 +62,23 @@ export function SignupPage() {
   };
 
   return (
-    <div className="auth-page flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+    <div className="auth-page flex min-h-screen items-center justify-center bg-[var(--ui-surface-subtle)] px-4">
       <PublicLanguagePicker />
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <h1 className="text-lg font-semibold tracking-tight">新規登録</h1>
         </div>
 
-        <div className="auth-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="auth-card rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 bg-[var(--ui-surface)]">
           {sent ? (
             <div className="flex flex-col gap-4">
-              <p className="text-sm text-slate-700 dark:text-slate-300">
+              <p className="text-sm text-[var(--ui-text)]">
                 確認メールを送信しました。メール内のリンクから登録を完了してください。
               </p>
               <Link
                 to="/login"
                 state={{ email }}
-                className="text-sm text-sky-700 underline dark:text-sky-400"
+                className="text-sm text-[var(--ui-accent)] underline"
               >
                 ログイン画面に戻る
               </Link>
@@ -86,7 +86,7 @@ export function SignupPage() {
           ) : (
             <form onSubmit={handleSubmit} noValidate>
               <div className="flex flex-col gap-4">
-                <p className="text-sm text-slate-600 dark:text-slate-400">
+                <p className="text-sm text-[var(--ui-text-muted)]">
                   メールアドレスを入力してください。確認用のリンクを送信します。
                 </p>
 
@@ -108,13 +108,13 @@ export function SignupPage() {
                       if (validateEmail(email) === null) rememberEmail(email);
                     }}
                     aria-invalid={emailError !== null || fieldMessages.email !== undefined}
-                    className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm focus:border-sky-500 dark:border-slate-600 dark:bg-slate-950"
+                    className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm focus:border-[var(--ui-accent)]"
                   />
                   {emailError && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">{emailError}</p>
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">{emailError}</p>
                   )}
                   {fieldMessages.email && (
-                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-1 text-xs text-[var(--state-error-text)]">
                       {fieldMessages.email}
                     </p>
                   )}
@@ -125,7 +125,7 @@ export function SignupPage() {
                 {display && (
                   <div
                     role="alert"
-                    className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+                    className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
                   >
                     <p className="font-medium">{display.title}</p>
                     <p className="mt-0.5">{display.message}</p>
@@ -136,13 +136,13 @@ export function SignupPage() {
                 <button
                   type="submit"
                   disabled={requestSignup.isPending || blockedReason !== null}
-                  className="rounded bg-sky-600 px-3 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                  className="rounded bg-[var(--ui-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
                 >
                   {requestSignup.isPending ? "送信中…" : "確認メールを送信"}
                 </button>
 
                 {blockedReason && !requestSignup.isPending && (
-                  <p role="status" className="text-xs text-slate-500 dark:text-slate-400">
+                  <p role="status" className="text-xs text-[var(--ui-text-muted)]">
                     {blockedReason}
                   </p>
                 )}
@@ -150,7 +150,7 @@ export function SignupPage() {
                 <Link
                   to="/login"
                   state={{ email }}
-                  className="text-center text-sm text-sky-700 underline dark:text-sky-400"
+                  className="text-center text-sm text-[var(--ui-accent)] underline"
                 >
                   ログイン画面に戻る
                 </Link>

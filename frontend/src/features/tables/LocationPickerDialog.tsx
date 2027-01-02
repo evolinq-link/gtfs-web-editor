@@ -160,29 +160,29 @@ export function LocationPickerDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto w-[min(60rem,92vw)] rounded-lg border border-slate-200 bg-white p-0 text-slate-900 backdrop:bg-slate-900/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="m-auto w-[min(60rem,92vw)] rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-0 text-[var(--ui-text)] backdrop:bg-slate-900/40 bg-[var(--ui-surface)]"
       aria-labelledby="location-picker-title"
     >
       <h2
         id="location-picker-title"
-        className="border-b border-slate-200 px-4 py-3 text-sm font-semibold dark:border-slate-700"
+        className="border-b border-[var(--ui-border)] px-4 py-3 text-sm font-semibold"
       >
         位置を地図から選ぶ
-        {label && <span className="ml-2 font-normal text-slate-500">{label}</span>}
+        {label && <span className="ml-2 font-normal text-[var(--ui-text-muted)]">{label}</span>}
       </h2>
 
       <div className="px-4 py-3">
-        <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mb-2 text-xs text-[var(--ui-text-muted)]">
           地図をクリックすると位置が決まります。印はドラッグでも動かせます。
-          <strong className="ml-1 text-slate-700 dark:text-slate-300">
+          <strong className="ml-1 text-[var(--ui-text)]">
             この場では保存しません
           </strong>
           （表の側で保存します）。
         </p>
 
-        <div className="relative h-[55vh] overflow-hidden rounded border border-slate-200 dark:border-slate-800">
+        <div className="relative h-[55vh] overflow-hidden rounded border border-[var(--ui-border)]">
           {open && !initialReady && (
-            <p role="status" className="p-3 text-xs text-slate-500 dark:text-slate-400">
+            <p role="status" className="p-3 text-xs text-[var(--ui-text-muted)]">
               地図を準備しています…
             </p>
           )}
@@ -222,7 +222,7 @@ export function LocationPickerDialog({
 
         <dl className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
           <div>
-            <dt className="inline text-slate-500 dark:text-slate-400">選んだ位置: </dt>
+            <dt className="inline text-[var(--ui-text-muted)]">選んだ位置: </dt>
             <dd className="inline font-medium tabular-nums">
               {picked
                 ? `${picked.lat.toFixed(PRECISION)}, ${picked.lon.toFixed(PRECISION)}`
@@ -231,7 +231,7 @@ export function LocationPickerDialog({
           </div>
           {current && (
             <div>
-              <dt className="inline text-slate-500 dark:text-slate-400">今の値: </dt>
+              <dt className="inline text-[var(--ui-text-muted)]">今の値: </dt>
               <dd className="inline tabular-nums">
                 {current.lat.toFixed(PRECISION)}, {current.lon.toFixed(PRECISION)}
               </dd>
@@ -241,30 +241,30 @@ export function LocationPickerDialog({
               見た目だけで見分けるのは難しい（押し間違いに気付けるように） */}
           {moved !== null && moved >= 1 && (
             <div>
-              <dt className="inline text-slate-500 dark:text-slate-400">移動: </dt>
+              <dt className="inline text-[var(--ui-text-muted)]">移動: </dt>
               <dd className="inline tabular-nums">
                 {moved >= 1000 ? `${(moved / 1000).toFixed(2)} km` : `${Math.round(moved)} m`}
               </dd>
             </div>
           )}
           {stopsQuery.data?.truncated && (
-            <div className="text-amber-700 dark:text-amber-400">
+            <div className="text-[var(--state-warning-text)]">
               周辺の停留所は上限まで表示しています（すべてではありません）
             </div>
           )}
         </dl>
       </div>
 
-      <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div className="flex items-center justify-end gap-2 border-t border-[var(--ui-border)] px-4 py-3">
         {picked === null && (
-          <p className="mr-auto text-xs text-slate-500 dark:text-slate-400">
+          <p className="mr-auto text-xs text-[var(--ui-text-muted)]">
             地図をクリックして位置を指定してください。
           </p>
         )}
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
         >
           取消
         </button>
@@ -278,7 +278,7 @@ export function LocationPickerDialog({
             onPick(picked);
           }}
           disabled={picked === null}
-          className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
         >
           この位置にする
         </button>
@@ -391,7 +391,7 @@ function PickedMarker({
           className: "gtfs-location-pick",
           html:
             '<span class="block h-7 w-7 cursor-grab rounded-full border-2 ' +
-            'border-white bg-sky-700 ring-2 ring-slate-900 active:cursor-grabbing"></span>',
+            'border-white bg-[var(--ui-accent)] ring-2 ring-slate-900 active:cursor-grabbing"></span>',
           iconSize: [28, 28],
           iconAnchor: [14, 14],
         }),

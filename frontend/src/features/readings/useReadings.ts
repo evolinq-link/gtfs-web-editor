@@ -82,7 +82,12 @@ export function useReadingTargets(datasetId: number, language?: string) {
 
 export function useMissingReadings(
   datasetId: number,
-  params: { language: string; tables?: string | undefined; field?: string | undefined },
+  params: {
+    language: string;
+    tables?: string | undefined;
+    field?: string | undefined;
+    enabled?: boolean;
+  },
 ) {
   return useQuery({
     queryKey: ["dataset", datasetId, "readings", "missing", params],
@@ -90,6 +95,7 @@ export function useMissingReadings(
       api.get<MissingReadingsResponse>(`/api/datasets/${datasetId}/readings/missing`, {
         query: { language: params.language, tables: params.tables, field: params.field },
       }),
+    enabled: params.enabled ?? true,
   });
 }
 

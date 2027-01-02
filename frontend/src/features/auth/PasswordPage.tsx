@@ -56,13 +56,13 @@ export function PasswordPage() {
   return (
     <div className="max-w-md">
       <h1 className="text-base font-semibold">パスワードを変更</h1>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
         変更すると、この端末以外のログインはすべて解除されます。
       </p>
 
       <form
         onSubmit={handleSubmit}
-        className="mt-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+        className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 bg-[var(--ui-surface)]"
         noValidate
       >
         <div className="flex flex-col gap-4">
@@ -79,10 +79,10 @@ export function PasswordPage() {
               onChange={(event) => setCurrentPassword(event.target.value)}
               onBlur={() => setTouched((current) => ({ ...current, current: true }))}
               aria-invalid={touched.current && currentError !== null}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
             />
             {touched.current && currentError && (
-              <p className="mt-1 text-xs text-red-700 dark:text-red-400">{currentError}</p>
+              <p className="mt-1 text-xs text-[var(--state-error-text)]">{currentError}</p>
             )}
           </div>
 
@@ -102,14 +102,14 @@ export function PasswordPage() {
                 (touched.password && passwordError !== null) ||
                 fieldMessages.password !== undefined
               }
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
             />
-            <p className="mt-1 text-xs text-slate-500">12 文字以上で設定してください。</p>
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">12 文字以上で設定してください。</p>
             {touched.password && passwordError && (
-              <p className="mt-1 text-xs text-red-700 dark:text-red-400">{passwordError}</p>
+              <p className="mt-1 text-xs text-[var(--state-error-text)]">{passwordError}</p>
             )}
             {fieldMessages.password && (
-              <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+              <p className="mt-1 text-xs text-[var(--state-error-text)]">
                 {fieldMessages.password}
               </p>
             )}
@@ -130,10 +130,10 @@ export function PasswordPage() {
                 setTouched((current) => ({ ...current, confirmation: true }))
               }
               aria-invalid={touched.confirmation && confirmationError !== null}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
             />
             {touched.confirmation && confirmationError && (
-              <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+              <p className="mt-1 text-xs text-[var(--state-error-text)]">
                 {confirmationError}
               </p>
             )}
@@ -142,7 +142,7 @@ export function PasswordPage() {
           {display && (
             <div
               role="alert"
-              className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+              className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
             >
               <p className="font-medium">{display.title}</p>
               <p className="mt-0.5">{display.message}</p>
@@ -150,7 +150,7 @@ export function PasswordPage() {
           )}
 
           {blockedReason && !changePassword.isPending && (
-            <p role="status" className="text-xs text-slate-500 dark:text-slate-400">
+            <p role="status" className="text-xs text-[var(--ui-text-muted)]">
               {blockedReason}
             </p>
           )}
@@ -159,14 +159,14 @@ export function PasswordPage() {
             <button
               type="button"
               onClick={() => void navigate(-1)}
-              className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+              className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
             >
               キャンセル
             </button>
             <button
               type="submit"
               disabled={changePassword.isPending || blockedReason !== null}
-              className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
             >
               {changePassword.isPending ? "変更中…" : "変更する"}
             </button>

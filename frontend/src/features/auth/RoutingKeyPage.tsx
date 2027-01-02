@@ -51,7 +51,7 @@ export function RoutingKeyPage() {
   return (
     <div className="max-w-md">
       <h1 className="text-base font-semibold">経路探索エンジンの設定</h1>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
         形状編集の経路探索で使う GraphHopper の API キーです。1 つの鍵を
         全員で共有すると無料枠を奪い合うため、各自の GraphHopper アカウントで
         取得した鍵をここに登録します。
@@ -61,21 +61,21 @@ export function RoutingKeyPage() {
           href="https://www.graphhopper.com/"
           target="_blank"
           rel="noreferrer"
-          className="text-sky-700 hover:underline dark:text-sky-400"
+          className="text-[var(--ui-accent)] hover:underline"
         >
           GraphHopper で API キーを取得する
         </a>
       </p>
 
-      <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 bg-[var(--ui-surface)]">
         <p className="text-sm">
           現在の状態:{" "}
           {user?.routing_api_key_configured ? (
-            <span className="font-medium text-emerald-700 dark:text-emerald-400">
+            <span className="font-medium text-[var(--state-success-text)]">
               設定済み
             </span>
           ) : (
-            <span className="font-medium text-slate-500">未設定</span>
+            <span className="font-medium text-[var(--ui-text-muted)]">未設定</span>
           )}
         </p>
 
@@ -92,17 +92,17 @@ export function RoutingKeyPage() {
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
             aria-invalid={fieldMessages.api_key !== undefined}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
           {fieldMessages.api_key && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">
               {fieldMessages.api_key}
             </p>
           )}
           {display && (
             <p
               role="alert"
-              className="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+              className="mt-2 rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
             >
               {display.message}
             </p>
@@ -114,7 +114,7 @@ export function RoutingKeyPage() {
                 type="button"
                 onClick={handleClear}
                 disabled={clearing}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
               >
                 {clearing ? "削除中…" : "削除"}
               </button>
@@ -122,13 +122,13 @@ export function RoutingKeyPage() {
             <button
               type="submit"
               disabled={setKey.isPending || apiKey.trim() === ""}
-              className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
             >
               {setKey.isPending ? "保存中…" : "保存"}
             </button>
           </div>
           {apiKey.trim() === "" && !setKey.isPending && (
-            <p role="status" className="mt-2 text-right text-xs text-slate-500 dark:text-slate-400">
+            <p role="status" className="mt-2 text-right text-xs text-[var(--ui-text-muted)]">
               API キーを入力すると保存できます。
             </p>
           )}

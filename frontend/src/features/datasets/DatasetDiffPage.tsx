@@ -42,7 +42,7 @@ function RowList({
   const { t } = useI18n();
   if (rows.length === 0) {
     return (
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-[var(--ui-text-muted)]">
         {t(emptyKey)}
       </p>
     );
@@ -53,7 +53,7 @@ function RowList({
         <li key={row.key}>
           <span className="font-mono">{row.key}</span>
           {row.label && (
-            <span className="ml-1 text-slate-500 dark:text-slate-400">
+            <span className="ml-1 text-[var(--ui-text-muted)]">
               {row.label}
             </span>
           )}
@@ -78,7 +78,7 @@ function TripDetailPanel({
   const detail = useTripStopTimesDiff(datasetId, otherDatasetId, tripId);
 
   return (
-    <div className="mt-2 rounded border border-slate-300 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900">
+    <div className="mt-2 rounded border border-[var(--ui-border)] bg-[var(--ui-surface-subtle)] p-3 bg-[var(--ui-surface)]">
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-semibold">
           {t("datasetDiff.tripDetailTitle", { tripId })}
@@ -86,7 +86,7 @@ function TripDetailPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--state-neutral-bg)]"
         >
           {t("datasetDiff.close")}
         </button>
@@ -112,7 +112,7 @@ function TripDetailPanel({
           {[detail.data.base, detail.data.target].map((rows, sideIndex) => (
             <table key={sideIndex} className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-300 text-left dark:border-slate-700">
+                <tr className="border-b border-[var(--ui-border)] text-left">
                   <th className="py-1 pr-2">{t("datasetDiff.stopSequence")}</th>
                   <th className="py-1 pr-2">{t("datasetDiff.stopName")}</th>
                   <th className="py-1 pr-2">{t("datasetDiff.arrival")}</th>
@@ -123,7 +123,7 @@ function TripDetailPanel({
                 {rows.map((row) => (
                   <tr
                     key={row.stop_sequence}
-                    className="border-b border-slate-100 dark:border-slate-800"
+                    className="border-b border-[var(--ui-border)]"
                   >
                     <td className="py-0.5 pr-2 tabular-nums">
                       {row.stop_sequence}
@@ -165,17 +165,17 @@ function ChangedRow({
   const otherChanges = row.changes.filter((c) => c.field !== "stop_times");
 
   return (
-    <li className="rounded border border-slate-200 px-2 py-1.5 dark:border-slate-800">
+    <li className="rounded border border-[var(--ui-border)] px-2 py-1.5">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-mono">{row.key}</span>
         {row.label && (
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[var(--ui-text-muted)]">
             {row.label}
           </span>
         )}
       </div>
       {otherChanges.length > 0 && (
-        <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+        <ul className="mt-1 space-y-0.5 text-xs text-[var(--ui-text-muted)]">
           {otherChanges.map((change) => (
             <li key={change.field}>
               {t("datasetDiff.fieldChange", {
@@ -189,7 +189,7 @@ function ChangedRow({
       )}
       {isTrip && stopTimesChanged && (
         <div className="mt-1">
-          <p className="text-xs text-amber-700 dark:text-amber-400">
+          <p className="text-xs text-[var(--state-warning-text)]">
             {t("datasetDiff.stopTimesChanged")}{" "}
             <button
               type="button"
@@ -226,41 +226,41 @@ function TableDiffSection({
   const isTrip = diff.table === "trips";
 
   return (
-    <section className="space-y-2 rounded border border-slate-200 p-3 dark:border-slate-800">
+    <section className="space-y-2 rounded border border-[var(--ui-border)] p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">
           {t(`datasetDiff.table_${diff.table}` as MessageKey)}
         </h2>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-[var(--ui-text-muted)]">
           {t("datasetDiff.unchanged", { count: diff.unchanged_count })}
         </span>
       </div>
 
       {diff.truncated && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-[var(--state-warning-text)]">
           {t("datasetDiff.truncatedNotice")}
         </p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <h3 className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <h3 className="text-xs font-medium text-[var(--state-success-text)]">
             {t("datasetDiff.added")} ({diff.added.length})
           </h3>
           <RowList rows={diff.added} emptyKey="datasetDiff.noAdded" />
         </div>
         <div>
-          <h3 className="text-xs font-medium text-rose-700 dark:text-rose-400">
+          <h3 className="text-xs font-medium text-[var(--state-error-text)]">
             {t("datasetDiff.removed")} ({diff.removed.length})
           </h3>
           <RowList rows={diff.removed} emptyKey="datasetDiff.noRemoved" />
         </div>
         <div>
-          <h3 className="text-xs font-medium text-amber-700 dark:text-amber-400">
+          <h3 className="text-xs font-medium text-[var(--state-warning-text)]">
             {t("datasetDiff.changed")} ({diff.changed.length})
           </h3>
           {diff.changed.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--ui-text-muted)]">
               {t("datasetDiff.noChanged")}
             </p>
           ) : (
@@ -304,12 +304,12 @@ export function DatasetDiffPage() {
         <h1 className="text-lg font-semibold">
           {t("datasetDiff.title")}
           {summary.data?.dataset.revision_role && (
-            <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
+            <span className="ml-2 text-sm font-normal text-[var(--ui-text-muted)]">
               ({REVISION_ROLE_LABELS[summary.data.dataset.revision_role]})
             </span>
           )}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           {t("datasetDiff.lead")}
         </p>
       </header>
@@ -319,13 +319,13 @@ export function DatasetDiffPage() {
       )}
 
       {siblings.isSuccess && candidates.length === 0 ? (
-        <div className="rounded border border-dashed border-slate-300 p-3 text-sm dark:border-slate-700">
-          <p className="text-slate-600 dark:text-slate-400">
+        <div className="rounded border border-dashed border-[var(--ui-border)] p-3 text-sm">
+          <p className="text-[var(--ui-text-muted)]">
             {t("datasetDiff.noCandidates")}
           </p>
           <Link
             to={projectId === undefined ? "/new" : `/new?project=${projectId}`}
-            className="mt-2 inline-block rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+            className="mt-2 inline-block rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
           >
             {t("datasetDiff.noCandidatesAction")}
           </Link>
@@ -338,7 +338,7 @@ export function DatasetDiffPage() {
             onChange={(event) =>
               setTargetId(event.target.value ? Number(event.target.value) : null)
             }
-            className="mt-1 block w-72 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-1 block w-72 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
           >
             <option value="">{t("datasetDiff.pickTargetPlaceholder")}</option>
             {candidates.map((item) => (

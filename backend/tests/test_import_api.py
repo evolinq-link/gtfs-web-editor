@@ -346,6 +346,44 @@ def test_validation_rules_are_listed_for_the_dataset_profile(
     assert "JP_MISSING_STOP_NAME_READING" in codes
 
 
+def test_validation_run_accepts_selected_profile(
+    db_client: TestClient,
+    db_session: Session,
+    dataset: Dataset,
+    no_celery: list[int],
+) -> None:
+    """品質チェックで選んだ GTFS 規格を Job に渡す。
+
+    検査だけの指定であり、Dataset の validation_profile（出力・通常検証の設定）
+    は変えない。
+    """
+    dataset.validation_profile = "gtfs_jp_4"
+    db_session.commit()
+    as_editor(db_client, db_session)
+
+    response = db_client.post(
+        f"/api/datasets/{dataset.id}/validation/runs",
+        json={"profile": "gtfs_jp_3"},
+    )
+
+    assert response.status_code == 202, response.text
+    body = response.json()
+    assert body["type"] == "VALIDATE"
+    job = db_session.get(Job, body["job_id"])
+    assert job is not None
+    assert job.params["profile"] == "gtfs_jp_3"
+    assert no_celery == [job.id]
+
+    db_session.refresh(dataset)
+    assert dataset.validation_profile == "gtfs_jp_4"
+
+    invalid = db_client.post(
+        f"/api/datasets/{dataset.id}/validation/runs",
+        json={"profile": "gtfs_unknown"},
+    )
+    assert invalid.status_code == 422
+
+
 def test_validation_rules_exclude_jp_rules_for_international_profile(
     db_client: TestClient, db_session: Session, dataset: Dataset
 ) -> None:

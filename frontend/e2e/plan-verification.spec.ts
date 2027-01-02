@@ -27,7 +27,7 @@ test("検索0件・検索解除・戻る/進むでURLと入力欄と表示行が
 
   await expect(page).toHaveURL(/[?&]q=/);
   await expect(search).toHaveValue("存在しない停留所XYZ");
-  await expect(page.getByText("条件に一致する行がありません。")).toBeVisible();
+  await expect(page.getByText(/「存在しない停留所XYZ」に一致する.*はありません。/)).toBeVisible();
 
   await page.getByRole("button", { name: "検索を解除", exact: true }).click();
   await expect(page).not.toHaveURL(/[?&]q=/);
@@ -37,7 +37,7 @@ test("検索0件・検索解除・戻る/進むでURLと入力欄と表示行が
   await page.goBack();
   await expect(page).toHaveURL(/[?&]q=/);
   await expect(search).toHaveValue("存在しない停留所XYZ");
-  await expect(page.getByText("条件に一致する行がありません。")).toBeVisible();
+  await expect(page.getByText(/「存在しない停留所XYZ」に一致する.*はありません。/)).toBeVisible();
 
   await page.goForward();
   await expect(page).not.toHaveURL(/[?&]q=/);
@@ -51,12 +51,12 @@ test("カーソル式ページ送りを戻る/進むで同じ行に復元でき�
   await expect(
     page.getByText("このテーブルは行数が多いため、ページ番号ではなくカーソルで送ります。"),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "›", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "次のページ" })).toBeEnabled();
 
   const row = page.locator("tbody tr").first();
   await expect(row).toContainText("07:00:00");
 
-  await page.getByRole("button", { name: "›", exact: true }).click();
+  await page.getByRole("button", { name: "次のページ" }).click();
   await expect(page).toHaveURL(/[?&]after=\d+/);
   await expect(page.locator("tbody tr").first()).toContainText("7:05");
 

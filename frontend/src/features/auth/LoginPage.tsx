@@ -115,7 +115,7 @@ export function LoginPage() {
     const codeError = validateMfaCode(code);
 
     return (
-      <div className="auth-page flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+      <div className="auth-page flex min-h-screen items-center justify-center bg-[var(--ui-surface-subtle)] px-4">
         <PublicLanguagePicker />
         <div className="w-full max-w-sm">
           <div className="mb-6 text-center">
@@ -124,11 +124,11 @@ export function LoginPage() {
 
           <form
             onSubmit={handleSubmitCode}
-            className="auth-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+            className="auth-card rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 bg-[var(--ui-surface)]"
             noValidate
           >
             <div className="flex flex-col gap-4">
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-[var(--ui-text-muted)]">
                 認証アプリに表示されている6桁のコードを入力してください。認証アプリが使えない場合は、代わりに復旧コードを入力できます。
               </p>
 
@@ -146,7 +146,7 @@ export function LoginPage() {
                   autoFocus
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm focus:border-sky-500 dark:border-slate-600 dark:bg-slate-950"
+                  className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm focus:border-[var(--ui-accent)]"
                 />
               </div>
 
@@ -162,7 +162,7 @@ export function LoginPage() {
               {display && (
                 <div
                   role="alert"
-                  className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+                  className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
                 >
                   <p className="font-medium">{display.title}</p>
                   <p className="mt-0.5">{display.message}</p>
@@ -173,13 +173,13 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={loginMfa.isPending || codeError !== null}
-                className="rounded bg-sky-600 px-3 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                className="rounded bg-[var(--ui-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
               >
                 {loginMfa.isPending ? "確認中…" : "ログイン"}
               </button>
 
               {codeError && !loginMfa.isPending && (
-                <p role="status" className="text-xs text-slate-500 dark:text-slate-400">
+                <p role="status" className="text-xs text-[var(--ui-text-muted)]">
                   認証コードを入力すると確認できます。
                 </p>
               )}
@@ -191,7 +191,7 @@ export function LoginPage() {
                   setCode("");
                   setRememberDevice(false);
                 }}
-                className="text-center text-sm text-sky-700 underline dark:text-sky-400"
+                className="text-center text-sm text-[var(--ui-accent)] underline"
               >
                 ユーザー名・パスワードの入力からやり直す
               </button>
@@ -207,7 +207,7 @@ export function LoginPage() {
   const fieldMessages = fieldErrorMap(login.error);
 
   return (
-    <div className="auth-page flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+    <div className="auth-page flex min-h-screen items-center justify-center bg-[var(--ui-surface-subtle)] px-4">
       <PublicLanguagePicker />
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
@@ -219,17 +219,17 @@ export function LoginPage() {
             </svg>
           </span>
           <h1 className="text-lg font-semibold tracking-tight">{PRODUCT_TITLE}</h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
             公共交通運行情報標準データ仕様（GTFS-JP）第 4.0 版（GTFS Static）対応
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
             ベータ版です。機能や画面は予告なく変更される場合があります。
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="auth-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+          className="auth-card rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 bg-[var(--ui-surface)]"
           noValidate
         >
           <div className="flex flex-col gap-4">
@@ -253,13 +253,13 @@ export function LoginPage() {
                 aria-invalid={
                   usernameError !== null || fieldMessages.username !== undefined
                 }
-                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm focus:border-sky-500 dark:border-slate-600 dark:bg-slate-950"
+                className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm focus:border-[var(--ui-accent)]"
               />
               {usernameError && (
-                <p className="mt-1 text-xs text-red-700 dark:text-red-400">{usernameError}</p>
+                <p className="mt-1 text-xs text-[var(--state-error-text)]">{usernameError}</p>
               )}
               {fieldMessages.username && (
-                <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                <p className="mt-1 text-xs text-[var(--state-error-text)]">
                   {fieldMessages.username}
                 </p>
               )}
@@ -281,13 +281,13 @@ export function LoginPage() {
                 aria-invalid={
                   passwordError !== null || fieldMessages.password !== undefined
                 }
-                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm focus:border-sky-500 dark:border-slate-600 dark:bg-slate-950"
+                className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm focus:border-[var(--ui-accent)]"
               />
               {passwordError && (
-                <p className="mt-1 text-xs text-red-700 dark:text-red-400">{passwordError}</p>
+                <p className="mt-1 text-xs text-[var(--state-error-text)]">{passwordError}</p>
               )}
               {fieldMessages.password && (
-                <p className="mt-1 text-xs text-red-700 dark:text-red-400">
+                <p className="mt-1 text-xs text-[var(--state-error-text)]">
                   {fieldMessages.password}
                 </p>
               )}
@@ -298,7 +298,7 @@ export function LoginPage() {
             {display && (
               <div
                 role="alert"
-                className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+                className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
               >
                 <p className="font-medium">{display.title}</p>
                 <p className="mt-0.5">{display.message}</p>
@@ -309,13 +309,13 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={login.isPending || blockedReason !== null}
-              className="rounded bg-sky-600 px-3 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
             >
               {login.isPending ? "ログイン中…" : "ログイン"}
             </button>
 
             {blockedReason && !login.isPending && (
-              <p role="status" className="text-xs text-slate-500 dark:text-slate-400">
+              <p role="status" className="text-xs text-[var(--ui-text-muted)]">
                 {blockedReason}
               </p>
             )}
@@ -323,7 +323,7 @@ export function LoginPage() {
             <Link
               to="/forgot-password"
               state={{ email: username.trim() }}
-              className="text-center text-sm text-sky-700 underline dark:text-sky-400"
+              className="text-center text-sm text-[var(--ui-accent)] underline"
             >
               パスワードを忘れた方はこちら
             </Link>
@@ -331,14 +331,14 @@ export function LoginPage() {
             <Link
               to="/signup"
               state={{ email: username.trim() }}
-              className="text-center text-sm text-sky-700 underline dark:text-sky-400"
+              className="text-center text-sm text-[var(--ui-accent)] underline"
             >
               アカウントをお持ちでない方はこちら
             </Link>
 
             <Link
               to="/manual?doc=start"
-              className="text-center text-sm text-sky-700 underline dark:text-sky-400"
+              className="text-center text-sm text-[var(--ui-accent)] underline"
             >
               使い方（オンラインマニュアル）はこちら
             </Link>

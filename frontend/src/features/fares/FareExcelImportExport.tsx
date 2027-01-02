@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, downloadFile } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { useToast } from "../../components/toastContext";
 
 /**
@@ -131,13 +132,13 @@ export function FareExcelImportExport({
           type="button"
           onClick={() => void download()}
           disabled={downloading}
-          className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2 py-1 hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
         >
           {downloading ? "作成中…" : "Excel をダウンロード"}
         </button>
       </div>
 
-      <p className="text-xs text-slate-600 dark:text-slate-400">
+      <p className="text-xs text-[var(--ui-text-muted)]">
         ダウンロードした表(見出しは停留所名・停車順、マスはいまの運賃)に金額を入れて、
         そのまま下から取り込めます。
       </p>
@@ -155,19 +156,19 @@ export function FareExcelImportExport({
           onClick={() => apply.mutate()}
           disabled={!editable || preview === null || apply.isPending}
           title={preview === null ? "先にファイルを選んでください" : undefined}
-          className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
         >
           {apply.isPending ? "取り込み中…" : "この内容で取り込む"}
         </button>
       </div>
 
       {read.isPending && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">読み取り中…</p>
+        <p className="text-xs text-[var(--ui-text-muted)]">読み取り中…</p>
       )}
 
       {/* --- 読み取り結果(当てる前に見せる)------------------------------- */}
       {preview && (
-        <div className="space-y-2 rounded border border-sky-200 bg-sky-50 p-2 text-xs dark:border-sky-900 dark:bg-sky-950">
+        <div className="space-y-2 rounded border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] p-2 text-xs">
           <p>
             <strong>{preview.stops} 停留所</strong>
             {" / "}
@@ -178,14 +179,18 @@ export function FareExcelImportExport({
 
           {/* **黙って捨てない。** 当たらなかった見出し・読めなかったものを名指しで出す */}
           {preview.unmatched_headers.length > 0 && (
-            <p className="text-amber-800 dark:text-amber-300">
-              ⚠ 当たらなかった見出し: {preview.unmatched_headers.join("、")}
+            <p className="inline-flex items-start gap-1.5 text-[var(--state-warning-text)]">
+              <Icon name="alertTriangle" size={14} className="mt-0.5" />
+              <span>当たらなかった見出し: {preview.unmatched_headers.join("、")}</span>
             </p>
           )}
           {preview.warnings.length > 0 && (
-            <ul className="space-y-0.5 text-amber-800 dark:text-amber-300">
+            <ul className="space-y-0.5 text-[var(--state-warning-text)]">
               {preview.warnings.map((warning) => (
-                <li key={warning}>⚠ {warning}</li>
+                <li key={warning} className="inline-flex items-start gap-1.5">
+                  <Icon name="alertTriangle" size={14} className="mt-0.5" />
+                  <span>{warning}</span>
+                </li>
               ))}
             </ul>
           )}

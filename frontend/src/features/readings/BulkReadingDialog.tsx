@@ -50,19 +50,19 @@ export function BulkReadingDialog({
         <strong>{info.value}</strong> は他に {others} 件あります。読み <strong>{text}</strong>{" "}
         を同じ名称すべてに設定できます。
       </p>
-      <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+      <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
         まとめて設定すると、<code>translations.txt</code> に<strong>名称に対する 1 行</strong>
         として保存します（後から増えた同名の行にも 効きます）。あとで 1
         件だけ違う読みにしたくなったら、その行を個別に設定すれば そちらが優先されます。
       </p>
       {info.record_reading_count > 0 && (
-        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+        <p className="mt-2 text-xs text-[var(--state-warning-text)]">
           このうち {info.record_reading_count} 件は個別に設定済みです。個別の設定が優先される
           ため、その {info.record_reading_count} 件は変わりません。
         </p>
       )}
       {info.records.length > 0 && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
           対象: {info.records.map((item) => item.record_id).join("、")}
         </p>
       )}
@@ -70,7 +70,7 @@ export function BulkReadingDialog({
         type="button"
         onClick={onCancel}
         disabled={busy}
-        className="mt-3 text-xs text-slate-500 underline hover:no-underline dark:text-slate-400"
+        className="mt-3 text-xs text-[var(--ui-text-muted)] underline hover:no-underline dark:text-[var(--ui-disabled-text)]"
       >
         保存せずに閉じる
       </button>

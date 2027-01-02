@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { QueryError } from "../../components/QueryError";
 import { ListSkeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/context";
@@ -43,30 +44,30 @@ interface Step {
 function StepRow({ step, index }: { step: Step; index: number }) {
   const { t } = useI18n();
   return (
-    <li className="flex items-start gap-3 rounded border border-slate-200 p-3 dark:border-slate-800">
+    <li className="flex items-start gap-3 rounded border border-[var(--ui-border)] p-3">
       <span
         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
           step.done
-            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-            : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+            ? "bg-[var(--state-success-bg)] text-[var(--state-success-text)]"
+            : "bg-[var(--state-neutral-bg)] text-[var(--ui-text-muted)] bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]"
         }`}
         aria-hidden="true"
       >
-        {step.done ? "✓" : index + 1}
+        {step.done ? <Icon name="check" size={14} /> : index + 1}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{t(step.titleKey)}</span>
           {step.optional && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+            <span className="rounded bg-[var(--state-neutral-bg)] px-1.5 py-0.5 text-xs text-[var(--ui-text-muted)] bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]">
               {t("creationChecklist.optional")}
             </span>
           )}
           <span
             className={`text-xs ${
               step.done
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-slate-400 dark:text-slate-500"
+                ? "text-[var(--state-success-text)]"
+                : "text-[var(--ui-disabled-text)] dark:text-[var(--ui-text-muted)]"
             }`}
           >
             {step.done
@@ -74,13 +75,13 @@ function StepRow({ step, index }: { step: Step; index: number }) {
               : t("creationChecklist.pending")}
           </span>
         </div>
-        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">
           {t(step.detailKey)}
         </p>
       </div>
       <Link
         to={step.to}
-        className="shrink-0 rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        className="shrink-0 rounded border border-[var(--ui-border)] px-2 py-1 text-xs hover:bg-[var(--ui-surface-subtle)]"
       >
         {t("creationChecklist.goTo")}
       </Link>
@@ -234,7 +235,7 @@ export function CreationChecklistPage() {
         <h1 className="text-lg font-semibold">
           {t("creationChecklist.title")}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           {t("creationChecklist.lead")}
         </p>
       </header>

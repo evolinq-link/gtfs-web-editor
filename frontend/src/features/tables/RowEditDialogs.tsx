@@ -81,7 +81,7 @@ export function ConflictDialog({
         現在の値を確認してから選んでください。
       </p>
       <table className="mt-3 w-full text-xs">
-        <thead className="text-left text-slate-500 dark:text-slate-400">
+        <thead className="text-left text-[var(--ui-text-muted)]">
           <tr>
             <th className="py-1">項目</th>
             <th className="py-1">現在の値（保存済み）</th>
@@ -90,9 +90,9 @@ export function ConflictDialog({
         </thead>
         <tbody>
           {changedColumns.map((name) => (
-            <tr key={name} className="border-t border-slate-100 dark:border-slate-800">
+            <tr key={name} className="border-t border-[var(--ui-border)]">
               <td className="py-1">{labelOf(name)}</td>
-              <td className="py-1 text-amber-700 dark:text-amber-400">
+              <td className="py-1 text-[var(--state-warning-text)]">
                 {displayValue(current?.[name])}
               </td>
               <td className="py-1">{displayValue(attempted[name])}</td>
@@ -235,8 +235,8 @@ export function DeleteRowDialog({
                         <span
                           className={
                             item.cascade_allowed
-                              ? "text-slate-600 dark:text-slate-400"
-                              : "text-rose-700 dark:text-rose-400"
+                              ? "text-[var(--ui-text-muted)]"
+                              : "text-[var(--state-error-text)]"
                           }
                         >
                           {item.table}{" "}
@@ -247,7 +247,7 @@ export function DeleteRowDialog({
                         </span>
                       )}
                       {downstream.length > 0 && (
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-[var(--ui-text-muted)]">
                           さらに{" "}
                           {downstream
                             .map(
@@ -266,7 +266,7 @@ export function DeleteRowDialog({
           )}
 
           {undeletable.length > 0 && (
-            <p className="mt-2 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+            <p className="mt-2 rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-2 py-1 text-xs text-[var(--state-error-text)]">
               {undeletable.map((item) => item.table).join(" / ")}{" "}
               は、この行だけを消すとデータの意味が壊れるため連鎖削除できません。
               先に該当する便などを削除するか、この行を残してください。
@@ -276,7 +276,7 @@ export function DeleteRowDialog({
       )}
 
       {error !== null && error !== undefined && (
-        <p className="mt-2 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
+        <p className="mt-2 rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-2 py-1 text-xs text-[var(--state-error-text)]">
           {ApiError.is(error) ? describeError(error).message : "削除できませんでした。"}
         </p>
       )}

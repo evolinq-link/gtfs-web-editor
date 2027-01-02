@@ -32,7 +32,7 @@ function HourTable({ patterns }: { patterns: DayPattern[] }) {
     <div className="space-y-3">
       {patterns.map((pattern) => (
         <div key={pattern.label}>
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+          <p className="text-xs font-medium text-[var(--ui-text-muted)]">
             {pattern.label}
           </p>
           <table className="mt-1 w-full max-w-md border-collapse text-sm">
@@ -40,9 +40,9 @@ function HourTable({ patterns }: { patterns: DayPattern[] }) {
               {pattern.hours.map((block) => (
                 <tr
                   key={block.hour}
-                  className="border-b border-slate-100 dark:border-slate-800"
+                  className="border-b border-[var(--ui-border)]"
                 >
-                  <td className="w-10 py-1 pr-2 text-right font-mono tabular-nums text-slate-500">
+                  <td className="w-10 py-1 pr-2 text-right font-mono tabular-nums text-[var(--ui-text-muted)]">
                     {block.hour}
                   </td>
                   <td className="py-1 font-mono tabular-nums">
@@ -53,7 +53,7 @@ function HourTable({ patterns }: { patterns: DayPattern[] }) {
                       >
                         {String(d.minute).padStart(2, "0")}
                         {d.note_symbol && (
-                          <sup className="text-amber-800 dark:text-amber-300">
+                          <sup className="text-[var(--state-warning-text)]">
                             {d.note_symbol}
                           </sup>
                         )}
@@ -83,13 +83,13 @@ function HourTable({ patterns }: { patterns: DayPattern[] }) {
 
 function GroupCard({ group }: { group: RouteDirectionGroup }) {
   return (
-    <section className="rounded border border-slate-200 p-3 dark:border-slate-800">
+    <section className="rounded border border-[var(--ui-border)] p-3">
       <h2 className="text-sm font-semibold">{groupLabel(group)}</h2>
       <div className="mt-2">
         <HourTable patterns={group.day_patterns} />
       </div>
       {group.notes.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+        <ul className="mt-2 space-y-0.5 text-xs text-[var(--ui-text-muted)]">
           {group.notes.map((note) => (
             <li key={note.symbol}>
               {note.symbol} {note.text}
@@ -143,7 +143,7 @@ export function StopTimetablePage() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-lg font-semibold">{t("stopTimetable.title")}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             {t("stopTimetable.lead")}
           </p>
         </div>
@@ -166,7 +166,7 @@ export function StopTimetablePage() {
               type="button"
               onClick={handleDownloadPdf}
               disabled={downloading}
-              className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+              className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
             >
               {downloading
                 ? t("stopTimetable.creating")
@@ -176,7 +176,7 @@ export function StopTimetablePage() {
               type="button"
               onClick={handleDownloadExcel}
               disabled={downloading}
-              className="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
             >
               {downloading
                 ? t("stopTimetable.creating")
@@ -187,7 +187,7 @@ export function StopTimetablePage() {
       </div>
 
       {stopPk === null && (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--ui-text-muted)]">
           {t("stopTimetable.pickStopHint")}
         </p>
       )}
@@ -210,7 +210,7 @@ export function StopTimetablePage() {
             {timetable.data.stop_name ?? timetable.data.stop_id}
           </h2>
           {timetable.data.groups.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[var(--ui-text-muted)]">
               {t("stopTimetable.noDepartures")}
             </p>
           ) : (

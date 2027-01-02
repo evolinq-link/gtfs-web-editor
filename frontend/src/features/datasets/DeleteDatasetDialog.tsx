@@ -90,7 +90,7 @@ export function DeleteDatasetDialog({
       onCancel={handleClose}
     >
       <div className="space-y-3">
-        <p className="rounded border border-rose-300 bg-rose-50 px-3 py-2 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">
+        <p className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-[var(--state-error-text)]">
           <strong>元に戻せません。</strong> この Dataset に取り込まれた GTFS
           データ
           {totalRows > 0
@@ -104,11 +104,11 @@ export function DeleteDatasetDialog({
             value={confirmText}
             onChange={(event) => setConfirmText(event.target.value)}
             autoFocus
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-0.5 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
           />
         </label>
         {error && (
-          <p className="text-xs text-rose-700 dark:text-rose-400">{error}</p>
+          <p className="text-xs text-[var(--state-error-text)]">{error}</p>
         )}
       </div>
     </ConfirmDialog>

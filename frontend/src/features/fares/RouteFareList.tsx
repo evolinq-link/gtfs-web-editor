@@ -57,22 +57,22 @@ export function RouteFareList({ datasetId, routePk }: { datasetId: number; route
         <button
           type="button"
           onClick={() => setOpen((previous) => !previous)}
-          className="flex items-center gap-1 text-sky-700 hover:underline dark:text-sky-400"
+          className="flex items-center gap-1 text-[var(--ui-accent)] hover:underline"
         >
           {open ? "▾" : "▸"} この路線の運賃を確認する
         </button>
 
         {/* **畳んでいても件数は出す。** 次にどれだけ作業が残っているかの手がかり */}
         {fares.data && (
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[var(--ui-text-muted)]">
             {fares.data.total.toLocaleString()} 組
             {fares.data.missing_pairs > 0 ? (
-              <span className="ml-1 text-amber-700 dark:text-amber-400">
+              <span className="ml-1 text-[var(--state-warning-text)]">
                 / 運賃が引けない組 {fares.data.missing_pairs.toLocaleString()} 件
               </span>
             ) : (
               fares.data.reachable_pairs > 0 && (
-                <span className="ml-1 text-emerald-700 dark:text-emerald-400">
+                <span className="ml-1 text-[var(--state-success-text)]">
                   / 抜けなし（{fares.data.reachable_pairs.toLocaleString()} 組すべてに運賃あり）
                 </span>
               )
@@ -82,19 +82,19 @@ export function RouteFareList({ datasetId, routePk }: { datasetId: number; route
       </div>
 
       {open && (
-        <div className="mt-1 rounded border border-slate-200 p-2 dark:border-slate-800">
+        <div className="mt-1 rounded border border-[var(--ui-border)] p-2">
           {fares.isPending && <ListSkeleton rows={4} label="運賃を読み込み中…" />}
           {fares.isError && (
-            <p className="text-rose-700 dark:text-rose-400">取得できませんでした。</p>
+            <p className="text-[var(--state-error-text)]">取得できませんでした。</p>
           )}
 
           {fares.data && (
             <>
               {fares.data.total === 0 && (
-                <p className="text-slate-600 dark:text-slate-300">まだ運賃がありません。</p>
+                <p className="text-[var(--ui-text-muted)]">まだ運賃がありません。</p>
               )}
               {fares.data.truncated && (
-                <p className="text-amber-700 dark:text-amber-400">
+                <p className="text-[var(--state-warning-text)]">
                   組が多いため、先頭 {fares.data.limit.toLocaleString()} 件のみ表示しています。
                 </p>
               )}

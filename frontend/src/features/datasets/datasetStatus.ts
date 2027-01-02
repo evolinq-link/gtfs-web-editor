@@ -6,17 +6,13 @@
  */
 
 export const DATASET_STATUS_BADGES: Record<string, string> = {
-  ready:
-    "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  validation_error:
-    "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  importing: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  import_failed:
-    "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
-  created: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  editing:
-    "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300",
-  archived: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+  ready: "badge badge-success",
+  validation_error: "badge badge-error",
+  importing: "badge badge-info",
+  import_failed: "badge badge-error",
+  created: "badge badge-neutral",
+  editing: "badge badge-info",
+  archived: "badge badge-neutral",
 };
 
 export const DATASET_STATUS_LABELS: Record<string, string> = {
@@ -41,10 +37,7 @@ export const REVISION_ROLE_LABELS: Record<string, string> = {
 };
 
 export const REVISION_ROLE_BADGES: Record<string, string> = {
-  current:
-    "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  pre_revision:
-    "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  post_revision:
-    "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300",
+  current: "badge badge-success",
+  pre_revision: "badge badge-neutral",
+  post_revision: "badge badge-info",
 };

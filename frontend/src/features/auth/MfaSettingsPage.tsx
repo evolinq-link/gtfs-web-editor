@@ -104,17 +104,17 @@ export function MfaSettingsPage() {
     return (
       <div className="max-w-md">
         <h1 className="text-base font-semibold">復旧コードを保存してください</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
           認証アプリが使えなくなった場合、この復旧コードでログインできます。
           <strong>この画面を閉じると二度と表示されません。</strong>
         </p>
 
-        <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 bg-[var(--ui-surface)]">
           <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
             {recoveryCodes.map((item) => (
               <li
                 key={item}
-                className="rounded bg-slate-100 px-2 py-1 text-center dark:bg-slate-800"
+                className="rounded bg-[var(--state-neutral-bg)] px-2 py-1 text-center bg-[var(--ui-surface-subtle)]"
               >
                 {item}
               </li>
@@ -134,7 +134,7 @@ export function MfaSettingsPage() {
             type="button"
             onClick={handleDone}
             disabled={!savedAck}
-            className="mt-4 w-full rounded bg-sky-600 px-3 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="mt-4 w-full rounded bg-[var(--ui-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             完了
           </button>
@@ -151,16 +151,16 @@ export function MfaSettingsPage() {
     return (
       <div className="max-w-md">
         <h1 className="text-base font-semibold">MFAを設定</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
           認証アプリ（Google Authenticator 等）でQRコードを読み取り、表示された6桁のコードを入力してください。
         </p>
 
-        <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 bg-[var(--ui-surface)]">
           {qrDataUrl && (
             <img
               src={qrDataUrl}
               alt="MFA設定用QRコード"
-              className="mx-auto h-48 w-48 rounded border border-slate-200 dark:border-slate-700"
+              className="mx-auto h-48 w-48 rounded border border-[var(--ui-border)]"
             />
           )}
 
@@ -177,16 +177,16 @@ export function MfaSettingsPage() {
               autoFocus
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+              className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
             />
             {fieldMessages.code && (
-              <p className="mt-1 text-xs text-red-700 dark:text-red-400">{fieldMessages.code}</p>
+              <p className="mt-1 text-xs text-[var(--state-error-text)]">{fieldMessages.code}</p>
             )}
 
             {display && (
               <div
                 role="alert"
-                className="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+                className="mt-3 rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-sm text-[var(--state-error-text)]"
               >
                 <p className="font-medium">{display.title}</p>
                 <p className="mt-0.5">{display.message}</p>
@@ -197,20 +197,20 @@ export function MfaSettingsPage() {
               <button
                 type="button"
                 onClick={() => setup.reset()}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
               >
                 キャンセル
               </button>
               <button
                 type="submit"
                 disabled={confirmSetup.isPending || code.trim() === ""}
-                className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
               >
                 {confirmSetup.isPending ? "確認中…" : "有効化する"}
               </button>
             </div>
             {validateMfaCode(code) && !confirmSetup.isPending && (
-              <p role="status" className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              <p role="status" className="mt-2 text-xs text-[var(--ui-text-muted)]">
                 認証アプリの確認コードを入力すると有効化できます。
               </p>
             )}
@@ -224,19 +224,19 @@ export function MfaSettingsPage() {
   return (
     <div className="max-w-md">
       <h1 className="text-base font-semibold">MFA設定</h1>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
         パスワードに加えて、認証アプリの確認コードを求めることでアカウントの安全性を高めます。
       </p>
 
-      <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 bg-[var(--ui-surface)]">
         {user?.mfa_enabled ? (
           <>
             <p className="text-sm">
-              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              <span className="rounded bg-[var(--state-success-bg)] px-1.5 py-0.5 text-xs text-[var(--state-success-text)]">
                 有効
               </span>
             </p>
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-xs text-[var(--ui-text-muted)]">
               ログイン画面で「この端末を記憶する」を選ぶと、記憶されている間はMFAコード入力を省略できます。
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
@@ -244,14 +244,14 @@ export function MfaSettingsPage() {
                 type="button"
                 onClick={handleRevokeTrustedDevices}
                 disabled={revokeTrustedDevices.isPending}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
               >
                 {revokeTrustedDevices.isPending ? "解除中…" : "信頼済み端末をすべて解除"}
               </button>
               <button
                 type="button"
                 onClick={() => setDisableOpen(true)}
-                className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
+                className="rounded border border-[var(--state-error-border)] px-3 py-1.5 text-sm text-[var(--state-error-text)] hover:bg-[var(--state-error-bg)]"
               >
                 MFAを無効化
               </button>
@@ -262,7 +262,7 @@ export function MfaSettingsPage() {
             type="button"
             onClick={() => setup.mutate(undefined, { onError: (error) => toast.showError(error) })}
             disabled={setup.isPending}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {setup.isPending ? "準備中…" : "設定する"}
           </button>
@@ -298,7 +298,7 @@ export function MfaSettingsPage() {
             autoFocus
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
         </ConfirmDialog>
       )}

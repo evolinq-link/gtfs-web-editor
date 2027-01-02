@@ -493,6 +493,25 @@ def test_validation_run_is_persisted(db_session: Session, dataset: Dataset, tmp_
     assert dataset.status == "ready"
 
 
+def test_validation_run_accepts_explicit_profile_override(
+    db_session: Session, dataset: Dataset, tmp_path: Path
+) -> None:
+    """手動チェックは指定した GTFS 規格で実行できる。
+
+    実行結果の profile は指定した版になり、Dataset の設定は変更しない。
+    """
+    import_and_validate(db_session, dataset, "mini_feed_jp4", tmp_path)
+    assert dataset.validation_profile == "gtfs_jp_4"
+
+    run = validation_service.validate_dataset(
+        db_session, dataset, trigger="manual", profile="gtfs_jp_3"
+    )
+
+    assert run.profile == "gtfs_jp_3"
+    assert dataset.latest_validation_run_id == run.id
+    assert dataset.validation_profile == "gtfs_jp_4"
+
+
 def test_dataset_status_reflects_errors(
     db_session: Session, dataset: Dataset, tmp_path: Path
 ) -> None:

@@ -26,4 +26,6 @@ class AuditLogRead(BaseModel):
     entity_id: int | None
     entity_gtfs_id: str | None
     summary: str | None
+    # 一覧で 1 行に要約する変更差分（旧 → 新）。大きな JSON は返さない。
+    diff: str | None = None
     created_at: datetime

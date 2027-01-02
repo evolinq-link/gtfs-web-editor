@@ -54,7 +54,7 @@ function AddStopPanel({
   const timetable = useStopTimetable(datasetId, stopPk);
 
   return (
-    <div className="space-y-2 rounded border border-slate-200 p-3 dark:border-slate-800">
+    <div className="space-y-2 rounded border border-[var(--ui-border)] p-3">
       <ReferencePicker
         datasetId={datasetId}
         table="stops"
@@ -79,7 +79,7 @@ function AddStopPanel({
       )}
 
       {timetable.data && timetable.data.groups.length === 0 && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--ui-text-muted)]">
           {t("myTimetable.noDepartures")}
         </p>
       )}
@@ -95,7 +95,7 @@ function AddStopPanel({
             return (
               <li
                 key={key}
-                className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1 text-sm dark:bg-slate-900"
+                className="flex items-center justify-between gap-2 rounded bg-[var(--ui-surface-subtle)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
               >
                 <span>{groupLabel(group)}</span>
                 <button
@@ -110,7 +110,7 @@ function AddStopPanel({
                       groupLabel: groupLabel(group),
                     })
                   }
-                  className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                  className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--state-neutral-bg)] disabled:opacity-40"
                 >
                   {added ? t("myTimetable.added") : t("myTimetable.add")}
                 </button>
@@ -178,7 +178,7 @@ export function MyTimetablePage() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-lg font-semibold">{t("myTimetable.title")}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             {t("myTimetable.lead")}
           </p>
         </div>
@@ -196,7 +196,7 @@ export function MyTimetablePage() {
           id="my-timetable-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          className="mt-1 w-72 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="mt-1 w-72 rounded border border-[var(--ui-border)] px-2 py-1 text-sm bg-[var(--ui-surface)]"
         />
       </div>
 
@@ -211,11 +211,11 @@ export function MyTimetablePage() {
           {t("myTimetable.selectedCount", { count: entries.length })}
         </h2>
         {entries.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--ui-text-muted)]">
             {t("myTimetable.empty")}
           </p>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+          <ul className="divide-y divide-[var(--ui-border)]">
             {entries.map((entry) => {
               const key = entryKey(entry);
               return (
@@ -229,7 +229,7 @@ export function MyTimetablePage() {
                   <button
                     type="button"
                     onClick={() => handleRemove(key)}
-                    className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
                   >
                     {t("myTimetable.remove")}
                   </button>
@@ -244,7 +244,7 @@ export function MyTimetablePage() {
             type="button"
             onClick={handleDownloadPdf}
             disabled={entries.length === 0 || downloading}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)] disabled:opacity-50"
           >
             {downloading ? t("myTimetable.creating") : t("myTimetable.createPdf")}
           </button>
@@ -252,7 +252,7 @@ export function MyTimetablePage() {
             type="button"
             onClick={handleDownloadExcel}
             disabled={entries.length === 0 || downloading}
-            className="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--ui-surface-subtle)] disabled:opacity-50"
           >
             {downloading ? t("myTimetable.creating") : t("myTimetable.createExcel")}
           </button>

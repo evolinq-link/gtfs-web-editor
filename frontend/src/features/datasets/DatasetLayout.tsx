@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   Link,
   NavLink,
@@ -10,6 +11,7 @@ import {
 import type { TableSpec } from "../../api/types";
 import { useI18n } from "../../i18n/context";
 import type { MessageKey } from "../../i18n/context";
+import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { loadOpenGroups, saveOpenGroups } from "../../lib/menuGroups";
 import { useTableSpecs } from "../tables/useTableData";
 import { useDatasetSummary } from "./useDatasets";
@@ -78,9 +80,29 @@ function isCurrentSection(
   });
 }
 
-export function DatasetLayout() {
-  const params = useParams<{ ds: string }>();
-  const datasetId = Number(params.ds);
+const SCREEN_LABELS: Record<string, string> = {
+  map: "地図",
+  validation: "品質チェック",
+  diff: "改正差分",
+  create: "GTFS作成",
+  import: "取り込み",
+  export: "出力",
+  "feed-info": "基本情報",
+  readings: "読み仮名・翻訳",
+  fares: "運賃",
+  "stop-timetable": "バス停時刻表",
+  "my-timetable": "マイ時刻表",
+};
+
+export function DatasetLayout({
+  datasetIdOverride,
+  children,
+}: {
+  datasetIdOverride?: number;
+  children?: ReactNode;
+} = {}) {
+  const params = useParams<{ ds?: string }>();
+  const datasetId = datasetIdOverride ?? Number(params.ds);
 
   const summary = useDatasetSummary(datasetId);
   const specs = useTableSpecs(
@@ -122,12 +144,49 @@ export function DatasetLayout() {
     })).filter((item) => item.tables.length > 0);
   }, [specs.data, rowCounts]);
 
-  /** いま開いている表（URL から読む）。その組は必ず開く。 */
+  /** いま開いている表・専用画面（URL から読む）。その組は必ず開く。 */
+  const pathname = location.pathname;
   const currentTable =
-    location.pathname.match(/\/tables\/([^/]+)/)?.[1] ?? null;
+    pathname.match(/\/tables\/([^/]+)/)?.[1] ??
+    (/\/trips\/[^/]+/.test(pathname)
+      ? "trips"
+      : /\/services\/[^/]+/.test(pathname)
+        ? "services"
+        : /\/shapes\/[^/]+/.test(pathname)
+          ? "shapes"
+          : pathname.endsWith("/feed-info")
+            ? "feed_info"
+            : null);
   const currentGroup =
     specs.data?.tables.find((item) => item.table === currentTable)?.group ??
     null;
+  const isAuditScoped = pathname.endsWith("/audit-log");
+  const currentTableSpec = specs.data?.tables.find((item) => item.table === currentTable);
+  const screenLabel = (() => {
+    if (currentTable) {
+      if (/\/trips\/[^/]+/.test(pathname)) return "便詳細";
+      if (/\/services\/[^/]+/.test(pathname)) return "運行日";
+      if (/\/shapes\/[^/]+/.test(pathname)) return "形状編集";
+      return currentTableSpec?.label ?? currentTable;
+    }
+    if (isAuditScoped) return "変更履歴（監査ログ）";
+    const segment = pathname.replace(new RegExp(`^/datasets/${datasetId}/?`), "");
+    if (segment === "") return "概要";
+    if (segment.startsWith("fares/zones")) return "運賃ゾーン";
+    if (segment.startsWith("fares/distance")) return "運賃距離";
+    return SCREEN_LABELS[segment] ?? segment;
+  })();
+  const datasetSummary = summary.data?.dataset;
+  const breadcrumbItems = [
+    datasetSummary?.project
+      ? { label: datasetSummary.project.name, to: `/projects/${datasetSummary.project.id}` }
+      : { label: "プロジェクト", to: "/dashboard" },
+    {
+      label: datasetSummary?.name ?? `Dataset #${datasetId}`,
+      to: `/datasets/${datasetId}`,
+    },
+    { label: screenLabel },
+  ];
 
   const [openGroups, setOpenGroups] = useState<string[]>(() =>
     loadOpenGroups(datasetId),
@@ -152,7 +211,8 @@ export function DatasetLayout() {
   // いても、今その組の画面を見ている間は開く（GTFS テーブルの組と同じ規則）。
   const confirmOpen =
     openGroups.includes(CONFIRM_SECTION_KEY) ||
-    isCurrentSection(location.pathname, datasetId, CONFIRM_PATHS);
+    isCurrentSection(location.pathname, datasetId, CONFIRM_PATHS) ||
+    isAuditScoped;
   const createOpen =
     openGroups.includes(CREATE_SECTION_KEY) ||
     isCurrentSection(location.pathname, datasetId, CREATE_PATHS);
@@ -163,10 +223,10 @@ export function DatasetLayout() {
   const linkClass = ({ isActive, isPending }: { isActive: boolean; isPending: boolean }) =>
     `flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${
       isActive
-        ? "bg-sky-50 font-semibold text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+        ? "bg-[var(--ui-accent-soft)] font-semibold text-[var(--ui-accent)]"
         : isPending
-          ? "text-slate-600 underline underline-offset-4 dark:text-slate-400"
-          : "text-slate-700 hover:underline dark:text-slate-300"
+          ? "text-[var(--ui-text-muted)] underline underline-offset-4 dark:text-[var(--ui-disabled-text)]"
+          : "text-[var(--ui-text)] hover:underline"
     }`;
 
   return (
@@ -181,7 +241,7 @@ export function DatasetLayout() {
           >
             {summary.data?.dataset.name ?? `Dataset #${datasetId}`}
           </Link>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--ui-text-muted)]">
             {summary.data?.dataset.project?.name ?? ""}
           </p>
         </div>
@@ -198,7 +258,7 @@ export function DatasetLayout() {
             toggleGroup(CONFIRM_SECTION_KEY, event.currentTarget.open)
           }
         >
-          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)] hover:text-[var(--ui-text-muted)]">
             {t("nav.groupConfirm")}
           </summary>
           <nav className="mt-1 space-y-0.5" aria-label={t("nav.groupConfirm")}>
@@ -214,7 +274,7 @@ export function DatasetLayout() {
             >
               {t("nav.validation")}
               {summary.data && summary.data.validation.error_count > 0 && (
-                <span className="ml-auto rounded bg-rose-100 px-1 text-xs text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <span className="ml-auto rounded bg-[var(--state-error-bg)] px-1 text-xs text-[var(--state-error-text)]">
                   {summary.data.validation.error_count}
                 </span>
               )}
@@ -241,7 +301,7 @@ export function DatasetLayout() {
             toggleGroup(CREATE_SECTION_KEY, event.currentTarget.open)
           }
         >
-          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)] hover:text-[var(--ui-text-muted)]">
             {t("nav.groupCreate")}
           </summary>
           <nav className="mt-1 space-y-0.5" aria-label={t("nav.groupCreate")}>
@@ -266,7 +326,7 @@ export function DatasetLayout() {
             toggleGroup(RESIDENTS_SECTION_KEY, event.currentTarget.open)
           }
         >
-          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)] hover:text-[var(--ui-text-muted)]">
             {t("nav.groupResidents")}
           </summary>
           <nav
@@ -297,7 +357,7 @@ export function DatasetLayout() {
             toggleGroup(TABLES_SECTION_KEY, event.currentTarget.open)
           }
         >
-          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+          <summary className="cursor-pointer px-2 text-xs font-semibold tracking-wide text-[var(--ui-text-muted)] hover:text-[var(--ui-text-muted)]">
             {t("nav.tables")}
           </summary>
           <nav className="mt-1 space-y-1" aria-label={t("nav.tableList")}>
@@ -319,9 +379,9 @@ export function DatasetLayout() {
                   }
                   className="rounded"
                 >
-                  <summary className="flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
+                  <summary className="flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-xs font-medium text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-subtle)]">
                     {t(`groups.${group.key}` as MessageKey)}
-                    <span className="ml-auto text-[10px] tabular-nums text-slate-400">
+                    <span className="ml-auto text-[10px] tabular-nums text-[var(--ui-disabled-text)]">
                       {rows > 0 ? rows.toLocaleString() : ""}
                     </span>
                   </summary>
@@ -339,19 +399,24 @@ export function DatasetLayout() {
                               : `/datasets/${datasetId}/tables/${table.table}`
                           }
                           end
-                          className={linkClass}
+                          className={({ isActive, isPending }) =>
+                            linkClass({
+                              isActive: isActive || currentTable === table.table,
+                              isPending,
+                            })
+                          }
                           title={`${table.label}（${table.gtfs_file ?? table.table} / Tier ${table.tier}）`}
                         >
                           <span
                             className={
                               count === 0
-                                ? "text-slate-400 dark:text-slate-400"
+                                ? "text-[var(--ui-disabled-text)] dark:text-[var(--ui-disabled-text)]"
                                 : ""
                             }
                           >
                             {table.table}
                           </span>
-                          <span className="ml-auto text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                          <span className="ml-auto text-xs tabular-nums text-[var(--ui-text-muted)]">
                             {count > 0 ? count.toLocaleString() : ""}
                           </span>
                         </NavLink>
@@ -364,14 +429,17 @@ export function DatasetLayout() {
           </nav>
         </details>
         </div>
-        <div className="dataset-sidebar-footer border-t border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-[10px] text-slate-500 dark:text-slate-400">メニュー内をスクロール可</p>
-          <Link to="/manual" className="text-sm font-medium text-sky-800 underline dark:text-sky-300">使い方ガイド</Link>
+        <div className="dataset-sidebar-footer border-t border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 py-1.5 bg-[var(--ui-surface)]">
+          <p className="text-[10px] text-[var(--ui-text-muted)]">メニュー内をスクロール可</p>
+          <Link to="/manual" className="text-sm font-medium text-[var(--ui-accent)] underline">使い方ガイド</Link>
         </div>
       </aside>
 
       <div className="dataset-content min-w-0">
-        <Outlet />
+        <div className="mb-3">
+          <Breadcrumbs items={breadcrumbItems} />
+        </div>
+        {children ?? <Outlet />}
       </div>
     </div>
   );

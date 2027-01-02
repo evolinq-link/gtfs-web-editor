@@ -157,7 +157,7 @@ export function UsersPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-base font-semibold">ユーザー管理</h1>
-          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[var(--ui-text-muted)]">
             一般の利用者ができることは、所属する Project
             の役割で決まります。ここでの権限は、システム管理者フラグと組み合わせて Project の役割を超えて操作するための設定です。Project のデータ本体を見るには、その Project のメンバーである必要があります。無効化してもユーザーの行は残ります（操作履歴を保つため）。
           </p>
@@ -165,7 +165,7 @@ export function UsersPage() {
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+          className="rounded bg-[var(--ui-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--ui-accent)]"
         >
           + ユーザーを追加
         </button>
@@ -187,11 +187,11 @@ export function UsersPage() {
           placeholder="ユーザー名・メールで検索"
           value={searchDraft}
           onChange={(event) => setSearchDraft(event.target.value)}
-          className="w-full max-w-xs rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+          className="w-full max-w-xs rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
         />
         <button
           type="submit"
-          className="rounded border border-slate-300 px-2.5 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+          className="rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm hover:bg-[var(--ui-surface-subtle)]"
         >
           検索
         </button>
@@ -202,28 +202,28 @@ export function UsersPage() {
               setSearchDraft("");
               commitKeyword("");
             }}
-            className="rounded border border-slate-300 px-2.5 py-1.5 text-xs hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+            className="rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-xs hover:bg-[var(--ui-surface-subtle)]"
           >
             検索を解除
           </button>
         )}
       </form>
 
-      <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-3 overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] bg-[var(--ui-surface)]">
         {users.isPending ? (
           <TableSkeleton rows={6} columns={6} label="ユーザー一覧を読み込み中…" />
         ) : users.isError ? (
           <UsersError error={users.error} />
         ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-800">
+            <thead className="border-b border-[var(--ui-border)] text-left text-xs text-[var(--ui-text-muted)]">
               <tr>
                 <th className="px-3 py-2 font-medium">ユーザー名</th>
                 <th className="px-3 py-2 font-medium">メール</th>
                 <th className="px-3 py-2 font-medium">権限</th>
                 <th className="px-3 py-2 font-medium">
                   システム管理者
-                  <span className="ml-1 font-normal text-slate-400" title="Project の所属に関わらず、全ての事業者を横断して見られるようになります。所属していない Project でできることは「権限」で決まり、所属している Project ではその役割でできることも引き続き使えます。">
+                  <span className="ml-1 font-normal text-[var(--ui-disabled-text)]" title="Project の所属に関わらず、全ての事業者を横断して見られるようになります。所属していない Project でできることは「権限」で決まり、所属している Project ではその役割でできることも引き続き使えます。">
                     ⓘ
                   </span>
                 </th>
@@ -238,10 +238,10 @@ export function UsersPage() {
                 return (
                 <tr
                   key={user.id}
-                  className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+                  className="border-b border-[var(--ui-border)] last:border-0"
                 >
                   <td className="px-3 py-2 font-medium">{user.username}</td>
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{user.email}</td>
+                  <td className="px-3 py-2 text-[var(--ui-text-muted)]">{user.email}</td>
                   <td className="px-3 py-2">
                     <select
                       value={user.role}
@@ -263,7 +263,7 @@ export function UsersPage() {
                           },
                         )
                       }
-                      className="rounded border border-slate-300 px-1.5 py-0.5 text-xs disabled:opacity-50 dark:border-slate-600 dark:bg-slate-950"
+                      className="rounded border border-[var(--ui-border)] px-1.5 py-0.5 text-xs disabled:opacity-50"
                     >
                       {(Object.keys(ROLE_LABELS) as Role[]).map((role) => (
                         <option key={role} value={role}>
@@ -277,7 +277,7 @@ export function UsersPage() {
                         管理者がここだけ見て「閲覧専用」と誤解しないように添える */}
                     {user.is_project_owner && (
                       <span
-                        className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                        className="ml-1.5 rounded bg-[var(--state-warning-bg)] px-1.5 py-0.5 text-xs text-[var(--state-warning-text)]"
                         title="自分の Project ではオーナー（作成・編集・取り込み・出力など、ほぼ全ての操作が可能）です。"
                       >
                         オーナー
@@ -314,16 +314,16 @@ export function UsersPage() {
                   </td>
                   <td className="px-3 py-2">
                     {user.is_active ? (
-                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <span className="rounded bg-[var(--state-success-bg)] px-1.5 py-0.5 text-xs text-[var(--state-success-text)]">
                         有効
                       </span>
                     ) : (
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                      <span className="rounded bg-[var(--state-neutral-bg)] px-1.5 py-0.5 text-xs text-[var(--ui-text-muted)] bg-[var(--ui-surface-subtle)] dark:text-[var(--ui-disabled-text)]">
                         無効
                       </span>
                     )}
                   </td>
-                  <td className="tabular px-3 py-2 text-xs text-slate-500">
+                  <td className="tabular px-3 py-2 text-xs text-[var(--ui-text-muted)]">
                     {user.last_login_at
                       ? new Date(user.last_login_at).toLocaleString("ja-JP")
                       : "—"}
@@ -334,7 +334,7 @@ export function UsersPage() {
                         <button
                           type="button"
                           onClick={() => setPasswordTarget(user)}
-                          className="rounded px-2 py-1 text-xs text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950"
+                          className="rounded px-2 py-1 text-xs text-[var(--ui-accent)] hover:bg-[var(--ui-accent-soft)]"
                         >
                           パスワード再設定
                         </button>
@@ -347,7 +347,7 @@ export function UsersPage() {
                               ? "自分のログインは、右上のメニューの「ログアウト」で終えてください"
                               : "このユーザーが開いている全てのセッションを終了させます"
                           }
-                          className="rounded px-2 py-1 text-xs text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:text-sky-400 dark:hover:bg-sky-950"
+                          className="rounded px-2 py-1 text-xs text-[var(--ui-accent)] hover:bg-[var(--ui-accent-soft)] disabled:opacity-40"
                         >
                           ログアウトさせる
                         </button>
@@ -356,7 +356,7 @@ export function UsersPage() {
                           onClick={() => setDeactivateTarget(user)}
                           disabled={isSelf}
                           title={isSelf ? SELF_REASON : undefined}
-                          className="rounded px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950"
+                          className="rounded px-2 py-1 text-xs text-[var(--state-error-text)] hover:bg-[var(--state-error-bg)] disabled:opacity-40"
                         >
                           無効化
                         </button>
@@ -372,7 +372,7 @@ export function UsersPage() {
                             onError: (error) => toast.showError(error),
                           })
                         }
-                        className="rounded px-2 py-1 text-xs text-emerald-700 hover:bg-emerald-50 disabled:opacity-40 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                        className="rounded px-2 py-1 text-xs text-[var(--state-success-text)] hover:bg-[var(--state-success-bg)] disabled:opacity-40"
                       >
                         有効に戻す
                       </button>
@@ -386,18 +386,18 @@ export function UsersPage() {
         )}
       </div>
 
-      <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-4 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-3 text-xs bg-[var(--ui-surface)]">
         <p className="font-medium">権限の内容</p>
         <dl className="mt-2 grid gap-1">
           {(Object.keys(ROLE_LABELS) as Role[]).map((role) => (
             <div key={role} className="flex gap-2">
-              <dt className="w-16 shrink-0 text-slate-500">{ROLE_LABELS[role]}</dt>
-              <dd className="text-slate-600 dark:text-slate-400">{ROLE_DESCRIPTIONS[role]}</dd>
+              <dt className="w-16 shrink-0 text-[var(--ui-text-muted)]">{ROLE_LABELS[role]}</dt>
+              <dd className="text-[var(--ui-text-muted)]">{ROLE_DESCRIPTIONS[role]}</dd>
             </div>
           ))}
         </dl>
         <p className="mt-3 font-medium">システム管理者</p>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-[var(--ui-text-muted)]">
           権限とは独立の設定です。Project
           への所属に関わらず全ての事業者を横断して見られるようにします。所属していない Project
           でできることは権限で決まり、所属している Project
@@ -438,7 +438,7 @@ export function UsersPage() {
           onCancel={() => setDeactivateTarget(null)}
         >
           <p>このユーザーはログインできなくなり、開いているセッションもすべて解除されます。</p>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
             行そのものは削除しません。過去の操作履歴から辿れるようにするためです。
           </p>
         </ConfirmDialog>
@@ -485,7 +485,7 @@ export function UsersPage() {
           <p>
             このユーザーが開いている全てのセッションを終了します。アカウントは有効なままなので、もう一度ログインすれば使えます。
           </p>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
             端末の紛失やパスワード漏えいの疑いがあるときは、続けてパスワードも再設定してください。
           </p>
         </ConfirmDialog>
@@ -593,11 +593,11 @@ function ResetPasswordDialog({
           autoFocus
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+          className="w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
         />
-        <p className="text-xs text-slate-500">12 文字以上。本人に変更を促してください。</p>
+        <p className="text-xs text-[var(--ui-text-muted)]">12 文字以上。本人に変更を促してください。</p>
         {errorText && (
-          <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+          <p role="alert" className="text-xs text-[var(--state-error-text)]">
             {errorText}
           </p>
         )}
@@ -610,9 +610,9 @@ function UsersError({ error }: { error: unknown }) {
   const display = describeError(error);
   return (
     <div className="px-4 py-8 text-center">
-      <p className="text-sm font-medium text-red-700 dark:text-red-400">{display.title}</p>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{display.message}</p>
-      {display.hint && <p className="mt-1 text-xs text-slate-500">{display.hint}</p>}
+      <p className="text-sm font-medium text-[var(--state-error-text)]">{display.title}</p>
+      <p className="mt-1 text-sm text-[var(--ui-text-muted)]">{display.message}</p>
+      {display.hint && <p className="mt-1 text-xs text-[var(--ui-text-muted)]">{display.hint}</p>}
     </div>
   );
 }
@@ -669,7 +669,7 @@ function CreateUserDialog({
       <div className="flex flex-col gap-3">
         <div>
           <label htmlFor="new-username" className="block text-sm font-medium">
-            ユーザー名 <span className="text-red-600">*</span>
+            ユーザー名 <span className="text-[var(--state-error-text)]">*</span>
           </label>
           <input
             id="new-username"
@@ -683,20 +683,20 @@ function CreateUserDialog({
               (touched.username && usernameError !== null) ||
               fieldMessages.username !== undefined
             }
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
-          <p className="mt-1 text-xs text-slate-500">英数字と . _ @ - が使えます。</p>
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">英数字と . _ @ - が使えます。</p>
           {touched.username && usernameError && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{usernameError}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{usernameError}</p>
           )}
           {fieldMessages.username && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{fieldMessages.username}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{fieldMessages.username}</p>
           )}
         </div>
 
         <div>
           <label htmlFor="new-email" className="block text-sm font-medium">
-            メールアドレス <span className="text-red-600">*</span>
+            メールアドレス <span className="text-[var(--state-error-text)]">*</span>
           </label>
           <input
             id="new-email"
@@ -708,19 +708,19 @@ function CreateUserDialog({
             aria-invalid={
               (touched.email && emailError !== null) || fieldMessages.email !== undefined
             }
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
           {touched.email && emailError && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{emailError}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{emailError}</p>
           )}
           {fieldMessages.email && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{fieldMessages.email}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{fieldMessages.email}</p>
           )}
         </div>
 
         <div>
           <label htmlFor="new-password" className="block text-sm font-medium">
-            初期パスワード <span className="text-red-600">*</span>
+            初期パスワード <span className="text-[var(--state-error-text)]">*</span>
           </label>
           <input
             id="new-password"
@@ -734,14 +734,14 @@ function CreateUserDialog({
               (touched.password && passwordError !== null) ||
               fieldMessages.password !== undefined
             }
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           />
-          <p className="mt-1 text-xs text-slate-500">12 文字以上。本人に変更を促してください。</p>
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">12 文字以上。本人に変更を促してください。</p>
           {touched.password && passwordError && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{passwordError}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{passwordError}</p>
           )}
           {fieldMessages.password && (
-            <p className="mt-1 text-xs text-red-700 dark:text-red-400">{fieldMessages.password}</p>
+            <p className="mt-1 text-xs text-[var(--state-error-text)]">{fieldMessages.password}</p>
           )}
         </div>
 
@@ -753,7 +753,7 @@ function CreateUserDialog({
             id="new-role"
             value={role}
             onChange={(event) => setRole(event.target.value as Role)}
-            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 w-full rounded border border-[var(--ui-border)] px-2.5 py-1.5 text-sm"
           >
             {(Object.keys(ROLE_LABELS) as Role[]).map((value) => (
               <option key={value} value={value}>
@@ -761,13 +761,13 @@ function CreateUserDialog({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-slate-500">{ROLE_DESCRIPTIONS[role]}</p>
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">{ROLE_DESCRIPTIONS[role]}</p>
         </div>
 
         {display && display.presentation !== "toast" && (
           <p
             role="alert"
-            className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+            className="rounded border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-3 py-2 text-xs text-[var(--state-error-text)]"
           >
             {display.message}
           </p>

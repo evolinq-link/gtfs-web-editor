@@ -1,6 +1,20 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../api/client";
+import type {
+  ValidationProfile,
+  ValidationProfileList,
+} from "../../api/types";
+import { queryKeys } from "../../lib/queryKeys";
+
+/** 選べる GTFS 規格の一覧（表示名はサーバが持つ）。 */
+export function useValidationProfiles() {
+  return useQuery({
+    queryKey: queryKeys.specProfiles(),
+    queryFn: () => api.get<ValidationProfileList>("/api/spec/profiles"),
+    staleTime: 5 * 60_000,
+  });
+}
 
 /**
  * 品質チェックの再実行（要件24 / API 設計 5章）。
@@ -16,8 +30,10 @@ export function useRunValidation(datasetId: number) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () =>
-      api.post<{ job_id?: number }>(`/api/datasets/${datasetId}/validation/runs`, {}),
+    mutationFn: (profile?: ValidationProfile) =>
+      api.post<{ job_id?: number }>(`/api/datasets/${datasetId}/validation/runs`, {
+        ...(profile ? { profile } : {}),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId] });
     },
