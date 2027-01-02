@@ -49,6 +49,7 @@ import type { DraftPoint } from "./shapeDraft";
 import {
   addStop,
   moveStop,
+  moveStopTo,
   removeStopAt,
   selectedStopPks,
 } from "./stopSelection";
@@ -191,6 +192,9 @@ export function ShapeEditorPage() {
   const [pickedStops, setPickedStops] = useState<StopPoint[]>([]);
   const [mapBounds, setMapBounds] = useState<Bounds | null>(null);
   const [createTripOpen, setCreateTripOpen] = useState(false);
+  const [stopFilter, setStopFilter] = useState("");
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   /**
    * 「経路」モードで選んだ点（複数 / 要件21・22）。
    *
@@ -228,6 +232,17 @@ export function ShapeEditorPage() {
       })),
     [pickedStops],
   );
+  const filteredStops = useMemo(() => {
+    const keyword = stopFilter.trim().toLowerCase();
+    if (keyword === "") return candidateStops;
+    return candidateStops.filter(
+      (stop) =>
+        stop.stopName.toLowerCase().includes(keyword) ||
+        stop.stopId.toLowerCase().includes(keyword),
+    );
+  }, [candidateStops, stopFilter]);
+  const lastPickedPk =
+    pickedStops.length > 0 ? pickedStops[pickedStops.length - 1]?.pk : null;
 
   // --- 取得した点列を下書きへ ------------------------------------------------
   const loadedPoints = pointsQuery.data?.points;
@@ -619,8 +634,8 @@ export function ShapeEditorPage() {
             ) : pickStops ? (
               <>
                 <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
-                  地図の停留所をクリックした順に停車します。同じ停留所をもう一度クリックすると
-                  循環・折り返しとして追加されます。
+                  地図の停留所、または下の一覧をクリックした順に停車します。同じ停留所は続けて
+                  追加できません。離れた位置でもう一度選ぶと循環・折り返しとして追加されます。
                 </p>
                 {stopCandidates.isPending && (
                   <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
@@ -639,13 +654,85 @@ export function ShapeEditorPage() {
                     表示範囲内の停留所が多いため、一部のみ表示しています。地図を拡大してください。
                   </p>
                 )}
-                {!stopCandidates.isPending &&
-                  !stopCandidates.isError &&
-                  candidateStops.length === 0 && (
-                    <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
-                      この表示範囲に停留所がありません。地図を移動・拡大してください。
-                    </p>
-                  )}
+                {!stopCandidates.isPending && !stopCandidates.isError && (
+                  <>
+                    <input
+                      type="search"
+                      value={stopFilter}
+                      onChange={(event) => setStopFilter(event.target.value)}
+                      placeholder="停留所名・IDで絞り込み"
+                      aria-label="停留所を絞り込み"
+                      className="mt-2 w-full rounded border border-[var(--ui-border)] px-2 py-1 text-xs bg-[var(--ui-surface)]"
+                    />
+                    {candidateStops.length === 0 ? (
+                      <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                        この表示範囲に停留所がありません。地図を移動・拡大してください。
+                      </p>
+                    ) : (
+                      <>
+                        <ul
+                          role="listbox"
+                          aria-label="登録済みの停留所"
+                          className="mt-1 max-h-48 overflow-y-auto rounded border border-[var(--ui-border)]"
+                        >
+                          {filteredStops.slice(0, 300).map((stop) => {
+                            const selectedCount = pickedStops.filter(
+                              (picked) => picked.pk === stop.pk,
+                            ).length;
+                            const isLast = stop.pk === lastPickedPk;
+                            return (
+                              <li
+                                key={stop.pk}
+                                role="option"
+                                aria-selected={selectedCount > 0}
+                                tabIndex={0}
+                                title={
+                                  isLast
+                                    ? "直前に追加した停留所は続けて追加できません"
+                                    : "クリックして停車順に追加"
+                                }
+                                onClick={() => handlePickStop(stop)}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    handlePickStop(stop);
+                                  }
+                                }}
+                                className={`flex cursor-pointer items-center gap-1 border-b border-[var(--ui-border)] px-1.5 py-1 text-xs last:border-b-0 hover:bg-[var(--ui-surface-subtle)] ${
+                                  selectedCount > 0
+                                    ? "bg-[var(--ui-accent-soft)]"
+                                    : ""
+                                } ${isLast ? "opacity-60" : ""}`}
+                              >
+                                <span className="min-w-0 flex-1 truncate">
+                                  {stop.stopName || "(名称なし)"}
+                                </span>
+                                <span className="shrink-0 text-[var(--ui-text-muted)]">
+                                  {stop.stopId}
+                                </span>
+                                {selectedCount > 0 && (
+                                  <span className="shrink-0 text-[var(--ui-accent)]">
+                                    {selectedCount}回
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {filteredStops.length === 0 && (
+                          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                            一致する停留所がありません。
+                          </p>
+                        )}
+                        {filteredStops.length > 300 && (
+                          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                            上位 300 件を表示しています。絞り込んでください。
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
               </>
             ) : (
               pickedStops.length > 0 && (
@@ -669,12 +756,63 @@ export function ShapeEditorPage() {
                     クリア
                   </button>
                 </div>
+                <p className="text-xs text-[var(--ui-text-muted)]">
+                  ドラッグで並び替え、×で選択解除できます。
+                </p>
                 <ol className="max-h-48 space-y-1 overflow-y-auto">
                   {pickedStops.map((stop, index) => (
                     <li
                       key={`${stop.pk}-${index}`}
-                      className="flex items-center gap-1 rounded border border-[var(--ui-border)] px-1.5 py-1 text-xs"
+                      draggable
+                      onDragStart={(event) => {
+                        setDragIndex(index);
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", String(index));
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        if (dragOverIndex !== index) setDragOverIndex(index);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverIndex === index) setDragOverIndex(null);
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const transferred = Number(
+                          event.dataTransfer.getData("text/plain"),
+                        );
+                        const from =
+                          dragIndex !== null && Number.isInteger(dragIndex)
+                            ? dragIndex
+                            : Number.isInteger(transferred)
+                              ? transferred
+                              : null;
+                        if (from !== null) {
+                          setPickedStops((previous) =>
+                            moveStopTo(previous, from, index),
+                          );
+                        }
+                        setDragIndex(null);
+                        setDragOverIndex(null);
+                      }}
+                      onDragEnd={() => {
+                        setDragIndex(null);
+                        setDragOverIndex(null);
+                      }}
+                      className={`flex items-center gap-1 rounded border px-1.5 py-1 text-xs ${
+                        dragOverIndex === index && dragIndex !== index
+                          ? "border-[var(--ui-accent)] ring-1 ring-[var(--ui-accent)]"
+                          : "border-[var(--ui-border)]"
+                      } ${dragIndex === index ? "opacity-50" : ""}`}
                     >
+                      <span
+                        title="ドラッグして並び替え"
+                        aria-hidden="true"
+                        className="shrink-0 cursor-grab select-none px-0.5 text-[var(--ui-text-muted)]"
+                      >
+                        ⋮⋮
+                      </span>
                       <span className="w-5 shrink-0 text-right tabular-nums text-[var(--ui-text-muted)]">
                         {index + 1}.
                       </span>
@@ -693,6 +831,7 @@ export function ShapeEditorPage() {
                         }
                         disabled={index === 0}
                         aria-label={`${stop.stopName || stop.stopId} を上へ`}
+                        title="上へ"
                         className="rounded border border-[var(--ui-border)] px-1 disabled:opacity-30"
                       >
                         ↑
@@ -706,6 +845,7 @@ export function ShapeEditorPage() {
                         }
                         disabled={index === pickedStops.length - 1}
                         aria-label={`${stop.stopName || stop.stopId} を下へ`}
+                        title="下へ"
                         className="rounded border border-[var(--ui-border)] px-1 disabled:opacity-30"
                       >
                         ↓
@@ -717,7 +857,8 @@ export function ShapeEditorPage() {
                             removeStopAt(previous, index),
                           )
                         }
-                        aria-label={`${stop.stopName || stop.stopId} を削除`}
+                        aria-label={`${stop.stopName || stop.stopId} を選択解除`}
+                        title="選択解除"
                         className="rounded border border-[var(--ui-border)] px-1 text-[var(--state-error-text)]"
                       >
                         ×
@@ -732,12 +873,15 @@ export function ShapeEditorPage() {
                   title={
                     pickedStops.length < 2
                       ? "停留所を 2 つ以上選んでください"
-                      : "この順で停車する便を作成します"
+                      : "この順で停車する便を保存します"
                   }
                   className="w-full rounded bg-[var(--ui-accent)] px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
                 >
-                  この停留所で便を作成…
+                  保存…
                 </button>
+                <p className="text-xs text-[var(--ui-text-muted)]">
+                  保存するまで便は作成されません。
+                </p>
               </div>
             )}
           </section>

@@ -120,8 +120,8 @@ export function CreateTripFromStopsDialog({
   return (
     <ConfirmDialog
       open
-      title="停留所から便を作る"
-      confirmLabel="便を作成"
+      title="停留所から便を保存"
+      confirmLabel="保存する"
       busy={create.isPending}
       disabledReason={disabledReason}
       onCancel={onClose}
@@ -215,7 +215,8 @@ export function CreateTripFromStopsDialog({
         </div>
 
         <p className="text-xs text-[var(--ui-text-muted)]">
-          到着・出発時刻は空欄で作成します。作成後に開く便編集画面で時刻を入力してください。
+          「保存する」を押すまで便は作成されません。到着・出発時刻は空欄で保存し、
+          保存後に開く便編集画面で入力してください。
         </p>
 
         {create.isError && (

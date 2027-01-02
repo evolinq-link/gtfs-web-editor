@@ -729,6 +729,16 @@ def create_trip_from_stops(
             f"停留所が多すぎます（上限 {MAX_STOP_TIMES:,} か所）。",
             details={"field": "stop_pks", "count": len(stop_pks), "limit": MAX_STOP_TIMES},
         )
+    for index in range(1, len(stop_pks)):
+        if stop_pks[index] == stop_pks[index - 1]:
+            raise ValidationError(
+                "同じ停留所を続けて登録することはできません。",
+                details={
+                    "field": "stop_pks",
+                    "index": index + 1,
+                    "stop_pk": stop_pks[index],
+                },
+            )
 
     # 参照先がこの Dataset の停留所か（要件 5）。同じ停留所を 2 回選ぶ
     # 折り返し便は許すため、重複は消さずに有無だけを見る。

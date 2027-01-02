@@ -188,6 +188,23 @@ def test_create_trip_from_stops_requires_two_stops(client: TestClient, dataset: 
     assert response.status_code == 422
 
 
+def test_create_trip_from_stops_rejects_consecutive_duplicate_stop(
+    client: TestClient, dataset: Dataset
+) -> None:
+    payload = base_payload(client, dataset, trip_id="T_CONSECUTIVE")
+    first = payload["stop_pks"][0]
+    payload["stop_pks"] = [first, first, payload["stop_pks"][1]]
+
+    response = client.post(url(dataset, "trips/from-stops"), json=payload)
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["details"]["field"] == "stop_pks"
+    assert error["details"]["index"] == 2
+    trips = client.get(url(dataset, "trips"), params={"trip_id": "T_CONSECUTIVE"}).json()["items"]
+    assert trips == []
+
+
 def test_create_trip_from_stops_rejects_duplicate_trip_id(
     client: TestClient, dataset: Dataset
 ) -> None:
