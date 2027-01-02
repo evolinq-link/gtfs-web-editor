@@ -25,6 +25,10 @@ def list_audit_logs(
     *,
     project_id: int,
     dataset_id: int | None = None,
+    action: str | None = None,
+    user_id: int | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
     page: int,
     page_size: int,
 ) -> Page[AuditLog]:
@@ -34,7 +38,15 @@ def list_audit_logs(
     見ない（Repository/Service は認可を持たない、要件51-7）。
     """
     return audit_log_repository.list_by_project(
-        session, project_id=project_id, dataset_id=dataset_id, page=page, page_size=page_size
+        session,
+        project_id=project_id,
+        dataset_id=dataset_id,
+        action=action,
+        user_id=user_id,
+        date_from=date_from,
+        date_to=date_to,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -76,6 +88,37 @@ def record(
     session.add(log)
     session.flush()
     return log
+
+
+_DIFF_SKIP_KEYS = frozenset({"pk", "version", "geom", "created_at", "updated_at"})
+
+
+def _short_diff_value(value: Any) -> str:
+    if value is None:
+        return "（空）"
+    text = "…" if isinstance(value, (dict, list)) else str(value)
+    text = text.replace("\n", " ").strip()
+    return text if len(text) <= 28 else text[:27] + "…"
+
+
+def summarize_diff(log: AuditLog) -> str | None:
+    """変更前後の値から「旧 → 新」を 1 行に要約する。"""
+    before = log.before_data if isinstance(log.before_data, dict) else {}
+    after = log.after_data if isinstance(log.after_data, dict) else {}
+    if not before or not after:
+        return None
+    parts: list[str] = []
+    for key in after:
+        if key in _DIFF_SKIP_KEYS or key not in before:
+            continue
+        if before[key] == after[key]:
+            continue
+        parts.append(
+            f"{key}: {_short_diff_value(before[key])} → {_short_diff_value(after[key])}"
+        )
+        if len(parts) >= 2:
+            break
+    return " / ".join(parts) if parts else None
 
 
 def changed_fields(

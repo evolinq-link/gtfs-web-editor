@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -106,6 +109,61 @@ def test_dataset_id_filter_narrows_to_one_dataset(
     items = response.json()["items"]
     assert len(items) == 1
     assert items[0]["dataset_id"] == dataset.id
+
+
+def test_action_user_and_date_filters_narrow_audit_log(
+    db_client: TestClient,
+    db_session: Session,
+    project: Project,
+    dataset: Dataset,
+) -> None:
+    actor = make_user(db_session, username="audit_filter_actor", is_system_admin=False)
+    other = make_user(db_session, username="audit_filter_other", is_system_admin=False)
+    admin = make_user(db_session, username="audit_filter_admin", role="admin", is_system_admin=True)
+    make_project_member(db_session, project=project, user=admin, role="owner")
+    audit_service.record(
+        db_session,
+        action="UPDATE",
+        actor=actor,
+        dataset=dataset,
+        summary="更新1",
+        before={"stop_name": "旧駅名"},
+        after={"stop_name": "新駅名"},
+    )
+    audit_service.record(db_session, action="DELETE", actor=other, dataset=dataset, summary="削除1")
+    audit_service.record(db_session, action="UPDATE", actor=other, dataset=dataset, summary="更新2")
+    db_session.commit()
+    login(db_client, "audit_filter_admin")
+
+    by_action = db_client.get(
+        f"/api/projects/{project.id}/audit-log", params={"action": "UPDATE"}
+    )
+    assert by_action.status_code == 200, by_action.text
+    assert {item["summary"] for item in by_action.json()["items"]} == {"更新1", "更新2"}
+    updated = next(item for item in by_action.json()["items"] if item["summary"] == "更新1")
+    assert updated["diff"] == "stop_name: 旧駅名 → 新駅名"
+
+    by_user = db_client.get(
+        f"/api/projects/{project.id}/audit-log", params={"user_id": actor.id}
+    )
+    assert by_user.status_code == 200, by_user.text
+    assert [item["summary"] for item in by_user.json()["items"]] == ["更新1"]
+
+    today = datetime.now(ZoneInfo("Asia/Tokyo")).date()
+    by_date = db_client.get(
+        f"/api/projects/{project.id}/audit-log",
+        params={"date_from": today.isoformat(), "date_to": today.isoformat()},
+    )
+    assert by_date.status_code == 200, by_date.text
+    assert len(by_date.json()["items"]) == 3
+
+    future = today + timedelta(days=3)
+    outside = db_client.get(
+        f"/api/projects/{project.id}/audit-log",
+        params={"date_from": future.isoformat()},
+    )
+    assert outside.status_code == 200, outside.text
+    assert outside.json()["items"] == []
 
 
 def test_viewer_and_editor_cannot_view_audit_log(

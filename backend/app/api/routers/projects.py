@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -258,10 +259,33 @@ def get_audit_log(
     project: RequireProjectViewAudit,
     db: DbSession,
     dataset_id: int | None = Query(default=None, description="この Dataset の履歴だけに絞る"),
+    action: str | None = Query(default=None, description="操作種別で絞る（CREATE / UPDATE など）"),
+    user_id: int | None = Query(default=None, description="操作した利用者で絞る"),
+    date_from: date | None = Query(default=None, description="対象期間の開始日（JST）"),
+    date_to: date | None = Query(default=None, description="対象期間の終了日（JST・その日を含む）"),
     page: PageParam = 1,
     page_size: PageSizeParam = DEFAULT_PAGE_SIZE,
 ) -> PageResponse[AuditLogRead]:
     result = audit_service.list_audit_logs(
-        db, project_id=project.id, dataset_id=dataset_id, page=page, page_size=page_size
+        db,
+        project_id=project.id,
+        dataset_id=dataset_id,
+        action=action,
+        user_id=user_id,
+        date_from=date_from,
+        date_to=date_to,
+        page=page,
+        page_size=page_size,
     )
-    return to_page_response(result, AuditLogRead)
+    items = []
+    for log in result.items:
+        item = AuditLogRead.model_validate(log)
+        item.diff = audit_service.summarize_diff(log)
+        items.append(item)
+    return PageResponse[AuditLogRead](
+        items=items,
+        page=result.page,
+        page_size=result.page_size,
+        total=result.total,
+        has_more=result.has_more,
+    )
